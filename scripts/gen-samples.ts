@@ -1,0 +1,34 @@
+/**
+ * Renders sample cards from fixture data into `assets/` (SVG, committed so that the README
+ * renders without a deployment). Pass `--png <dir>` to additionally rasterise them with resvg.
+ */
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { Resvg } from "@resvg/resvg-js";
+import { renderCard, renderErrorCard, themeNames } from "../src/core/index.js";
+import { fixtureBigRepo, fixtureQuietRepo, fixtureRepo, FIXTURE_NOW } from "./fixtures.js";
+
+const assetsDir = resolve(import.meta.dirname, "../assets");
+const pngFlag = process.argv.indexOf("--png");
+const pngDir = pngFlag >= 0 ? resolve(process.argv[pngFlag + 1] ?? "previews") : undefined;
+
+mkdirSync(assetsDir, { recursive: true });
+if (pngDir) mkdirSync(pngDir, { recursive: true });
+
+const outputs: Record<string, string> = {};
+for (const theme of themeNames) {
+  outputs[`card-${theme}`] = renderCard(fixtureRepo, { theme }, FIXTURE_NOW);
+}
+outputs["card-big-dark"] = renderCard(fixtureBigRepo, { theme: "dark", langsCount: 5 }, FIXTURE_NOW);
+outputs["card-big-aurora"] = renderCard(fixtureBigRepo, { theme: "aurora", hide: new Set(["issues"]) }, FIXTURE_NOW);
+outputs["card-quiet-minimal"] = renderCard(fixtureQuietRepo, { theme: "minimal" }, FIXTURE_NOW);
+outputs["card-error"] = renderErrorCard("Repository not found", "Could not find “someone/does-not-exist”. Check the spelling, or make sure the repository is public.");
+
+for (const [name, svg] of Object.entries(outputs)) {
+  writeFileSync(join(assetsDir, `${name}.svg`), svg + "\n");
+  if (pngDir) {
+    const png = new Resvg(svg, { fitTo: { mode: "zoom", value: 2 }, font: { loadSystemFonts: true, defaultFontFamily: "Liberation Sans", sansSerifFamily: "Liberation Sans", monospaceFamily: "Liberation Mono" } }).render().asPng();
+    writeFileSync(join(pngDir, `${name}.png`), png);
+  }
+}
+console.log(`Wrote ${Object.keys(outputs).length} samples to ${assetsDir}${pngDir ? ` (+ PNGs in ${pngDir})` : ""}`);

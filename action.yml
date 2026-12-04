@@ -1,0 +1,51 @@
+name: "readme-badge-cards"
+description: "Render beautiful, themeable SVG repo cards for your README and commit them to your repository."
+author: "YJxyzxyz"
+branding:
+  icon: "credit-card"
+  color: "blue"
+
+inputs:
+  repos:
+    description: "Repositories to render, as owner/name — comma- or newline-separated."
+    required: true
+  theme:
+    description: "Theme: light, dark, aurora or minimal."
+    required: false
+    default: "light"
+  hide:
+    description: "Comma-separated sections to hide: description, stars, forks, issues, languages, activity."
+    required: false
+    default: ""
+  langs_count:
+    description: "Number of languages to list (1–6)."
+    required: false
+    default: "4"
+  options:
+    description: "Extra rendering options as a query string, e.g. 'hide_border=true&radius=8&bg_color=0d1117'."
+    required: false
+    default: ""
+  output-dir:
+    description: "Directory (relative to the workspace) the SVG files are written to."
+    required: false
+    default: "cards"
+  token:
+    description: "GitHub token used to read repository data."
+    required: false
+    default: ${{ github.token }}
+  commit:
+    description: "Commit and push the generated files ('true' / 'false'). Requires actions/checkout and `contents: write`."
+    required: false
+    default: "true"
+  commit-message:
+    description: "Commit message used when cards changed."
+    required: false
+    default: "chore: update readme cards"
+
+outputs:
+  files:
+    description: "Comma-separated list of generated SVG files."
+
+runs:
+  using: "node20"
+  main: "dist/action/index.cjs"
