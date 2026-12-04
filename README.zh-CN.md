@@ -18,15 +18,15 @@
 
 ### 1 · 在线 API（Vercel）
 
-1. 点击 [Deploy with Vercel](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FYJxyzxyz%2Freadme-badge-cards&env=GITHUB_TOKEN) 一键部署。
-2. （推荐）在 Vercel 项目里设置环境变量 `GITHUB_TOKEN`，公开数据不需要勾选任何权限。不设置的话，GitHub 对匿名请求每小时只允许 60 次。
-3. 在 README 里这样引用：
+公共实例已经部署在 [readme-badge-cards.vercel.app](https://readme-badge-cards.vercel.app/)，可以直接使用：
 
 ```markdown
-[![my repo](https://你的域名.vercel.app/api/card?repo=owner/name&theme=dark)](https://github.com/owner/name)
+[![my repo](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&theme=dark)](https://github.com/owner/name)
 ```
 
-打开 `https://你的域名.vercel.app/` 可以在预览页里输入仓库、选主题并复制 Markdown。
+打开 [`https://readme-badge-cards.vercel.app/`](https://readme-badge-cards.vercel.app/) 可以在预览页里输入仓库、选主题并复制 Markdown。
+
+如果想自己部署一份，点击 [Deploy with Vercel](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FYJxyzxyz%2Freadme-badge-cards&env=GITHUB_TOKEN) 一键部署。（推荐）在 Vercel 项目里设置环境变量 `GITHUB_TOKEN`，公开数据不需要勾选任何权限。不设置的话，GitHub 对匿名请求每小时只允许 60 次。
 
 ### 2 · GitHub Action
 

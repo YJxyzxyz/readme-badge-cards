@@ -29,15 +29,15 @@ One line of Markdown gives you a card with stars, forks, issues, a language brea
 
 ### 1 · Hosted API (Vercel)
 
-1. Click **Deploy with Vercel** above (or `vercel deploy` from a clone).
-2. *(Recommended)* set a `GITHUB_TOKEN` environment variable — a fine-grained or classic token with **no scopes** is enough for public data. Without it GitHub allows only 60 requests/hour per IP, which a shared serverless IP burns through quickly.
-3. Use the card anywhere:
+A public instance is already running at [readme-badge-cards.vercel.app](https://readme-badge-cards.vercel.app/). Use it directly:
 
 ```markdown
-[![my repo](https://YOUR-DEPLOYMENT.vercel.app/api/card?repo=owner/name&theme=dark)](https://github.com/owner/name)
+[![my repo](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&theme=dark)](https://github.com/owner/name)
 ```
 
-Open `https://YOUR-DEPLOYMENT.vercel.app/` for the interactive preview page: type a repo, pick a theme, copy the snippet.
+Open [`https://readme-badge-cards.vercel.app/`](https://readme-badge-cards.vercel.app/) for the interactive preview page: type a repo, pick a theme, copy the snippet.
+
+To run your own instance, click **Deploy with Vercel** above (or `vercel deploy` from a clone). *(Recommended)* set a `GITHUB_TOKEN` environment variable — a fine-grained or classic token with **no scopes** is enough for public data. Without it GitHub allows only 60 requests/hour per IP, which a shared serverless IP burns through quickly.
 
 ### 2 · GitHub Action
 
