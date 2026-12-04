@@ -1,0 +1,25 @@
+# Copy this file to .github/workflows/update-cards.yml in your own repository.
+name: Update README cards
+
+on:
+  schedule:
+    - cron: "17 3 * * *" # every day at 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write # needed to commit the generated SVGs
+
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: YJxyzxyz/readme-badge-cards@v0
+        with:
+          repos: |
+            YJxyzxyz/readme-badge-cards
+            vercel/next.js
+          theme: aurora
+          hide: issues
+          output-dir: cards

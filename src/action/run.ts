@@ -1,0 +1,108 @@
+import { execFileSync } from "node:child_process";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { renderCard } from "../core/render.js";
+import { fetchRepoData, GitHubError } from "../github.js";
+import { parseOptions, parseRepo, ParamError } from "../params.js";
+
+export interface ActionInputs {
+  repos: string[];
+  outputDir: string;
+  token?: string;
+  commit: boolean;
+  commitMessage: string;
+  /** Rendering options as a query string, e.g. `theme=dark&hide=issues`. */
+  query: URLSearchParams;
+}
+
+/** `owner/name` → `owner__name.svg` (safe for any file system). */
+export function fileNameForRepo(repo: string): string {
+  return `${repo.replace("/", "__")}.svg`;
+}
+
+function readInput(env: NodeJS.ProcessEnv, name: string): string {
+  return (env[`INPUT_${name.replace(/ /g, "_").toUpperCase()}`] ?? "").trim();
+}
+
+/** Reads inputs the way `@actions/core` does (`INPUT_<NAME>` environment variables). */
+export function readInputs(env: NodeJS.ProcessEnv): ActionInputs {
+  const repos = readInput(env, "repos")
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map((r) => parseRepo(r));
+  if (repos.length === 0) throw new ParamError("Input “repos” is required (comma- or newline-separated owner/name list).");
+
+  const query = new URLSearchParams(readInput(env, "options").replace(/^\?/, ""));
+  for (const key of ["theme", "hide", "langs_count"]) {
+    const v = readInput(env, key);
+    if (v) query.set(key, v);
+  }
+  return {
+    repos,
+    outputDir: readInput(env, "output-dir") || "cards",
+    token: readInput(env, "token") || env.GITHUB_TOKEN || undefined,
+    commit: (readInput(env, "commit") || "true").toLowerCase() !== "false",
+    commitMessage: readInput(env, "commit-message") || "chore: update readme cards",
+    query,
+  };
+}
+
+export interface RunDeps {
+  fetch?: typeof fetch;
+  now?: () => Date;
+  log?: (message: string) => void;
+  /** Runs a git command in `cwd`. Injected in tests. */
+  git?: (args: string[], cwd: string) => string;
+}
+
+const defaultGit = (args: string[], cwd: string) => execFileSync("git", args, { cwd, encoding: "utf8" });
+
+/** Renders every requested repo to `<outputDir>/<owner>__<name>.svg` and optionally commits them. */
+export async function run(env: NodeJS.ProcessEnv, deps: RunDeps = {}): Promise<string[]> {
+  const log = deps.log ?? ((m: string) => console.log(m));
+  const git = deps.git ?? defaultGit;
+  const inputs = readInputs(env);
+  const options = parseOptions(inputs.query);
+  const workspace = resolve(env.GITHUB_WORKSPACE ?? process.cwd());
+  const outDir = resolve(workspace, inputs.outputDir);
+  mkdirSync(outDir, { recursive: true });
+
+  const written: string[] = [];
+  for (const repo of inputs.repos) {
+    const data = await fetchRepoData(repo, { token: inputs.token, fetch: deps.fetch });
+    const svg = renderCard(data, options, deps.now?.() ?? new Date());
+    const file = join(outDir, fileNameForRepo(repo));
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, svg + "\n");
+    written.push(file);
+    log(`Rendered ${repo} → ${file}`);
+  }
+
+  if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `files=${written.join(",")}\n`);
+
+  if (inputs.commit) {
+    git(["add", "--", ...written], workspace);
+    const dirty = git(["status", "--porcelain", "--", ...written], workspace).trim();
+    if (!dirty) {
+      log("Cards are already up to date — nothing to commit.");
+    } else {
+      git(
+        [
+          "-c", "user.name=github-actions[bot]",
+          "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+          "commit", "-m", inputs.commitMessage,
+        ],
+        workspace,
+      );
+      git(["push"], workspace);
+      log("Committed and pushed updated cards.");
+    }
+  }
+  return written;
+}
+
+/** Formats an error for the GitHub Actions log. */
+export function describeError(err: unknown): string {
+  if (err instanceof GitHubError || err instanceof ParamError) return err.message;
+  return err instanceof Error ? err.message : String(err);
+}

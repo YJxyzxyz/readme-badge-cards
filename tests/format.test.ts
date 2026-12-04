@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { escapeXml, estimateWidth, formatNumber, timeAgo, truncate, wrapText } from "../src/core/format.js";
+
+describe("formatNumber", () => {
+  it.each([
+    [0, "0"],
+    [999, "999"],
+    [1000, "1k"],
+    [1234, "1.2k"],
+    [12_500, "12.5k"],
+    [231_400, "231k"],
+    [1_200_000, "1.2M"],
+    [-5, "0"],
+    [Number.NaN, "0"],
+  ])("%s → %s", (input, expected) => {
+    expect(formatNumber(input)).toBe(expected);
+  });
+});
+
+describe("timeAgo", () => {
+  const now = new Date("2026-12-04T12:00:00Z");
+  it.each([
+    ["2026-12-04T11:59:40Z", "just now"],
+    ["2026-12-04T11:30:00Z", "30 minutes ago"],
+    ["2026-12-04T11:00:00Z", "1 hour ago"],
+    ["2026-12-02T12:00:00Z", "2 days ago"],
+    ["2026-09-04T12:00:00Z", "3 months ago"],
+    ["2024-12-04T12:00:00Z", "2 years ago"],
+  ])("%s → %s", (iso, expected) => {
+    expect(timeAgo(iso, now)).toBe(expected);
+  });
+  it("returns undefined for missing or invalid input", () => {
+    expect(timeAgo(undefined, now)).toBeUndefined();
+    expect(timeAgo("nope", now)).toBeUndefined();
+  });
+  it("never goes negative for future timestamps", () => {
+    expect(timeAgo("2030-01-01T00:00:00Z", now)).toBe("just now");
+  });
+});
+
+describe("escapeXml", () => {
+  it("escapes markup and quotes", () => {
+    expect(escapeXml(`<script>"a" & 'b'</script>`)).toBe("&lt;script&gt;&quot;a&quot; &amp; &apos;b&apos;&lt;/script&gt;");
+  });
+  it("strips illegal control characters", () => {
+    expect(escapeXml("a\u0000b\u001Fc")).toBe("abc");
+  });
+});
+
+describe("text measuring", () => {
+  it("estimates wider text as wider", () => {
+    expect(estimateWidth("WWWW", 14)).toBeGreaterThan(estimateWidth("iiii", 14));
+    expect(estimateWidth("你好", 14)).toBe(28);
+  });
+  it("truncates with an ellipsis only when needed", () => {
+    expect(truncate("short", 200, 14)).toBe("short");
+    const t = truncate("a very long repository name that cannot possibly fit", 100, 14);
+    expect(t.endsWith("…")).toBe(true);
+    expect(estimateWidth(t, 14)).toBeLessThanOrEqual(100);
+  });
+  it("wraps into at most N lines and ellipsises the overflow", () => {
+    const text = "lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua";
+    const lines = wrapText(text, 200, 14, 2);
+    expect(lines).toHaveLength(2);
+    expect(lines[1]!.endsWith("…")).toBe(true);
+    for (const l of lines) expect(estimateWidth(l, 14)).toBeLessThanOrEqual(200);
+  });
+  it("does not ellipsise text that fits", () => {
+    expect(wrapText("fits fine", 400, 14, 2)).toEqual(["fits fine"]);
+  });
+  it("breaks long unspaced tokens", () => {
+    const lines = wrapText("x".repeat(200), 100, 14, 3);
+    expect(lines).toHaveLength(3);
+  });
+});

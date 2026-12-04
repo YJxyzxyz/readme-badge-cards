@@ -1,0 +1,124 @@
+/** Escapes text for safe use in XML text nodes and attribute values. */
+export function escapeXml(input: string): string {
+  return input
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;")
+    // Strip characters that are illegal in XML 1.0.
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "");
+}
+
+/** 999 → "999", 1234 → "1.2k", 12_500 → "12.5k", 1_200_000 → "1.2M". */
+export function formatNumber(n: number): string {
+  if (!Number.isFinite(n) || n < 0) return "0";
+  if (n < 1000) return String(Math.floor(n));
+  const units: [number, string][] = [
+    [1_000_000_000, "B"],
+    [1_000_000, "M"],
+    [1_000, "k"],
+  ];
+  for (const [size, suffix] of units) {
+    if (n >= size) {
+      const value = n / size;
+      const rounded = value >= 100 ? Math.round(value) : Math.round(value * 10) / 10;
+      return `${rounded}${suffix}`;
+    }
+  }
+  return String(n);
+}
+
+/** Human readable “x ago” string; `then` is an ISO timestamp. Returns `undefined` for bad input. */
+export function timeAgo(then: string | null | undefined, now: Date): string | undefined {
+  if (!then) return undefined;
+  const t = Date.parse(then);
+  if (Number.isNaN(t)) return undefined;
+  const seconds = Math.max(0, Math.floor((now.getTime() - t) / 1000));
+  const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+  if (seconds < 60) return "just now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return plural(minutes, "minute");
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return plural(hours, "hour");
+  const days = Math.floor(hours / 24);
+  if (days < 30) return plural(days, "day");
+  if (days < 365) return plural(Math.floor(days / 30), "month");
+  return plural(Math.floor(days / 365), "year");
+}
+
+/** Whole days between an ISO timestamp and `now` (or `undefined`). */
+export function daysSince(then: string | null | undefined, now: Date): number | undefined {
+  if (!then) return undefined;
+  const t = Date.parse(then);
+  if (Number.isNaN(t)) return undefined;
+  return Math.max(0, Math.floor((now.getTime() - t) / 86_400_000));
+}
+
+/**
+ * Cheap text-width estimate in px. We cannot measure real fonts in a pure function,
+ * so characters are bucketed (narrow / regular / wide / CJK) which is accurate enough
+ * for truncation and wrapping.
+ */
+export function estimateWidth(text: string, fontSize: number, bold = false): number {
+  let em = 0;
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (code >= 0x1100 && (code <= 0x115f || (code >= 0x2e80 && code <= 0xa4cf) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) || (code >= 0xfe30 && code <= 0xfe6f) || (code >= 0xff00 && code <= 0xff60) || (code >= 0x1f300 && code <= 0x1faff))) {
+      em += 1;
+    } else if ("iljI.,:;'|!`".includes(ch)) {
+      em += 0.28;
+    } else if ("fjrt()[]{}- /\\".includes(ch)) {
+      em += 0.36;
+    } else if ("mwMW@%".includes(ch)) {
+      em += 0.9;
+    } else if (/[A-Z0-9]/.test(ch)) {
+      em += 0.64;
+    } else {
+      em += 0.52;
+    }
+  }
+  return em * fontSize * (bold ? 1.06 : 1);
+}
+
+/** Truncates `text` with an ellipsis so that its estimated width fits `maxWidth`. */
+export function truncate(text: string, maxWidth: number, fontSize: number, bold = false): string {
+  if (estimateWidth(text, fontSize, bold) <= maxWidth) return text;
+  const chars = Array.from(text);
+  while (chars.length > 1 && estimateWidth(chars.join("") + "…", fontSize, bold) > maxWidth) {
+    chars.pop();
+  }
+  return chars.join("").trimEnd() + "…";
+}
+
+/** Greedy word wrap into at most `maxLines` lines; the last line is ellipsised if text remains. */
+export function wrapText(text: string, maxWidth: number, fontSize: number, maxLines: number): string[] {
+  const words = text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  const lines: string[] = [];
+  let current = "";
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (estimateWidth(candidate, fontSize) <= maxWidth) {
+      current = candidate;
+      continue;
+    }
+    if (current) lines.push(current);
+    current = "";
+    // Break very long tokens (URLs, CJK text without spaces) character by character.
+    for (const ch of word) {
+      if (current && estimateWidth(current + ch, fontSize) > maxWidth) {
+        lines.push(current);
+        current = "";
+      }
+      current += ch;
+    }
+  }
+  if (current) lines.push(current);
+
+  if (lines.length <= maxLines) return lines;
+  const kept = lines.slice(0, maxLines);
+  kept[maxLines - 1] = truncate(kept[maxLines - 1]! + "…", maxWidth, fontSize);
+  return kept;
+}
