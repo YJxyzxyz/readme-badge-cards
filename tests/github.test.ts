@@ -1,13 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   fetchRepoData,
+  fetchReleasesInYear,
   fetchStarHistory,
+  fetchStatsJson,
   historyPagePlan,
+  requestTimeoutMs,
   GitHubError,
   languagesToShares,
   normaliseStarHistory,
   MAX_HISTORY_PAGES,
   HISTORY_PER_PAGE_MAX,
+  STATS_RETRY_ACTION_BUDGET_MS,
+  STATS_RETRY_ACTION_DELAYS_MS,
+  STATS_RETRY_BUDGET_MS,
+  STATS_RETRY_DELAYS_MS,
+  WRAPPED_ACTION_BUDGET_MS,
+  WRAPPED_TOTAL_BUDGET_MS,
 } from "../src/github.js";
 
 const json = (body: unknown, init: ResponseInit = {}) =>
@@ -31,8 +40,12 @@ function routedFetch(routes: Record<string, (url: string, init?: RequestInit) =>
       if (!handler) throw new Error("unexpected graphql");
       return handler(u, init);
     }
-    const pathOnly = new URL(u).pathname;
-    const handler = routes[pathOnly] ?? routes[new URL(u).pathname + (new URL(u).search || "")];
+    const parsed = new URL(u);
+    const pathOnly = parsed.pathname;
+    const handler =
+      routes[pathOnly] ??
+      routes[pathOnly + (parsed.search || "")] ??
+      (pathOnly.startsWith("/search/") ? routes["/search/issues"] : undefined);
     if (!handler) throw new Error(`unexpected ${pathOnly}`);
     return handler(u, init);
   }) as unknown as typeof fetch & ReturnType<typeof vi.fn>;
@@ -237,5 +250,216 @@ describe("fetchRepoData", () => {
     expect(data.openIssues).toBe(9);
     expect(data.openPulls).toBeUndefined();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+
+describe("wrapped year fetch", () => {
+  it("assembles year-scoped stats and soft-fails optional endpoints", async () => {
+    const start = Date.UTC(2026, 0, 4) / 1000;
+    const history = Array.from({ length: 40 }, (_, i) => ({ week: start + i * 604_800, total: 2 }));
+    const fetchMock = routedFetch({
+      "/repos/octo/cat": () => json(repoBody),
+      "/repos/octo/cat/languages": () => json({}),
+      "/repos/octo/cat/stargazers/history": (url) => {
+        const page = Number(new URL(url).searchParams.get("page") || "1");
+        const perPage = Number(new URL(url).searchParams.get("per_page") || "30");
+        const newestFirst = [...history].reverse();
+        const slice = newestFirst.slice((page - 1) * perPage, page * perPage);
+        return json(slice.map((w) => ({ week: w.week, total: w.total })));
+      },
+      "/repos/octo/cat/releases": () =>
+        json([
+          { tag_name: "v1", published_at: "2026-03-01T00:00:00Z", draft: false },
+          { tag_name: "v0", published_at: "2025-03-01T00:00:00Z", draft: false },
+        ]),
+      "/search/issues": (url) => {
+        const u = new URL(url);
+        const q = u.searchParams.get("q") || "";
+        if (q.includes("type:issue")) return json({ total_count: 11 });
+        if (q.includes("type:pr")) return json({ total_count: 7 });
+        return json({ total_count: 0 });
+      },
+      "/repos/octo/cat/stats/commit_activity": () =>
+        json(history.map((w, i) => ({ week: w.week, total: i === 5 ? 30 : 2 }))),
+      "/repos/octo/cat/stats/contributors": () =>
+        json([
+          {
+            author: { login: "alice", avatar_url: "https://example.com/a.png", type: "User" },
+            total: 120, // 40*3
+            weeks: history.map((w) => ({ w: w.week, c: 3 })),
+          },
+          {
+            author: { login: "bob", avatar_url: "https://example.com/b.png", type: "User" },
+            total: 5,
+            weeks: [
+              { w: Date.UTC(2025, 5, 1) / 1000, c: 4 },
+              { w: history[0]!.week, c: 1 },
+            ],
+          },
+          {
+            author: { login: "bot", type: "Bot" },
+            total: 99,
+            weeks: history.map((w) => ({ w: w.week, c: 99 })),
+          },
+        ]),
+    });
+
+    const data = await fetchRepoData("octo/cat", {
+      fetch: fetchMock,
+      year: 2026,
+      sparklineWeeks: 52,
+      include: { wrapped: true, languages: false, contributors: false, release: false, counts: false },
+    });
+    expect(data.wrapped?.year).toBe(2026);
+    expect(data.wrapped?.starsGained).toBeGreaterThan(0);
+    expect(data.wrapped?.releasesCount).toBe(1);
+    expect(data.wrapped?.firstReleaseThisYear).toBeFalsy();
+    expect(data.wrapped?.issuesOpened).toBe(11);
+    expect(data.wrapped?.pullsOpened).toBe(7);
+    expect(data.wrapped?.busiestWeek?.commits).toBe(30);
+    expect(data.wrapped?.contributorSplitReliable).toBe(true);
+    expect(data.wrapped?.newcomersCount).toBe(1);
+    expect(data.wrapped?.returningCount).toBe(1);
+  });
+
+  it("still returns a wrapped shell when optional year endpoints fail", async () => {
+    const fetchMock = routedFetch({
+      "/repos/octo/cat": () => json(repoBody),
+      "/repos/octo/cat/stargazers/history": () =>
+        new Response("{}", { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "9999999999" } }),
+      "/repos/octo/cat/releases": () => new Response("{}", { status: 500 }),
+      "/search/issues": () => new Response("{}", { status: 403, headers: { "x-ratelimit-remaining": "0" } }),
+      "/repos/octo/cat/stats/commit_activity": () => new Response("{}", { status: 202 }),
+      "/repos/octo/cat/stats/contributors": () => new Response("{}", { status: 202 }),
+    });
+    const sleeps: number[] = [];
+    const data = await fetchRepoData("octo/cat", {
+      fetch: fetchMock,
+      year: 2026,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+      },
+      include: { wrapped: true, languages: false, contributors: false, release: false, counts: false, history: true },
+    });
+    expect(data.wrapped?.year).toBe(2026);
+    expect(data.wrapped?.starsGained).toBeUndefined();
+    expect(data.starHistory).toEqual([]);
+    expect(data.wrapped?.newcomersCount).toBeUndefined();
+    expect(data.wrapped?.contributorSplitReliable).toBeUndefined();
+    // 202 retries may sleep, but stay within budget (can be 0 if deadline already tight)
+    expect(sleeps.every((ms) => ms > 0)).toBe(true);
+  });
+
+  it("retries stats 202 then returns data", async () => {
+    let hits = 0;
+    const fetchMock = vi.fn(async (url: string | URL | Request) => {
+      const u = String(url);
+      if (u.includes("/stats/commit_activity")) {
+        hits += 1;
+        if (hits < 3) return new Response("{}", { status: 202 });
+        return json([{ week: Date.UTC(2026, 5, 7) / 1000, total: 4 }]);
+      }
+      throw new Error(`unexpected ${u}`);
+    }) as unknown as typeof fetch;
+    const sleeps: number[] = [];
+    const data = await fetchStatsJson("https://api.github.com/repos/o/n/stats/commit_activity", {
+      fetch: fetchMock,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+    expect(data).toEqual([{ week: Date.UTC(2026, 5, 7) / 1000, total: 4 }]);
+    expect(hits).toBe(3);
+    expect(sleeps.length).toBe(2);
+    expect(sleeps[0]).toBeLessThanOrEqual(350);
+    expect(sleeps[1]).toBeLessThanOrEqual(700);
+  });
+
+  it("stops stats retries when the shared deadline is exhausted", async () => {
+    let hits = 0;
+    const fetchMock = vi.fn(async () => {
+      hits += 1;
+      return new Response("{}", { status: 202 });
+    }) as unknown as typeof fetch;
+    const sleeps: number[] = [];
+    const data = await fetchStatsJson("https://api.github.com/repos/o/n/stats/commit_activity", {
+      fetch: fetchMock,
+      deadlineMs: Date.now() + 200,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+    expect(data).toBeNull();
+    expect(hits).toBeGreaterThanOrEqual(1);
+    expect(sleeps.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(STATS_RETRY_BUDGET_MS);
+  });
+
+  it("clips request timeouts to the remaining deadline and fails releases quickly when spent", async () => {
+    expect(WRAPPED_ACTION_BUDGET_MS).toBeGreaterThan(WRAPPED_TOTAL_BUDGET_MS);
+    expect(STATS_RETRY_ACTION_BUDGET_MS).toBeGreaterThan(STATS_RETRY_BUDGET_MS);
+    expect(requestTimeoutMs({}, 10_000)).toBe(10_000);
+    expect(requestTimeoutMs({ deadlineMs: Date.now() + 400 }, 10_000)).toBeLessThanOrEqual(400);
+    expect(requestTimeoutMs({ deadlineMs: Date.now() - 1 }, 10_000)).toBe(0);
+
+    const hung = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      const signal = init?.signal;
+      return new Promise<Response>((_, reject) => {
+        const abort = () => {
+          const err = new Error("Aborted");
+          err.name = "AbortError";
+          reject(err);
+        };
+        if (signal?.aborted) abort();
+        else signal?.addEventListener("abort", abort);
+      });
+    }) as unknown as typeof fetch;
+
+    const t0 = Date.now();
+    await expect(
+      fetchReleasesInYear("https://api.github.com/repos/octo/cat", 2026, {
+        fetch: hung,
+        deadlineMs: Date.now() + 120,
+      }),
+    ).rejects.toMatchObject({ kind: "network" });
+    expect(Date.now() - t0).toBeLessThan(800);
+  });
+
+  it("lets the Action path use longer, more numerous 202 retries", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 202 })) as unknown as typeof fetch;
+    const sleeps: number[] = [];
+    await fetchStatsJson("https://api.github.com/repos/o/n/stats/commit_activity", {
+      fetch: fetchMock,
+      deadlineMs: Date.now() + WRAPPED_ACTION_BUDGET_MS,
+      statsRetryBudgetMs: STATS_RETRY_ACTION_BUDGET_MS,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+    const spent = sleeps.reduce((a, b) => a + b, 0);
+    expect(sleeps).toEqual([...STATS_RETRY_ACTION_DELAYS_MS]);
+    expect(sleeps.length).toBeGreaterThan(STATS_RETRY_DELAYS_MS.length);
+    expect(spent).toBeGreaterThan(STATS_RETRY_BUDGET_MS);
+    expect(spent).toBe(STATS_RETRY_ACTION_DELAYS_MS.reduce((a, b) => a + b, 0));
+    expect(spent).toBeLessThanOrEqual(STATS_RETRY_ACTION_BUDGET_MS);
+    // four waits + final attempt
+    expect(fetchMock).toHaveBeenCalledTimes(STATS_RETRY_ACTION_DELAYS_MS.length + 1);
+  });
+
+  it("keeps hosted 202 retries short", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 202 })) as unknown as typeof fetch;
+    const sleeps: number[] = [];
+    await fetchStatsJson("https://api.github.com/repos/o/n/stats/commit_activity", {
+      fetch: fetchMock,
+      deadlineMs: Date.now() + WRAPPED_TOTAL_BUDGET_MS,
+      statsRetryBudgetMs: STATS_RETRY_BUDGET_MS,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+    // 350+700+1200 = 2250, last wait is clipped to the 2.2s hosted cap.
+    expect(sleeps).toEqual([350, 700, 1_150]);
+    expect(sleeps.reduce((a, b) => a + b, 0)).toBe(STATS_RETRY_BUDGET_MS);
+    expect(fetchMock).toHaveBeenCalledTimes(STATS_RETRY_DELAYS_MS.length + 1);
   });
 });

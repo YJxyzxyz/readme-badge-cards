@@ -1,18 +1,44 @@
-import type { RepoData } from "../src/core/types.js";
+import type { ActivityWeek, RepoData, StarWeek } from "../src/core/types.js";
+import { pickBusiestWeek, summariseStarsForYear, sundayOf } from "../src/core/year.js";
 
 /** A fixed “now” so that generated samples are reproducible. */
 export const FIXTURE_NOW = new Date("2026-12-04T12:00:00Z");
 
-/** Synthetic weekly gains (oldest → newest), ~26 weeks. */
-function fakeHistory(weeks: number, seed = 12): { week: number; total: number }[] {
-  const out: { week: number; total: number }[] = [];
-  const start = 1_780_000_000;
+/** Last Sunday on or before FIXTURE_NOW (2026-11-29). */
+const END_SUNDAY = 1_795_910_400;
+
+/** Synthetic weekly gains (oldest → newest). */
+function fakeHistory(weeks: number, seed = 12, endSundayUnix = END_SUNDAY): StarWeek[] {
+  const out: StarWeek[] = [];
+  const start = endSundayUnix - (weeks - 1) * 604_800;
   for (let i = 0; i < weeks; i++) {
     const wave = Math.round(seed + (i % 7) * 3 + (i > weeks - 5 ? 18 : 0));
     out.push({ week: start + i * 604_800, total: wave });
   }
   return out;
 }
+
+function fakeCommits(weeks: number, endSundayUnix = END_SUNDAY): ActivityWeek[] {
+  const out: ActivityWeek[] = [];
+  const start = endSundayUnix - (weeks - 1) * 604_800;
+  for (let i = 0; i < weeks; i++) {
+    const total = Math.max(0, Math.round(4 + (i % 9) * 3 + (i === 30 ? 40 : 0) + (i % 5 === 0 ? 8 : 0)));
+    out.push({ week: start + i * 604_800, total });
+  }
+  return out;
+}
+
+const history26 = fakeHistory(26, 14);
+const history52 = fakeHistory(52, 10);
+const commits52 = fakeCommits(52);
+const starSummary2026 = summariseStarsForYear(history52, 2026, 1284);
+const busiest = pickBusiestWeek(commits52, 2026);
+const commitWeeks2026 = commits52.filter((w) => new Date(w.week * 1000).getUTCFullYear() === 2026);
+const releaseWeeks = [
+  sundayOf(Date.UTC(2026, 2, 15) / 1000),
+  sundayOf(Date.UTC(2026, 6, 1) / 1000),
+  sundayOf(Date.UTC(2026, 9, 20) / 1000),
+].filter((w) => new Date(w * 1000).getUTCFullYear() === 2026);
 
 export const fixtureRepo: RepoData = {
   fullName: "YJxyzxyz/readme-badge-cards",
@@ -40,7 +66,23 @@ export const fixtureRepo: RepoData = {
     { login: "dave" },
     { login: "erin" },
   ],
-  starHistory: fakeHistory(26, 14),
+  starHistory: history26,
+  wrapped: {
+    year: 2026,
+    ...starSummary2026,
+    releasesCount: 4,
+    firstReleaseThisYear: false,
+    releaseWeeks,
+    issuesOpened: 18,
+    pullsOpened: 27,
+    commitWeeks: commitWeeks2026,
+    busiestWeek: busiest,
+    newcomersCount: 8,
+    returningCount: 5,
+    newcomersPercent: 62,
+    contributorSplitReliable: true,
+    starMilestone: 1000,
+  },
 };
 
 export const fixtureBigRepo: RepoData = {
@@ -71,6 +113,24 @@ export const fixtureBigRepo: RepoData = {
     { login: "trueadm" },
   ],
   starHistory: fakeHistory(26, 40),
+  wrapped: {
+    year: 2026,
+    starsGained: 18_400,
+    starsGainedComplete: true,
+    starsAtYearStart: 50_000, // force ≥2× for headline demo on samples? 231400/50000 ≈ 4.6×
+    releasesCount: 9,
+    firstReleaseThisYear: false,
+    releaseWeeks,
+    issuesOpened: 1204,
+    pullsOpened: 980,
+    commitWeeks: commitWeeks2026,
+    busiestWeek: busiest,
+    newcomersCount: 120,
+    returningCount: 340,
+    newcomersPercent: 26,
+    contributorSplitReliable: true,
+    starMilestone: 100_000,
+  },
 };
 
 export const fixtureQuietRepo: RepoData = {
@@ -88,4 +148,38 @@ export const fixtureQuietRepo: RepoData = {
   latestRelease: null,
   contributors: [],
   starHistory: [],
+  wrapped: {
+    year: 2026,
+    starsGained: 12,
+    starsGainedComplete: true,
+    starsAtYearStart: 2878,
+    releasesCount: 0,
+    issuesOpened: 1,
+    pullsOpened: 0,
+    commitWeeks: fakeCommits(8).map((w) => ({ ...w, total: 1 })),
+    newcomersCount: 0,
+    returningCount: 1,
+    newcomersPercent: 0,
+    contributorSplitReliable: true,
+  },
+};
+
+export const fixtureWrappedPartial: RepoData = {
+  ...fixtureRepo,
+  starHistory: history52.slice(-20),
+  wrapped: {
+    year: 2026,
+    ...summariseStarsForYear(history52.slice(-20), 2026, 1284),
+    releasesCount: 1,
+    firstReleaseThisYear: true,
+    releaseWeeks: releaseWeeks.slice(0, 1),
+    issuesOpened: 5,
+    pullsOpened: 8,
+    commitWeeks: commitWeeks2026.slice(-20),
+    busiestWeek: pickBusiestWeek(commitWeeks2026.slice(-20), 2026),
+    newcomersCount: 3,
+    returningCount: 1,
+    newcomersPercent: 75,
+    contributorSplitReliable: true,
+  },
 };

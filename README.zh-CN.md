@@ -2,7 +2,7 @@
 
 # readme-badge-cards
 
-**开源的「项目故事卡」：语言构成、活跃度、涨星曲线，一行 Markdown 贴进 README。**
+**开源的「项目故事卡」：语言构成、活跃度、涨星曲线，以及年末 Repo Wrapped，一行 Markdown 贴进 README。**
 
 [English](README.md) · 简体中文
 
@@ -19,6 +19,25 @@
 | 完整故事卡 (`layout=default`) | 紧凑 pin (`layout=compact`) |
 | --- | --- |
 | <img src="assets/card-story-vs-pin-story.svg" width="420" alt="故事卡" /> | <img src="assets/card-story-vs-pin-compact.svg" width="320" alt="紧凑卡" /> |
+
+## Repo Wrapped（v0.3）
+
+一张可分享的「仓库这一年」故事卡——讲的是**项目**，不是个人年报。主标题是固定优先级的**年度结论句**（涨星倍数 → 首次发版 → 社区涌入 → 跨过 N star → 发布 N 次 → 安静维护年），不是裸的 `+N stars`。
+
+```markdown
+[![Repo Wrapped 2026](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&layout=wrapped&theme=aurora&year=2026)](https://github.com/owner/name)
+```
+
+分享图（1200×630）用独立布局 `wrapped-og`，不会和 README 卡文件名冲突：
+
+```markdown
+![Repo Wrapped OG](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&layout=wrapped-og&theme=aurora&year=2026)
+```
+
+<img src="assets/card-wrapped-aurora.svg" width="360" alt="Repo Wrapped aurora" />
+<img src="assets/card-wrapped-og-aurora.svg" width="480" alt="Repo Wrapped OG" />
+
+会尽量展示：年度结论、本年涨星、发布、本年打开的 issues/PR、带 release 标记的提交节奏、最忙一周、**首次 vs 回归贡献者计数/占比**（不做双排行榜）、以及可验证的里程碑。单项接口超时/限流时软失败。托管 API 使用约 8 秒的总时限（避开 Vercel 10 秒上限）；GitHub Action 使用更宽的时限，方便首次运行时等待 `stats/*` 的 202 重试。Action 文件名：`owner__name__wrapped-2026.svg` / `…__wrapped-og-2026.svg`。
 
 ## 两种用法
 
@@ -44,7 +63,8 @@
 | --- | --- |
 | `repo` | `owner/name`（会跟随重定向/改名） |
 | `theme` | `light` / `dark` / `aurora` / `minimal` |
-| `layout` | `default` / `compact` / `hero` / `wide`（compact 默认隐藏 contributors/release/prs；wide 默认隐藏 contributors） |
+| `layout` | `default` / `compact` / `hero` / `wide` / **`wrapped`** / **`wrapped-og`**（1200×630 分享图；compact 默认隐藏 contributors/release/prs） |
+| `year` | 仅 `layout=wrapped`：日历年，默认当前 UTC 年 |
 | `title_mode` | `canonical`（默认）/ `requested` / `both`（canonical + 小字 `was …`） |
 | `hide` / `show` | 区块：`description,stars,forks,issues,prs,languages,activity,sparkline,contributors,license,release`（issues 与 PRs 分开统计） |
 | `sparkline_weeks` | 涨星曲线周数 1–52（最多 2 页 API）；超时/限流时软失败，卡片其余部分照常渲染；**不抓 stargazer 身份列表** |

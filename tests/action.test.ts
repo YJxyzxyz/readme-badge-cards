@@ -14,6 +14,9 @@ const okFetch = (async (url: string | URL | Request) => {
   if (path.includes("/stargazers/history")) return new Response(JSON.stringify([]), { status: 200 });
   if (path.endsWith("/contributors")) return new Response(JSON.stringify([]), { status: 200 });
   if (path.endsWith("/releases/latest")) return new Response("{}", { status: 404 });
+  if (path.endsWith("/releases")) return new Response(JSON.stringify([]), { status: 200 });
+  if (path.startsWith("/search/issues")) return new Response(JSON.stringify({ total_count: 0 }), { status: 200 });
+  if (path.endsWith("/stats/commit_activity") || path.endsWith("/stats/contributors")) return new Response(JSON.stringify([]), { status: 200 });
   return new Response(
     JSON.stringify({
       full_name: path.replace("/repos/", ""),
@@ -29,8 +32,10 @@ const okFetch = (async (url: string | URL | Request) => {
 }) as unknown as typeof fetch;
 
 describe("action", () => {
-  it("builds file names", () => {
+  it("builds file names that distinguish layout and year", () => {
     expect(fileNameForRepo("octo/cat")).toBe("octo__cat.svg");
+    expect(fileNameForRepo("octo/cat", { layout: "wrapped", year: 2026 })).toBe("octo__cat__wrapped-2026.svg");
+    expect(fileNameForRepo("octo/cat", { layout: "wrapped-og", year: 2026 })).toBe("octo__cat__wrapped-og-2026.svg");
   });
 
   it("reads inputs from INPUT_* variables including story options", () => {
@@ -39,6 +44,7 @@ describe("action", () => {
       INPUT_THEME: "aurora",
       INPUT_LAYOUT: "compact",
       INPUT_TITLE_MODE: "both",
+      INPUT_YEAR: "2025",
       INPUT_SHOW: "contributors",
       INPUT_OPTIONS: "?hide_border=true",
       "INPUT_OUTPUT-DIR": "out",
@@ -50,6 +56,7 @@ describe("action", () => {
     expect(inputs.query.get("theme")).toBe("aurora");
     expect(inputs.query.get("layout")).toBe("compact");
     expect(inputs.query.get("title_mode")).toBe("both");
+    expect(inputs.query.get("year")).toBe("2025");
     expect(inputs.query.get("show")).toBe("contributors");
     expect(inputs.query.get("hide_border")).toBe("true");
   });

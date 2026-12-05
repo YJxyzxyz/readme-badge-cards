@@ -1,7 +1,7 @@
 {
   "name": "readme-badge-cards",
-  "version": "0.2.1",
-  "description": "Open-source project story cards for GitHub READMEs — language mix, activity, and star growth as SVG.",
+  "version": "0.3.0",
+  "description": "Open-source project story cards for GitHub READMEs — language mix, activity, star growth, and year-end Repo Wrapped as SVG.",
   "license": "MIT",
   "author": "Yizhe Xiao (YJxyzxyz)",
   "type": "module",

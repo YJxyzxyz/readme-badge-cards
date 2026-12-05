@@ -1,8 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { renderCard } from "../core/render.js";
-import { fetchRepoData, GitHubError } from "../github.js";
+import { isWrappedLayout, renderCard } from "../core/render.js";
+import type { Layout, RenderOptions } from "../core/types.js";
+import { fetchRepoData, GitHubError, STATS_RETRY_ACTION_BUDGET_MS, WRAPPED_ACTION_BUDGET_MS } from "../github.js";
 import { parseOptions, parseRepo, ParamError } from "../params.js";
 
 export interface ActionInputs {
@@ -15,9 +16,21 @@ export interface ActionInputs {
   query: URLSearchParams;
 }
 
-/** `owner/name` → `owner__name.svg` (safe for any file system). */
-export function fileNameForRepo(repo: string): string {
-  return `${repo.replace("/", "__")}.svg`;
+/**
+ * Safe SVG filename for one card.
+ * Story cards: `owner__name.svg`
+ * Wrapped: `owner__name__wrapped-2026.svg`
+ * Wrapped OG: `owner__name__wrapped-og-2026.svg`
+ */
+export function fileNameForRepo(repo: string, options?: Pick<RenderOptions, "layout" | "year">, now = new Date()): string {
+  const base = repo.replace("/", "__");
+  const layout = options?.layout ?? "default";
+  if (isWrappedLayout(layout as Layout)) {
+    const year = options?.year ?? now.getUTCFullYear();
+    const tag = layout === "wrapped-og" ? "wrapped-og" : "wrapped";
+    return `${base}__${tag}-${year}.svg`;
+  }
+  return `${base}.svg`;
 }
 
 function readInput(env: NodeJS.ProcessEnv, name: string): string {
@@ -33,7 +46,7 @@ export function readInputs(env: NodeJS.ProcessEnv): ActionInputs {
   if (repos.length === 0) throw new ParamError("Input “repos” is required (comma- or newline-separated owner/name list).");
 
   const query = new URLSearchParams(readInput(env, "options").replace(/^\?/, ""));
-  for (const key of ["theme", "hide", "show", "langs_count", "layout", "title_mode", "sparkline_weeks", "contributors_count"]) {
+  for (const key of ["theme", "hide", "show", "langs_count", "layout", "title_mode", "sparkline_weeks", "contributors_count", "year"]) {
     const v = readInput(env, key);
     if (v) query.set(key, v);
   }
@@ -68,22 +81,30 @@ export async function run(env: NodeJS.ProcessEnv, deps: RunDeps = {}): Promise<s
   mkdirSync(outDir, { recursive: true });
 
   const written: string[] = [];
+  const now = deps.now?.() ?? new Date();
+  const wrapped = isWrappedLayout(options.layout);
+  const year = options.year ?? now.getUTCFullYear();
+  const renderOptions = { ...options, year };
   for (const repo of inputs.repos) {
     const data = await fetchRepoData(repo, {
       token: inputs.token,
       fetch: deps.fetch,
-      sparklineWeeks: options.sparklineWeeks,
+      sparklineWeeks: wrapped ? Math.max(options.sparklineWeeks, 52) : options.sparklineWeeks,
       contributorsCount: options.contributorsCount,
+      year,
+      deadlineMs: wrapped ? Date.now() + WRAPPED_ACTION_BUDGET_MS : undefined,
+      statsRetryBudgetMs: wrapped ? STATS_RETRY_ACTION_BUDGET_MS : undefined,
       include: {
-        history: !options.hide.has("sparkline"),
-        contributors: !options.hide.has("contributors"),
-        release: !options.hide.has("release"),
-        languages: !options.hide.has("languages"),
-        counts: !options.hide.has("issues") || !options.hide.has("prs"),
+        history: wrapped || !options.hide.has("sparkline"),
+        contributors: wrapped || !options.hide.has("contributors"),
+        release: !wrapped && !options.hide.has("release"),
+        languages: !wrapped && !options.hide.has("languages"),
+        counts: !wrapped && (!options.hide.has("issues") || !options.hide.has("prs")),
+        wrapped,
       },
     });
-    const svg = renderCard(data, options, deps.now?.() ?? new Date());
-    const file = join(outDir, fileNameForRepo(repo));
+    const svg = renderCard(data, renderOptions, now);
+    const file = join(outDir, fileNameForRepo(repo, renderOptions, now));
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, svg + "\n");
     written.push(file);

@@ -7,7 +7,7 @@ export class ParamError extends Error {
 }
 
 export const REPO_PATTERN = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
-export const LAYOUTS: readonly Layout[] = ["default", "compact", "hero", "wide"] as const;
+export const LAYOUTS: readonly Layout[] = ["default", "compact", "hero", "wide", "wrapped", "wrapped-og"] as const;
 
 export interface CardRequest {
   repo: string;
@@ -98,6 +98,14 @@ export function parseOptions(query: Query): RenderOptions {
     throw new ParamError(`“layout” must be ${LAYOUTS.join(", ")}.`);
   }
 
+  const yearRaw = get("year");
+  let year: number | undefined;
+  if (yearRaw !== undefined && yearRaw !== "") {
+    const y = Number(yearRaw);
+    if (!Number.isFinite(y)) throw new ParamError(`“year” must be a number.`);
+    year = Math.min(2100, Math.max(2008, Math.round(y)));
+  }
+
   return {
     theme: (get("theme") ?? DEFAULT_RENDER_OPTIONS.theme).toLowerCase().slice(0, 30),
     hide,
@@ -109,6 +117,7 @@ export function parseOptions(query: Query): RenderOptions {
     layout: layoutRaw as Layout,
     sparklineWeeks: num("sparkline_weeks", DEFAULT_RENDER_OPTIONS.sparklineWeeks, 1, 52),
     contributorsCount: num("contributors_count", DEFAULT_RENDER_OPTIONS.contributorsCount, 1, 12),
+    year,
     colors,
   };
 }

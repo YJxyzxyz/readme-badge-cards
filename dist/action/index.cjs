@@ -276,8 +276,449 @@ var DEFAULT_RENDER_OPTIONS = {
   layout: "default",
   sparklineWeeks: 26,
   contributorsCount: 5,
+  year: void 0,
   colors: {}
 };
+
+// src/core/headline.ts
+function isQuiet(w) {
+  if (!w.commitWeeks) return false;
+  const commits = w.commitWeeks.reduce((s, x) => s + x.total, 0);
+  const releases = w.releasesCount ?? 0;
+  const gained = w.starsGained ?? 0;
+  return commits < 40 && releases <= 1 && gained < 50;
+}
+function pickWrappedHeadline(w, endStars) {
+  if (!w) {
+    return { kind: "fallback", text: "A year in the project", detail: `${formatNumber(endStars)} stars now` };
+  }
+  if (w.starsGainedComplete && w.starsAtYearStart !== void 0 && w.starsAtYearStart > 0 && w.starsGained !== void 0) {
+    const mult = endStars / w.starsAtYearStart;
+    if (mult >= 2) {
+      const rounded = mult >= 10 ? Math.round(mult) : Math.round(mult * 10) / 10;
+      return {
+        kind: "stars_multiplier",
+        text: `Stars grew ${rounded}\xD7 this year`,
+        detail: `${formatNumber(w.starsAtYearStart)} \u2192 ${formatNumber(endStars)}`
+      };
+    }
+  }
+  if (w.firstReleaseThisYear) {
+    return {
+      kind: "first_release",
+      text: "The year of the first release",
+      detail: w.releasesCount && w.releasesCount > 1 ? `${w.releasesCount} releases shipped` : void 0
+    };
+  }
+  const newcomers = w.newcomersCount ?? 0;
+  const yearActive = newcomers + (w.returningCount ?? 0);
+  if (w.contributorSplitReliable === true && w.newcomersCount !== void 0 && newcomers >= 2 && yearActive > 0 && newcomers / yearActive >= 0.5) {
+    return {
+      kind: "community_influx",
+      text: "A year the community showed up",
+      detail: `${newcomers} first-time \xB7 ${w.newcomersPercent ?? 0}% of contributors`
+    };
+  }
+  if (w.starMilestone) {
+    const label = w.starMilestone >= 1e3 ? formatNumber(w.starMilestone) : String(w.starMilestone);
+    return {
+      kind: "crossed_stars",
+      text: `Crossed ${label} stars this year`,
+      detail: w.starsGained !== void 0 ? `+${formatNumber(w.starsGained)} stars${w.starsGainedComplete === false ? " \xB7 partial history" : ""}` : `${formatNumber(endStars)} stars now`
+    };
+  }
+  if (w.releasesCount !== void 0 && w.releasesCount >= 2) {
+    return {
+      kind: "shipped_releases",
+      text: `Shipped ${w.releasesCount} releases this year`,
+      detail: w.starsGained !== void 0 ? `+${formatNumber(w.starsGained)} stars${w.starsGainedComplete === false ? " \xB7 partial history" : ""}` : void 0
+    };
+  }
+  if (isQuiet(w)) {
+    return {
+      kind: "quiet_maintenance",
+      text: "A quiet maintenance year",
+      detail: endStars > 0 ? `${formatNumber(endStars)} stars now` : void 0
+    };
+  }
+  return {
+    kind: "fallback",
+    text: "A year in the project",
+    detail: w.starsGained !== void 0 ? `+${formatNumber(w.starsGained)} stars${w.starsGainedComplete === false ? " \xB7 partial history" : ""}` : `${formatNumber(endStars)} stars now`
+  };
+}
+
+// src/core/wrapped-render.ts
+function resolveTitle(data, mode) {
+  const canonical = data.fullName;
+  const requested = data.requestedName ?? canonical;
+  const redirected = Boolean(data.redirected && requested.toLowerCase() !== canonical.toLowerCase());
+  if (mode === "requested") return { title: requested };
+  if (mode === "both") {
+    if (redirected) return { title: canonical, subtitle: `was ${requested}` };
+    return { title: canonical };
+  }
+  return { title: canonical };
+}
+var CARD_WIDTH_WRAPPED = 440;
+var CARD_WIDTH_WRAPPED_OG = 1200;
+var CARD_HEIGHT_WRAPPED_OG = 630;
+function isWrappedLayout(layout) {
+  return layout === "wrapped" || layout === "wrapped-og";
+}
+function shortHash(input) {
+  let h = 5381;
+  for (let i = 0; i < input.length; i++) h = (h << 5) + h + input.charCodeAt(i) | 0;
+  return (h >>> 0).toString(36);
+}
+function icon(path, x, y, size, fill) {
+  const scale = size / 16;
+  return `<path transform="translate(${x} ${y}) scale(${scale})" fill="${fill}" d="${path}"/>`;
+}
+function backgroundDefs(theme, id) {
+  let out = "";
+  if (theme.background.length > 1) {
+    const step = 100 / (theme.background.length - 1);
+    const stops = theme.background.map((c, i) => `<stop offset="${Math.round(i * step)}%" stop-color="${c}"/>`).join("");
+    out += `<linearGradient id="${id}-bg" x1="0" y1="0" x2="1" y2="1">${stops}</linearGradient>`;
+  }
+  (theme.glows ?? []).forEach((g, i) => {
+    out += `<radialGradient id="${id}-glow${i}" cx="${g.cx}" cy="${g.cy}" r="${g.r}"><stop offset="0%" stop-color="${g.color}" stop-opacity="${g.opacity}"/><stop offset="100%" stop-color="${g.color}" stop-opacity="0"/></radialGradient>`;
+  });
+  out += `<linearGradient id="${id}-bar" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="${theme.accent}" stop-opacity="0.15"/><stop offset="100%" stop-color="${theme.accent}" stop-opacity="0.95"/></linearGradient>`;
+  return out;
+}
+function backgroundLayers(theme, id, width, height, radius, hideBorder) {
+  const fill = theme.background.length > 1 ? `url(#${id}-bg)` : theme.background[0];
+  let out = `<rect width="${width}" height="${height}" rx="${radius}" fill="${fill}"/>`;
+  (theme.glows ?? []).forEach((_, i) => {
+    out += `<rect width="${width}" height="${height}" rx="${radius}" fill="url(#${id}-glow${i})"/>`;
+  });
+  if (!hideBorder) {
+    out += `<rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="${Math.max(0, radius - 0.5)}" fill="none" stroke="${theme.border}"/>`;
+  }
+  return out;
+}
+function bucketActivity(weeks, bars = 26) {
+  if (!weeks.length) return [];
+  if (weeks.length <= bars) return weeks.map((w) => Math.max(0, w.total));
+  const out = [];
+  for (let i = 0; i < bars; i++) {
+    const a = Math.floor(i * weeks.length / bars);
+    const b = Math.floor((i + 1) * weeks.length / bars);
+    let sum = 0;
+    for (let j = a; j < b; j++) sum += Math.max(0, weeks[j].total);
+    out.push(sum);
+  }
+  return out;
+}
+function releaseBucketMarks(commitWeeks, releaseWeeks, bars) {
+  if (!commitWeeks.length || !releaseWeeks.length) return [];
+  const marks = /* @__PURE__ */ new Set();
+  const n = commitWeeks.length;
+  for (const rw of releaseWeeks) {
+    let idx = commitWeeks.findIndex((w) => w.week === rw);
+    if (idx < 0) {
+      let best = 0;
+      let bestDist = Infinity;
+      commitWeeks.forEach((w, i) => {
+        const d = Math.abs(w.week - rw);
+        if (d < bestDist) {
+          bestDist = d;
+          best = i;
+        }
+      });
+      idx = best;
+    }
+    const bucket = n <= bars ? idx : Math.min(bars - 1, Math.floor(idx * bars / n));
+    marks.add(bucket);
+  }
+  return [...marks].sort((a, b) => a - b);
+}
+function milestoneLabel(n) {
+  return n >= 1e3 ? `${formatNumber(n)} stars` : `${n} stars`;
+}
+function densityFor(og, compact) {
+  if (!og) {
+    return {
+      pad: 26,
+      eye: 11,
+      title: 18,
+      hero: 28,
+      heroGap: 8,
+      detail: 13,
+      section: 11,
+      chartH: 48,
+      tileH: 58,
+      tileGap: 10,
+      body: 15,
+      small: 10,
+      contrib: 15,
+      footer: 10,
+      barCount: 28,
+      afterTitle: 6,
+      afterHero: 6,
+      maxHeroLines: 3
+    };
+  }
+  if (compact) {
+    return {
+      pad: 40,
+      eye: 12,
+      title: 22,
+      hero: 30,
+      heroGap: 4,
+      detail: 13,
+      section: 11,
+      chartH: 56,
+      tileH: 64,
+      tileGap: 10,
+      body: 13,
+      small: 10,
+      contrib: 16,
+      footer: 10,
+      barCount: 36,
+      afterTitle: 4,
+      afterHero: 4,
+      maxHeroLines: 2
+    };
+  }
+  return {
+    pad: 56,
+    eye: 14,
+    title: 28,
+    hero: 42,
+    heroGap: 8,
+    detail: 16,
+    section: 13,
+    chartH: 90,
+    tileH: 88,
+    tileGap: 16,
+    body: 14,
+    small: 12,
+    contrib: 22,
+    footer: 12,
+    barCount: 40,
+    afterTitle: 8,
+    afterHero: 10,
+    maxHeroLines: 3
+  };
+}
+function estimateWrappedContentBottom(data, options, now, og, compact) {
+  const d = densityFor(og, compact);
+  const wrapped = data.wrapped;
+  const headline = pickWrappedHeadline(wrapped, data.stars);
+  const { subtitle } = resolveTitle(data, options.titleMode ?? "canonical");
+  const width = og ? CARD_WIDTH_WRAPPED_OG : CARD_WIDTH_WRAPPED;
+  const INNER = width - d.pad * 2;
+  let y = d.pad;
+  y += og ? compact ? 22 : 28 : 22;
+  y += og ? compact ? 28 : 36 : 28;
+  if (subtitle) y += og ? compact ? 16 : 22 : 16;
+  else y += d.afterTitle;
+  const heroLines = wrapText(headline.text, INNER, d.hero, d.maxHeroLines);
+  y += heroLines.length * (d.hero + d.heroGap) + d.afterHero;
+  if (headline.detail) y += og ? compact ? 20 : 28 : 22;
+  if (wrapped?.starMilestone && headline.kind !== "crossed_stars") y += og ? compact ? 18 : 26 : 20;
+  const commitWeeks = wrapped?.commitWeeks ?? [];
+  if (commitWeeks.length >= 2) {
+    y += og ? compact ? 18 : 22 : 18;
+    y += d.chartH + (og ? compact ? 10 : 14 : 8);
+    y += wrapped?.busiestWeek ? og ? compact ? 20 : 28 : 22 : og ? 6 : 6;
+  }
+  const tileCount = (wrapped?.releasesCount !== void 0 ? 1 : 0) + (wrapped?.issuesOpened !== void 0 ? 1 : 0) + (wrapped?.pullsOpened !== void 0 ? 1 : 0) + 1;
+  const cols = Math.min(4, Math.max(1, tileCount));
+  const rows = Math.ceil(tileCount / cols);
+  y += rows * (d.tileH + (og ? compact ? 10 : 14 : 10)) + (og ? 4 : 4);
+  if (wrapped?.contributorSplitReliable && wrapped.newcomersCount !== void 0) {
+    y += og ? compact ? 40 : 58 : 44;
+  }
+  if (wrapped?.starsGainedComplete === false && wrapped.starsGained !== void 0) {
+    y += og ? compact ? 16 : 22 : 16;
+  }
+  y += og ? compact ? 16 : 20 : 18;
+  return y;
+}
+function renderWrappedCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
+  const layout = options.layout === "wrapped-og" ? "wrapped-og" : "wrapped";
+  const og = layout === "wrapped-og";
+  const opts = {
+    ...DEFAULT_RENDER_OPTIONS,
+    ...options,
+    hide: options.hide ?? DEFAULT_RENDER_OPTIONS.hide,
+    show: options.show ?? DEFAULT_RENDER_OPTIONS.show,
+    colors: options.colors ?? DEFAULT_RENDER_OPTIONS.colors,
+    layout
+  };
+  const theme = resolveTheme(opts.theme, opts.colors);
+  const width = og ? CARD_WIDTH_WRAPPED_OG : CARD_WIDTH_WRAPPED;
+  const compact = og && estimateWrappedContentBottom(data, opts, now, true, false) > CARD_HEIGHT_WRAPPED_OG - 16;
+  const d = densityFor(og, compact);
+  const PAD = d.pad;
+  const INNER = width - PAD * 2;
+  const wrapped = data.wrapped;
+  const year = wrapped?.year ?? opts.year ?? now.getUTCFullYear();
+  const id = `rbc-w-${shortHash(`${data.fullName}|${theme.name}|${year}|${layout}|${compact ? "c" : "n"}`)}`;
+  const radius = Math.max(0, Math.min(40, opts.radius));
+  const { title, subtitle } = resolveTitle(data, opts.titleMode);
+  const headline = pickWrappedHeadline(wrapped, data.stars);
+  const parts = [];
+  let y = PAD;
+  parts.push(
+    `<text x="${PAD}" y="${y + d.eye}" font-size="${d.eye}" font-weight="700" letter-spacing="1.6" fill="${theme.accent}">REPO WRAPPED</text>`
+  );
+  parts.push(
+    `<text x="${width - PAD}" y="${y + d.eye}" font-size="${d.eye}" font-weight="700" text-anchor="end" fill="${theme.muted}">${year}</text>`
+  );
+  y += og ? compact ? 22 : 28 : 22;
+  const titleText = truncate(title, INNER - (og ? 40 : 26), d.title, true);
+  const iconSize = og ? compact ? 20 : 26 : 18;
+  parts.push(icon(icons.repo, PAD, y + (og ? 2 : 2), iconSize, theme.icon));
+  parts.push(
+    `<text x="${PAD + iconSize + 8}" y="${y + d.title - 2}" font-size="${d.title}" font-weight="700" fill="${theme.title}">${escapeXml(titleText)}</text>`
+  );
+  y += og ? compact ? 28 : 36 : 28;
+  if (subtitle) {
+    const subSize = og ? compact ? 12 : 14 : 11;
+    parts.push(
+      `<text x="${PAD + iconSize + 8}" y="${y + subSize}" font-size="${subSize}" fill="${theme.muted}">${escapeXml(truncate(subtitle, INNER - 40, subSize))}</text>`
+    );
+    y += og ? compact ? 16 : 22 : 16;
+  } else {
+    y += d.afterTitle;
+  }
+  const heroLines = wrapText(headline.text, INNER, d.hero, d.maxHeroLines);
+  heroLines.forEach((line, i) => {
+    parts.push(
+      `<text x="${PAD}" y="${y + d.hero + i * (d.hero + d.heroGap)}" font-size="${d.hero}" font-weight="800" fill="${theme.text}">${escapeXml(line)}</text>`
+    );
+  });
+  y += heroLines.length * (d.hero + d.heroGap) + d.afterHero;
+  if (headline.detail) {
+    parts.push(
+      `<text x="${PAD}" y="${y + d.detail}" font-size="${d.detail}" fill="${theme.muted}">${escapeXml(truncate(headline.detail, INNER, d.detail))}</text>`
+    );
+    y += og ? compact ? 20 : 28 : 22;
+  }
+  if (wrapped?.starMilestone && headline.kind !== "crossed_stars") {
+    const chip = `Crossed ${milestoneLabel(wrapped.starMilestone)}`;
+    parts.push(
+      `<text x="${PAD}" y="${y + d.body}" font-size="${d.body}" font-weight="600" fill="${theme.accent}">${escapeXml(chip)}</text>`
+    );
+    y += og ? compact ? 18 : 26 : 20;
+  }
+  const commitWeeks = wrapped?.commitWeeks ?? [];
+  const releaseWeeks = wrapped?.releaseWeeks ?? [];
+  if (commitWeeks.length >= 2) {
+    const bars = bucketActivity(commitWeeks, d.barCount);
+    const marks = new Set(releaseBucketMarks(commitWeeks, releaseWeeks, d.barCount));
+    const max = Math.max(...bars, 1);
+    parts.push(
+      `<text x="${PAD}" y="${y + d.section}" font-size="${d.section}" font-weight="600" fill="${theme.muted}">ACTIVITY RHYTHM</text>`
+    );
+    if (releaseWeeks.length) {
+      parts.push(
+        `<text x="${width - PAD}" y="${y + d.section}" font-size="${d.small}" text-anchor="end" fill="${theme.muted}">\u25CF release</text>`
+      );
+    }
+    y += og ? compact ? 18 : 22 : 18;
+    const gap = og ? compact ? 2 : 3 : 2;
+    const barW = (INNER - gap * (bars.length - 1)) / bars.length;
+    bars.forEach((v, i) => {
+      const h = Math.max(2, v / max * d.chartH);
+      const x = PAD + i * (barW + gap);
+      const by = y + d.chartH - h;
+      parts.push(
+        `<rect x="${x.toFixed(2)}" y="${by.toFixed(2)}" width="${Math.max(1, barW).toFixed(2)}" height="${h.toFixed(2)}" rx="1.5" fill="url(#${id}-bar)"/>`
+      );
+      if (marks.has(i)) {
+        const cx = x + barW / 2;
+        parts.push(`<circle cx="${cx.toFixed(2)}" cy="${(y - 3).toFixed(2)}" r="${compact ? 2.5 : og ? 4 : 3}" fill="${theme.accent}"/>`);
+      }
+    });
+    y += d.chartH + (og ? compact ? 10 : 14 : 8);
+    if (wrapped?.busiestWeek) {
+      const busy = `Busiest \xB7 ${wrapped.busiestWeek.label} \xB7 ${formatNumber(wrapped.busiestWeek.commits)} commits`;
+      parts.push(
+        `<text x="${PAD}" y="${y + d.body}" font-size="${d.body}" fill="${theme.muted}">${escapeXml(truncate(busy, INNER, d.body))}</text>`
+      );
+      y += og ? compact ? 20 : 28 : 22;
+    } else {
+      y += 6;
+    }
+  }
+  const tiles = [];
+  if (wrapped?.releasesCount !== void 0) tiles.push({ label: "Releases", value: formatNumber(wrapped.releasesCount) });
+  if (wrapped?.issuesOpened !== void 0) tiles.push({ label: "Issues opened", value: formatNumber(wrapped.issuesOpened) });
+  if (wrapped?.pullsOpened !== void 0) tiles.push({ label: "PRs opened", value: formatNumber(wrapped.pullsOpened) });
+  if (wrapped?.starsGained !== void 0) {
+    tiles.push({
+      label: wrapped.starsGainedComplete === false ? "Stars gained*" : "Stars gained",
+      value: `+${formatNumber(wrapped.starsGained)}`
+    });
+  } else {
+    tiles.push({ label: "Stars now", value: formatNumber(data.stars) });
+  }
+  if (tiles.length) {
+    const cols = Math.min(4, tiles.length);
+    const tileW = (INNER - d.tileGap * (cols - 1)) / cols;
+    tiles.forEach((t, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = PAD + col * (tileW + d.tileGap);
+      const ty = y + row * (d.tileH + (og ? compact ? 10 : 14 : 10));
+      const valueSize = og ? compact ? 22 : 28 : 18;
+      parts.push(
+        `<rect x="${x}" y="${ty}" width="${tileW}" height="${d.tileH}" rx="10" fill="${theme.barTrack}" opacity="0.85"/>`
+      );
+      parts.push(
+        `<text x="${x + tileW / 2}" y="${ty + d.tileH * 0.45}" font-size="${valueSize}" font-weight="700" text-anchor="middle" fill="${theme.text}">${escapeXml(t.value)}</text>`
+      );
+      parts.push(
+        `<text x="${x + tileW / 2}" y="${ty + d.tileH * 0.72}" font-size="${d.small}" text-anchor="middle" fill="${theme.muted}">${escapeXml(t.label)}</text>`
+      );
+    });
+    const rows = Math.ceil(tiles.length / cols);
+    y += rows * (d.tileH + (og ? compact ? 10 : 14 : 10)) + 4;
+  }
+  if (wrapped?.contributorSplitReliable && wrapped.newcomersCount !== void 0 && wrapped.returningCount !== void 0) {
+    const neu = wrapped.newcomersCount;
+    const ret = wrapped.returningCount;
+    const pct2 = wrapped.newcomersPercent ?? (neu + ret ? Math.round(neu / (neu + ret) * 100) : 0);
+    parts.push(
+      `<text x="${PAD}" y="${y + d.section}" font-size="${d.section}" font-weight="600" fill="${theme.muted}">CONTRIBUTORS \xB7 ${year}</text>`
+    );
+    y += og ? compact ? 16 : 22 : 18;
+    const line = `${neu} first-time (${pct2}%) \xB7 ${ret} returning`;
+    parts.push(
+      `<text x="${PAD}" y="${y + d.contrib}" font-size="${d.contrib}" font-weight="700" fill="${theme.text}">${escapeXml(line)}</text>`
+    );
+    y += og ? compact ? 24 : 36 : 26;
+  }
+  if (wrapped?.starsGainedComplete === false && wrapped.starsGained !== void 0) {
+    parts.push(
+      `<text x="${PAD}" y="${y + d.small}" font-size="${d.small}" fill="${theme.muted}">* Star growth from partial history (last ~52 weeks)</text>`
+    );
+    y += og ? compact ? 16 : 22 : 16;
+  }
+  parts.push(
+    `<text x="${PAD}" y="${y + d.footer}" font-size="${d.footer}" fill="${theme.muted}">readme-badge-cards \xB7 project year story</text>`
+  );
+  y += og ? compact ? 16 : 20 : 18;
+  const naturalBottom = y + PAD;
+  const height = og ? CARD_HEIGHT_WRAPPED_OG : Math.max(naturalBottom - 8, 240);
+  const needsClip = og && naturalBottom > CARD_HEIGHT_WRAPPED_OG + 1;
+  const a11y = `${title} Repo Wrapped ${year}: ${headline.text}`;
+  const body = needsClip ? [`<clipPath id="${id}-clip"><rect width="${width}" height="${height}"/></clipPath>`, `<g clip-path="url(#${id}-clip)">`, ...parts, `</g>`] : parts;
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="${id}-t" font-family="${theme.fontFamily.replace(/"/g, "'")}">`,
+    `<title id="${id}-t">${escapeXml(a11y)}</title>`,
+    `<defs>${backgroundDefs(theme, id)}</defs>`,
+    backgroundLayers(theme, id, width, height, radius, opts.hideBorder),
+    ...body,
+    `</svg>`
+  ].join("\n");
+}
 
 // src/core/render.ts
 var CARD_WIDTH_DEFAULT = 495;
@@ -294,20 +735,24 @@ function cardWidthForLayout(layout) {
       return CARD_WIDTH_WIDE;
     case "hero":
       return CARD_WIDTH_HERO;
+    case "wrapped":
+      return CARD_WIDTH_WRAPPED;
+    case "wrapped-og":
+      return CARD_WIDTH_WRAPPED_OG;
     default:
       return CARD_WIDTH_DEFAULT;
   }
 }
-function shortHash(input) {
+function shortHash2(input) {
   let h = 5381;
   for (let i = 0; i < input.length; i++) h = (h << 5) + h + input.charCodeAt(i) | 0;
   return (h >>> 0).toString(36);
 }
-function icon(path, x, y, size, fill) {
+function icon2(path, x, y, size, fill) {
   const scale = size / 16;
   return `<path transform="translate(${x} ${y}) scale(${scale})" fill="${fill}" d="${path}"/>`;
 }
-function backgroundDefs(theme, id, sparklineFill = false) {
+function backgroundDefs2(theme, id, sparklineFill = false) {
   let out = "";
   if (theme.background.length > 1) {
     const step = 100 / (theme.background.length - 1);
@@ -322,7 +767,7 @@ function backgroundDefs(theme, id, sparklineFill = false) {
   }
   return out;
 }
-function backgroundLayers(theme, id, width, height, radius, hideBorder) {
+function backgroundLayers2(theme, id, width, height, radius, hideBorder) {
   const fill = theme.background.length > 1 ? `url(#${id}-bg)` : theme.background[0];
   let out = `<rect width="${width}" height="${height}" rx="${radius}" fill="${fill}"/>`;
   (theme.glows ?? []).forEach((_, i) => {
@@ -354,7 +799,7 @@ function isSectionVisible(section, opts) {
   if (opts.layout === "wide" && WIDE_DEFAULT_HIDE.includes(section)) return false;
   return true;
 }
-function resolveTitle(data, mode) {
+function resolveTitle2(data, mode) {
   const canonical = data.fullName;
   const requested = data.requestedName ?? canonical;
   const redirected = Boolean(data.redirected && requested.toLowerCase() !== canonical.toLowerCase());
@@ -408,6 +853,9 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
     show: options.show ?? DEFAULT_RENDER_OPTIONS.show,
     colors: options.colors ?? DEFAULT_RENDER_OPTIONS.colors
   };
+  if (isWrappedLayout(opts.layout)) {
+    return renderWrappedCard(data, opts, now);
+  }
   const theme = resolveTheme(opts.theme, opts.colors);
   const layout = opts.layout;
   const compact = layout === "compact";
@@ -417,17 +865,17 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
   const INNER_WIDTH = width - PAD * 2;
   const titleSize = compact ? 15 : hero ? 24 : 19;
   const bodySize = compact ? 12 : hero ? 15 : 14;
-  const id = `rbc-${shortHash(`${data.fullName}|${theme.name}|${opts.layout}`)}`;
+  const id = `rbc-${shortHash2(`${data.fullName}|${theme.name}|${opts.layout}`)}`;
   const radius = Math.max(0, Math.min(40, opts.radius));
   const langsCount = Math.max(1, Math.min(6, Math.round(opts.langsCount)));
   const show = (s) => isSectionVisible(s, opts);
   const defsExtra = [];
   const parts = [];
   let y = PAD;
-  const { title, subtitle } = resolveTitle(data, opts.titleMode);
+  const { title, subtitle } = resolveTitle2(data, opts.titleMode);
   const titleX = PAD + (compact ? 22 : hero ? 32 : 28);
   const titleText = truncate(title, width - PAD - titleX, titleSize, true);
-  parts.push(icon(icons.repo, PAD, y + (hero ? 2 : 1), compact ? 16 : hero ? 24 : 20, theme.icon));
+  parts.push(icon2(icons.repo, PAD, y + (hero ? 2 : 1), compact ? 16 : hero ? 24 : 20, theme.icon));
   parts.push(
     `<text x="${titleX}" y="${y + (compact ? 13 : hero ? 20 : 16)}" font-size="${titleSize}" font-weight="700" fill="${theme.title}">${escapeXml(titleText)}</text>`
   );
@@ -462,7 +910,7 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
     const gap = compact ? 12 : 18;
     const statSize = compact ? 13 : 14;
     for (const s of stats) {
-      parts.push(icon(s.icon, x, y, compact ? 14 : 16, theme.icon));
+      parts.push(icon2(s.icon, x, y, compact ? 14 : 16, theme.icon));
       parts.push(
         `<text x="${x + (compact ? 18 : 22)}" y="${y + 12.5}" font-size="${statSize}" font-weight="600" fill="${theme.text}">${escapeXml(s.label)}</text>`
       );
@@ -486,7 +934,7 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
   if (chips.length) {
     let x = PAD;
     for (const c of chips) {
-      parts.push(icon(c.icon, x, y, 14, theme.icon));
+      parts.push(icon2(c.icon, x, y, 14, theme.icon));
       parts.push(
         `<text x="${x + 18}" y="${y + 11}" font-size="12" fill="${theme.muted}">${escapeXml(c.label)}</text>`
       );
@@ -574,11 +1022,122 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="${id}-t" font-family="${theme.fontFamily.replace(/"/g, "'")}">`,
     `<title id="${id}-t">${escapeXml(a11y)}</title>`,
-    `<defs>${backgroundDefs(theme, id, sparkDef)}</defs>`,
-    backgroundLayers(theme, id, width, height, radius, opts.hideBorder),
+    `<defs>${backgroundDefs2(theme, id, sparkDef)}</defs>`,
+    backgroundLayers2(theme, id, width, height, radius, opts.hideBorder),
     ...parts,
     `</svg>`
   ].join("\n");
+}
+
+// src/core/year.ts
+var DAY_SECS = 86400;
+function yearOfWeek(weekUnix) {
+  return new Date(weekUnix * 1e3).getUTCFullYear();
+}
+function weekBelongsToYear(weekUnix, year) {
+  return Number.isFinite(weekUnix) && yearOfWeek(weekUnix) === year;
+}
+function filterWeeksForYear(weeks, year) {
+  return weeks.filter((w) => weekBelongsToYear(w.week, year));
+}
+function firstSundayOfYear(year) {
+  const jan1 = Date.UTC(year, 0, 1);
+  const dow = new Date(jan1).getUTCDay();
+  const addDays = dow === 0 ? 0 : 7 - dow;
+  return jan1 / 1e3 + addDays * DAY_SECS;
+}
+function summariseStarsForYear(history, year, currentStars) {
+  const inYear = filterWeeksForYear(history, year);
+  if (!inYear.length) return {};
+  const gained = inYear.reduce((sum, w) => sum + Math.max(0, w.total), 0);
+  const oldest = Math.min(...history.map((w) => w.week));
+  const first = firstSundayOfYear(year);
+  const complete = oldest <= first;
+  const result = {
+    starsGained: gained,
+    starsGainedComplete: complete
+  };
+  if (complete && Number.isFinite(currentStars) && currentStars >= gained) {
+    result.starsAtYearStart = currentStars - gained;
+  }
+  return result;
+}
+var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function weekLabel(weekUnix) {
+  const start = new Date(weekUnix * 1e3);
+  const end = new Date((weekUnix + 6 * DAY_SECS) * 1e3);
+  const sm = MONTHS[start.getUTCMonth()];
+  const em = MONTHS[end.getUTCMonth()];
+  const sd = start.getUTCDate();
+  const ed = end.getUTCDate();
+  if (sm === em) return `${sm} ${sd}\u2013${ed}`;
+  return `${sm} ${sd} \u2013 ${em} ${ed}`;
+}
+function pickBusiestWeek(weeks, year) {
+  const inYear = filterWeeksForYear(weeks, year);
+  if (!inYear.length) return void 0;
+  let best = inYear[0];
+  for (const w of inYear) {
+    if (w.total > best.total) best = w;
+  }
+  if (best.total <= 0) return void 0;
+  return { week: best.week, commits: best.total, label: weekLabel(best.week) };
+}
+function isNewcomerContributor(inYearCommits, lifetimeTotal) {
+  if (inYearCommits <= 0) return "unknown";
+  if (lifetimeTotal === void 0 || !Number.isFinite(lifetimeTotal)) return "unknown";
+  if (lifetimeTotal <= inYearCommits + 2) return true;
+  return false;
+}
+function analyseContributorsForYear(rows, year, limit) {
+  let reliable = true;
+  const scored = rows.map((row) => {
+    let inYear = 0;
+    for (const wk of row.weeks) {
+      const c = Math.max(0, wk.c);
+      if (c && weekBelongsToYear(wk.w, year)) inYear += c;
+    }
+    const verdict = isNewcomerContributor(inYear, row.total);
+    if (verdict === "unknown" && inYear > 0) reliable = false;
+    return {
+      login: row.login,
+      avatarUrl: row.avatarUrl,
+      contributions: inYear,
+      isNewcomer: verdict === true,
+      known: verdict !== "unknown"
+    };
+  }).filter((c) => c.contributions > 0);
+  if (scored.some((c) => !c.known)) reliable = false;
+  const known = scored.filter((c) => c.known);
+  const newcomers = known.filter((c) => c.isNewcomer).length;
+  const returning = known.filter((c) => !c.isNewcomer).length;
+  const ranked = [...scored].sort((a, b) => b.contributions - a.contributions || a.login.localeCompare(b.login)).slice(0, Math.max(1, limit)).map(({ login, avatarUrl, contributions }) => ({ login, avatarUrl, contributions }));
+  const denom = newcomers + returning;
+  return {
+    ranked,
+    newcomers: reliable ? newcomers : 0,
+    returning: reliable ? returning : 0,
+    newcomersPercent: reliable && denom ? Math.round(newcomers / denom * 100) : 0,
+    reliable: reliable && denom > 0
+  };
+}
+function clampYear(year, nowYear = (/* @__PURE__ */ new Date()).getUTCFullYear()) {
+  const y = Math.round(year);
+  return Math.min(nowYear + 1, Math.max(2008, y));
+}
+function sundayOf(unixSeconds) {
+  const d = new Date(unixSeconds * 1e3);
+  const dow = d.getUTCDay();
+  return Math.floor(unixSeconds / DAY_SECS) * DAY_SECS - dow * DAY_SECS;
+}
+var STAR_MILESTONES = [100, 500, 1e3, 5e3, 1e4, 25e3, 5e4, 1e5];
+function crossedStarMilestone(startStars, endStars) {
+  if (startStars === void 0 || !Number.isFinite(startStars) || !Number.isFinite(endStars)) return void 0;
+  let hit;
+  for (const m of STAR_MILESTONES) {
+    if (startStars < m && endStars >= m) hit = m;
+  }
+  return hit;
 }
 
 // src/github.ts
@@ -595,6 +1154,9 @@ var MAX_HISTORY_PAGES = 2;
 var HISTORY_PER_PAGE_MAX = 30;
 var HISTORY_TIMEOUT_MS = 4e3;
 var DEFAULT_TIMEOUT_MS = 1e4;
+var WRAPPED_ACTION_BUDGET_MS = 25e3;
+var STATS_RETRY_BUDGET_MS = 2200;
+var STATS_RETRY_ACTION_BUDGET_MS = 8e3;
 function languagesToShares(bytes) {
   const entries = Object.entries(bytes).filter(([, n]) => Number.isFinite(n) && n > 0);
   const total = entries.reduce((sum, [, n]) => sum + n, 0);
@@ -625,10 +1187,31 @@ function authHeaders(opts, apiVersion) {
   if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
   return headers;
 }
+function remainingDeadlineMs(opts) {
+  if (opts.deadlineMs === void 0) return void 0;
+  return opts.deadlineMs - Date.now();
+}
+function requestTimeoutMs(opts, fallback = DEFAULT_TIMEOUT_MS) {
+  const left = remainingDeadlineMs(opts);
+  if (left === void 0) return fallback;
+  return Math.max(0, Math.min(fallback, left));
+}
+function statsSleepBudget(opts) {
+  return opts.statsRetryBudgetMs ?? STATS_RETRY_BUDGET_MS;
+}
+function isActionStatsBudget(opts) {
+  return statsSleepBudget(opts) >= STATS_RETRY_ACTION_BUDGET_MS;
+}
+function statsRetryDelays(opts) {
+  return isActionStatsBudget(opts) ? STATS_RETRY_ACTION_DELAYS_MS : STATS_RETRY_DELAYS_MS;
+}
 async function getJson(url, opts, apiVersion = "2022-11-28", timeoutMs) {
   const doFetch = opts.fetch ?? fetch;
   const headers = authHeaders(opts, apiVersion);
-  const ms = timeoutMs ?? opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const ms = requestTimeoutMs(opts, timeoutMs ?? opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  if (ms < 80) {
+    throw new GitHubError("network", "Timed out while contacting the GitHub API.");
+  }
   let res;
   try {
     res = await doFetch(url, { headers, signal: AbortSignal.timeout(ms), redirect: "follow" });
@@ -662,7 +1245,8 @@ async function softOptional(promise, fallback) {
 }
 async function fetchStarHistory(path, weeks, opts = {}) {
   const plan = historyPagePlan(weeks);
-  const budget = opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS;
+  const left = remainingDeadlineMs(opts);
+  const budget = Math.min(opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS, left ?? Infinity);
   const started = Date.now();
   const all = [];
   for (let page = 1; page <= plan.pages; page++) {
@@ -692,13 +1276,15 @@ async function fetchOpenCounts(owner, name, opts = {}) {
     query: "query($o:String!,$n:String!){repository(owner:$o,name:$n){issues(states:OPEN){totalCount} pullRequests(states:OPEN){totalCount}}}",
     variables: { o: owner, n: name }
   });
+  const gqlTimeout = requestTimeoutMs(opts, opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  if (gqlTimeout < 80) throw new GitHubError("network", "Timed out while contacting the GitHub API.");
   let res;
   try {
     res = await doFetch(`${base}/graphql`, {
       method: "POST",
       headers,
       body,
-      signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS)
+      signal: AbortSignal.timeout(gqlTimeout)
     });
   } catch (err) {
     const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
@@ -720,18 +1306,191 @@ async function fetchOpenCounts(owner, name, opts = {}) {
     openPulls: Math.max(0, repo.pullRequests?.totalCount ?? 0)
   };
 }
+var STATS_RETRY_DELAYS_MS = [350, 700, 1200];
+var STATS_RETRY_ACTION_DELAYS_MS = [1e3, 2e3, 2500, 2500];
+async function sleep(ms, opts) {
+  if (ms <= 0) return;
+  if (opts.sleep) {
+    await opts.sleep(ms);
+    return;
+  }
+  await new Promise((r) => setTimeout(r, ms));
+}
+function remainingMs(opts, startedAt, spentSleep = 0) {
+  if (opts.deadlineMs !== void 0) return opts.deadlineMs - Date.now();
+  return statsSleepBudget(opts) - spentSleep - (Date.now() - startedAt);
+}
+async function fetchStatsJson(url, opts = {}, sleepLedger) {
+  const doFetch = opts.fetch ?? fetch;
+  const headers = authHeaders(opts, "2022-11-28");
+  const started = Date.now();
+  const ledger = sleepLedger ?? { spent: 0 };
+  const delays = statsRetryDelays(opts);
+  for (let attempt = 0; attempt <= delays.length; attempt++) {
+    const left = remainingMs(opts, started, ledger.spent);
+    if (left < 80) return null;
+    const reqTimeout = Math.min(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS, Math.max(80, left));
+    let res;
+    try {
+      res = await doFetch(url, { headers, signal: AbortSignal.timeout(reqTimeout), redirect: "follow" });
+    } catch (err) {
+      const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+      throw new GitHubError("network", timedOut ? "Timed out while contacting the GitHub API." : "Could not reach the GitHub API.");
+    }
+    if (res.status === 202) {
+      if (attempt >= delays.length) return null;
+      const want = delays[attempt];
+      const room = Math.min(want, remainingMs(opts, started, ledger.spent) - 50, statsSleepBudget(opts) - ledger.spent);
+      if (room < 50) return null;
+      ledger.spent += room;
+      await sleep(room, opts);
+      continue;
+    }
+    if (!res.ok) {
+      const remaining = res.headers.get("x-ratelimit-remaining");
+      const reset = Number(res.headers.get("x-ratelimit-reset")) || void 0;
+      if (res.status === 429 || res.status === 403 && (remaining === "0" || res.headers.has("retry-after"))) {
+        throw new GitHubError("rate_limited", describeRateLimit(reset), res.status, reset);
+      }
+      if (res.status === 404) return null;
+      throw new GitHubError("unknown", `GitHub API returned HTTP ${res.status}.`, res.status);
+    }
+    try {
+      return await res.json();
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+async function fetchReleasesInYear(path, year, opts = {}) {
+  let count = 0;
+  const weekSet = /* @__PURE__ */ new Set();
+  let page = 1;
+  const maxPages = 5;
+  let sawOlder = false;
+  let shortPage = false;
+  while (page <= maxPages) {
+    const { data } = await getJson(
+      `${path}/releases?per_page=30&page=${page}`,
+      opts
+    );
+    if (!Array.isArray(data) || data.length === 0) {
+      shortPage = true;
+      break;
+    }
+    for (const rel of data) {
+      if (rel.draft) continue;
+      const stamp = rel.published_at || rel.created_at;
+      if (!stamp) continue;
+      const ts = Date.parse(stamp);
+      if (Number.isNaN(ts)) continue;
+      const y = new Date(ts).getUTCFullYear();
+      if (y === year) {
+        count += 1;
+        const sun = sundayOf(Math.floor(ts / 1e3));
+        if (weekBelongsToYear(sun, year)) weekSet.add(sun);
+      }
+      if (y < year) sawOlder = true;
+    }
+    if (data.length < 30) {
+      shortPage = true;
+      break;
+    }
+    if (sawOlder) break;
+    page += 1;
+  }
+  return {
+    count,
+    weeks: [...weekSet].sort((a, b) => a - b),
+    firstReleaseThisYear: count > 0 && !sawOlder && shortPage
+  };
+}
+async function fetchOpenedCount(owner, name, year, kind, opts = {}) {
+  const base = (opts.apiBase ?? "https://api.github.com").replace(/\/$/, "");
+  const q = `repo:${owner}/${name} type:${kind} created:${year}-01-01..${year}-12-31`;
+  const { data } = await getJson(
+    `${base}/search/issues?q=${encodeURIComponent(q)}&per_page=1`,
+    opts
+  );
+  return Math.max(0, data.total_count ?? 0);
+}
+async function fetchCommitActivity(path, opts = {}, sleepLedger) {
+  const data = await fetchStatsJson(`${path}/stats/commit_activity`, opts, sleepLedger);
+  if (!Array.isArray(data)) return [];
+  return data.filter((w) => w && Number.isFinite(w.week) && Number.isFinite(w.total)).map((w) => ({ week: w.week, total: Math.max(0, w.total) }));
+}
+async function fetchYearContributors(path, year, limit, opts = {}, sleepLedger) {
+  const data = await fetchStatsJson(`${path}/stats/contributors`, opts, sleepLedger);
+  if (!Array.isArray(data)) return null;
+  const rows = data.filter((row) => row?.author?.login && row.author.type !== "Bot").map((row) => ({
+    login: row.author.login,
+    avatarUrl: row.author.avatar_url ?? void 0,
+    total: Number.isFinite(row.total) ? Math.max(0, row.total) : void 0,
+    weeks: (row.weeks ?? []).filter((w) => w && Number.isFinite(w.w)).map((w) => ({ w: w.w, c: Math.max(0, w.c ?? 0) }))
+  }));
+  return analyseContributorsForYear(rows, year, limit);
+}
+async function fetchWrappedYearData(path, owner, name, year, currentStars, starHistory, opts = {}) {
+  const y = clampYear(year);
+  const contribN = Math.max(1, Math.min(12, Math.round(opts.contributorsCount ?? 5)));
+  const sleepLedger = isActionStatsBudget(opts) ? void 0 : { spent: 0 };
+  const releasesP = softOptional(fetchReleasesInYear(path, y, opts), null);
+  const issuesP = softOptional(fetchOpenedCount(owner, name, y, "issue", opts), void 0);
+  const pullsP = softOptional(fetchOpenedCount(owner, name, y, "pr", opts), void 0);
+  const activityP = softOptional(fetchCommitActivity(path, opts, sleepLedger), []);
+  const yearContribP = softOptional(fetchYearContributors(path, y, contribN, opts, sleepLedger), null);
+  const [releases, issuesOpened, pullsOpened, commitActivity, contribBreak] = await Promise.all([
+    releasesP,
+    issuesP,
+    pullsP,
+    activityP,
+    yearContribP
+  ]);
+  const starSummary = summariseStarsForYear(starHistory, y, currentStars);
+  const commitWeeks = filterWeeksForYear(commitActivity, y);
+  const busiestWeek = pickBusiestWeek(commitActivity, y);
+  const starMilestone = crossedStarMilestone(starSummary.starsAtYearStart, currentStars);
+  const wrapped = { year: y, ...starSummary };
+  if (releases) {
+    wrapped.releasesCount = releases.count;
+    if (releases.firstReleaseThisYear) wrapped.firstReleaseThisYear = true;
+    if (releases.weeks.length) wrapped.releaseWeeks = releases.weeks;
+  }
+  if (issuesOpened !== void 0) wrapped.issuesOpened = issuesOpened;
+  if (pullsOpened !== void 0) wrapped.pullsOpened = pullsOpened;
+  if (commitWeeks.length) wrapped.commitWeeks = commitWeeks;
+  if (busiestWeek) wrapped.busiestWeek = busiestWeek;
+  if (contribBreak?.reliable) {
+    wrapped.contributorSplitReliable = true;
+    wrapped.newcomersCount = contribBreak.newcomers;
+    wrapped.returningCount = contribBreak.returning;
+    wrapped.newcomersPercent = contribBreak.newcomersPercent;
+    if (contribBreak.ranked.length) wrapped.topContributors = contribBreak.ranked;
+  } else if (contribBreak) {
+    wrapped.contributorSplitReliable = false;
+  }
+  if (starMilestone !== void 0) wrapped.starMilestone = starMilestone;
+  return wrapped;
+}
 async function fetchRepoData(repo, opts = {}) {
   const base = (opts.apiBase ?? "https://api.github.com").replace(/\/$/, "");
   const [reqOwner, reqName] = repo.split("/");
   const requestedPath = `${base}/repos/${encodeURIComponent(reqOwner)}/${encodeURIComponent(reqName)}`;
-  const weeks = Math.max(1, Math.min(52, Math.round(opts.sparklineWeeks ?? 26)));
+  const wantWrapped = opts.include?.wrapped === true;
+  const weeks = Math.max(
+    1,
+    Math.min(52, Math.round(opts.sparklineWeeks ?? (wantWrapped ? 52 : 26)))
+  );
   const contribN = Math.max(1, Math.min(12, Math.round(opts.contributorsCount ?? 5)));
+  const year = clampYear(opts.year ?? (/* @__PURE__ */ new Date()).getUTCFullYear());
   const include = {
     languages: opts.include?.languages !== false,
-    history: opts.include?.history !== false,
+    history: opts.include?.history !== false || wantWrapped,
     contributors: opts.include?.contributors !== false,
     release: opts.include?.release !== false,
-    counts: opts.include?.counts !== false
+    counts: opts.include?.counts !== false,
+    wrapped: wantWrapped
   };
   const { data: info } = await getJson(requestedPath, opts);
   const canonical = info.full_name;
@@ -739,22 +1498,29 @@ async function fetchRepoData(repo, opts = {}) {
   const [owner, name] = canonical.split("/");
   const path = `${base}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`;
   const languagesP = include.languages ? softOptional(getJson(`${path}/languages`, opts).then((r) => r.data), {}) : Promise.resolve({});
-  const historyP = include.history ? softOptional(fetchStarHistory(path, weeks, opts), []) : Promise.resolve([]);
-  const contributorsP = include.contributors ? softOptional(
+  const historyOpts = include.wrapped && opts.deadlineMs ? {
+    ...opts,
+    historyTimeoutMs: Math.max(
+      500,
+      Math.min(opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS, opts.deadlineMs - Date.now() - 2500)
+    )
+  } : opts;
+  const historyP = include.history ? softOptional(fetchStarHistory(path, weeks, historyOpts), []) : Promise.resolve([]);
+  const contributorsP = include.contributors && !include.wrapped ? softOptional(
     getJson(`${path}/contributors?per_page=${contribN}&anon=false`, opts).then(({ data }) => {
       if (!Array.isArray(data)) return [];
       return data.filter((c) => c && c.login && c.type !== "Bot").slice(0, contribN).map((c) => ({ login: c.login, avatarUrl: c.avatar_url }));
     }),
     []
   ) : Promise.resolve([]);
-  const releaseP = include.release ? softOptional(
+  const releaseP = include.release && !include.wrapped ? softOptional(
     getJson(`${path}/releases/latest`, opts).then(({ data }) => data.tag_name ?? null).catch((err) => {
       if (err instanceof GitHubError && err.kind === "not_found") return null;
       throw err;
     }),
     null
   ) : Promise.resolve(null);
-  const countsP = include.counts ? softOptional(fetchOpenCounts(owner, name, opts), null) : Promise.resolve(null);
+  const countsP = include.counts && !include.wrapped ? softOptional(fetchOpenCounts(owner, name, opts), null) : Promise.resolve(null);
   const [languages, starHistory, contributors, latestRelease, counts] = await Promise.all([
     languagesP,
     historyP,
@@ -762,6 +1528,10 @@ async function fetchRepoData(repo, opts = {}) {
     releaseP,
     countsP
   ]);
+  const wrapped = include.wrapped ? await softOptional(
+    fetchWrappedYearData(path, owner, name, year, info.stargazers_count, starHistory, opts),
+    { year }
+  ) : void 0;
   const license = info.license?.spdx_id && info.license.spdx_id !== "NOASSERTION" ? info.license.spdx_id : null;
   return {
     fullName: canonical,
@@ -771,14 +1541,15 @@ async function fetchRepoData(repo, opts = {}) {
     stars: info.stargazers_count,
     forks: info.forks_count,
     // Prefer GraphQL split counts; fall back to REST combined count for issues only.
-    openIssues: counts ? counts.openIssues : info.open_issues_count,
+    openIssues: counts ? counts.openIssues : include.wrapped ? void 0 : info.open_issues_count,
     openPulls: counts ? counts.openPulls : void 0,
     languages: languagesToShares(languages),
     pushedAt: info.pushed_at,
     license,
     latestRelease,
     contributors,
-    starHistory
+    starHistory,
+    wrapped
   };
 }
 
@@ -787,7 +1558,7 @@ var ParamError = class extends Error {
   name = "ParamError";
 };
 var REPO_PATTERN = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
-var LAYOUTS = ["default", "compact", "hero", "wide"];
+var LAYOUTS = ["default", "compact", "hero", "wide", "wrapped", "wrapped-og"];
 function getter(query) {
   if (query instanceof URLSearchParams) return (key) => query.get(key) ?? void 0;
   return (key) => {
@@ -851,6 +1622,13 @@ function parseOptions(query) {
   if (!LAYOUTS.includes(layoutRaw)) {
     throw new ParamError(`\u201Clayout\u201D must be ${LAYOUTS.join(", ")}.`);
   }
+  const yearRaw = get("year");
+  let year;
+  if (yearRaw !== void 0 && yearRaw !== "") {
+    const y = Number(yearRaw);
+    if (!Number.isFinite(y)) throw new ParamError(`\u201Cyear\u201D must be a number.`);
+    year = Math.min(2100, Math.max(2008, Math.round(y)));
+  }
   return {
     theme: (get("theme") ?? DEFAULT_RENDER_OPTIONS.theme).toLowerCase().slice(0, 30),
     hide,
@@ -862,13 +1640,21 @@ function parseOptions(query) {
     layout: layoutRaw,
     sparklineWeeks: num("sparkline_weeks", DEFAULT_RENDER_OPTIONS.sparklineWeeks, 1, 52),
     contributorsCount: num("contributors_count", DEFAULT_RENDER_OPTIONS.contributorsCount, 1, 12),
+    year,
     colors
   };
 }
 
 // src/action/run.ts
-function fileNameForRepo(repo) {
-  return `${repo.replace("/", "__")}.svg`;
+function fileNameForRepo(repo, options, now = /* @__PURE__ */ new Date()) {
+  const base = repo.replace("/", "__");
+  const layout = options?.layout ?? "default";
+  if (isWrappedLayout(layout)) {
+    const year = options?.year ?? now.getUTCFullYear();
+    const tag = layout === "wrapped-og" ? "wrapped-og" : "wrapped";
+    return `${base}__${tag}-${year}.svg`;
+  }
+  return `${base}.svg`;
 }
 function readInput(env, name) {
   return (env[`INPUT_${name.replace(/ /g, "_").toUpperCase()}`] ?? "").trim();
@@ -877,7 +1663,7 @@ function readInputs(env) {
   const repos = readInput(env, "repos").split(/[\s,]+/).filter(Boolean).map((r) => parseRepo(r));
   if (repos.length === 0) throw new ParamError("Input \u201Crepos\u201D is required (comma- or newline-separated owner/name list).");
   const query = new URLSearchParams(readInput(env, "options").replace(/^\?/, ""));
-  for (const key of ["theme", "hide", "show", "langs_count", "layout", "title_mode", "sparkline_weeks", "contributors_count"]) {
+  for (const key of ["theme", "hide", "show", "langs_count", "layout", "title_mode", "sparkline_weeks", "contributors_count", "year"]) {
     const v = readInput(env, key);
     if (v) query.set(key, v);
   }
@@ -900,22 +1686,30 @@ async function run(env, deps = {}) {
   const outDir = (0, import_node_path.resolve)(workspace, inputs.outputDir);
   (0, import_node_fs.mkdirSync)(outDir, { recursive: true });
   const written = [];
+  const now = deps.now?.() ?? /* @__PURE__ */ new Date();
+  const wrapped = isWrappedLayout(options.layout);
+  const year = options.year ?? now.getUTCFullYear();
+  const renderOptions = { ...options, year };
   for (const repo of inputs.repos) {
     const data = await fetchRepoData(repo, {
       token: inputs.token,
       fetch: deps.fetch,
-      sparklineWeeks: options.sparklineWeeks,
+      sparklineWeeks: wrapped ? Math.max(options.sparklineWeeks, 52) : options.sparklineWeeks,
       contributorsCount: options.contributorsCount,
+      year,
+      deadlineMs: wrapped ? Date.now() + WRAPPED_ACTION_BUDGET_MS : void 0,
+      statsRetryBudgetMs: wrapped ? STATS_RETRY_ACTION_BUDGET_MS : void 0,
       include: {
-        history: !options.hide.has("sparkline"),
-        contributors: !options.hide.has("contributors"),
-        release: !options.hide.has("release"),
-        languages: !options.hide.has("languages"),
-        counts: !options.hide.has("issues") || !options.hide.has("prs")
+        history: wrapped || !options.hide.has("sparkline"),
+        contributors: wrapped || !options.hide.has("contributors"),
+        release: !wrapped && !options.hide.has("release"),
+        languages: !wrapped && !options.hide.has("languages"),
+        counts: !wrapped && (!options.hide.has("issues") || !options.hide.has("prs")),
+        wrapped
       }
     });
-    const svg = renderCard(data, options, deps.now?.() ?? /* @__PURE__ */ new Date());
-    const file = (0, import_node_path.join)(outDir, fileNameForRepo(repo));
+    const svg = renderCard(data, renderOptions, now);
+    const file = (0, import_node_path.join)(outDir, fileNameForRepo(repo, renderOptions, now));
     (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(file), { recursive: true });
     (0, import_node_fs.writeFileSync)(file, svg + "\n");
     written.push(file);

@@ -1,6 +1,6 @@
-import { renderCard, renderErrorCard } from "./core/render.js";
+import { isWrappedLayout, renderCard, renderErrorCard } from "./core/render.js";
 import type { RenderOptions } from "./core/types.js";
-import { fetchRepoData, GitHubError } from "./github.js";
+import { fetchRepoData, GitHubError, STATS_RETRY_BUDGET_MS, WRAPPED_TOTAL_BUDGET_MS } from "./github.js";
 import type { FetchRepoOptions } from "./github.js";
 import { ParamError, parseCardRequest, parseOptions } from "./params.js";
 
@@ -51,21 +51,28 @@ export async function handleCardRequest(
   try {
     themeForErrors = safeThemeOptions(query);
     const request = parseCardRequest(query);
+    const now = deps.now?.() ?? new Date();
+    const wrapped = isWrappedLayout(request.options.layout);
+    const year = request.options.year ?? now.getUTCFullYear();
     const fetchOptions: FetchRepoOptions = {
       token: deps.token,
       fetch: deps.fetch,
-      sparklineWeeks: request.options.sparklineWeeks,
+      sparklineWeeks: wrapped ? Math.max(request.options.sparklineWeeks, 52) : request.options.sparklineWeeks,
       contributorsCount: request.options.contributorsCount,
+      year,
+      deadlineMs: wrapped ? Date.now() + WRAPPED_TOTAL_BUDGET_MS : undefined,
+      statsRetryBudgetMs: wrapped ? STATS_RETRY_BUDGET_MS : undefined,
       include: {
-        history: !request.options.hide.has("sparkline"),
-        contributors: !request.options.hide.has("contributors"),
-        release: !request.options.hide.has("release"),
-        languages: !request.options.hide.has("languages"),
-        counts: !request.options.hide.has("issues") || !request.options.hide.has("prs"),
+        history: wrapped || !request.options.hide.has("sparkline"),
+        contributors: wrapped || !request.options.hide.has("contributors"),
+        release: !wrapped && !request.options.hide.has("release"),
+        languages: !wrapped && !request.options.hide.has("languages"),
+        counts: !wrapped && (!request.options.hide.has("issues") || !request.options.hide.has("prs")),
+        wrapped,
       },
     };
     const data = await fetchRepoData(request.repo, fetchOptions);
-    const svg = renderCard(data, request.options, deps.now?.() ?? new Date());
+    const svg = renderCard(data, { ...request.options, year }, now);
     return {
       status: 200,
       headers: {
