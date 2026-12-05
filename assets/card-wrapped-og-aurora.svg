@@ -12,66 +12,66 @@
 <text x="56" y="184" font-size="42" font-weight="800" fill="#f8fafc">Stars grew 4.6× this year</text>
 <text x="56" y="218" font-size="16" fill="#cbd5e1">50k → 231k</text>
 <text x="56" y="244" font-size="14" font-weight="600" fill="#67e8f9">Crossed 100k stars</text>
-<text x="56" y="269" font-size="13" font-weight="600" fill="#cbd5e1">ACTIVITY RHYTHM</text>
+<text data-testid="rhythm-title" x="56" y="269" font-size="13" font-weight="600" fill="#cbd5e1">ACTIVITY RHYTHM</text>
 <text x="1144" y="269" font-size="12" text-anchor="end" fill="#cbd5e1">● release</text>
-<rect x="56.00" y="344.39" width="24.27" height="23.61" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="83.28" y="328.16" width="24.27" height="39.84" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="110.55" y="335.54" width="24.27" height="32.46" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="137.82" y="331.11" width="24.27" height="36.89" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="165.10" y="320.79" width="24.27" height="47.21" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="192.38" y="345.87" width="24.27" height="22.13" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="219.65" y="353.25" width="24.27" height="14.75" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="246.92" y="348.82" width="24.27" height="19.18" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="274.20" y="344.39" width="24.27" height="23.61" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<circle cx="286.34" cy="275.00" r="4" fill="#67e8f9"/>
-<rect x="301.48" y="295.70" width="24.27" height="72.30" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="328.75" y="331.11" width="24.27" height="36.89" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="356.02" y="326.69" width="24.27" height="41.31" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="383.30" y="362.10" width="24.27" height="5.90" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="410.57" y="357.67" width="24.27" height="10.33" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="437.85" y="322.26" width="24.27" height="45.74" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="465.13" y="344.39" width="24.27" height="23.61" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="492.40" y="339.97" width="24.27" height="28.03" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="519.67" y="335.54" width="24.27" height="32.46" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="546.95" y="319.31" width="24.27" height="48.69" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="574.23" y="320.79" width="24.27" height="47.21" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="601.50" y="357.67" width="24.27" height="10.33" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<circle cx="613.64" cy="275.00" r="4" fill="#67e8f9"/>
-<rect x="628.77" y="353.25" width="24.27" height="14.75" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="656.05" y="278.00" width="24.27" height="90.00" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="683.32" y="344.39" width="24.27" height="23.61" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="710.60" y="307.51" width="24.27" height="60.49" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="737.88" y="331.11" width="24.27" height="36.89" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="765.15" y="314.89" width="24.27" height="53.11" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="792.42" y="362.10" width="24.27" height="5.90" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="819.70" y="357.67" width="24.27" height="10.33" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="846.97" y="334.07" width="24.27" height="33.93" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="874.25" y="332.59" width="24.27" height="35.41" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="901.52" y="339.97" width="24.27" height="28.03" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="928.80" y="335.54" width="24.27" height="32.46" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="956.07" y="331.11" width="24.27" height="36.89" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="983.35" y="308.98" width="24.27" height="59.02" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<circle cx="995.49" cy="275.00" r="4" fill="#67e8f9"/>
-<rect x="1010.63" y="357.67" width="24.27" height="10.33" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="1037.90" y="353.25" width="24.27" height="14.75" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="1065.17" y="348.82" width="24.27" height="19.18" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="1092.45" y="344.39" width="24.27" height="23.61" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<rect x="1119.72" y="295.70" width="24.27" height="72.30" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
-<text x="56" y="396" font-size="14" fill="#cbd5e1">Busiest · Jul 5–11 · 61 commits</text>
-<rect x="56" y="410" width="260" height="88" rx="10" fill="#ffffff22" opacity="0.85"/>
-<text x="186" y="449.6" font-size="28" font-weight="700" text-anchor="middle" fill="#f8fafc">9</text>
-<text x="186" y="473.36" font-size="12" text-anchor="middle" fill="#cbd5e1">Releases</text>
-<rect x="332" y="410" width="260" height="88" rx="10" fill="#ffffff22" opacity="0.85"/>
-<text x="462" y="449.6" font-size="28" font-weight="700" text-anchor="middle" fill="#f8fafc">1.2k</text>
-<text x="462" y="473.36" font-size="12" text-anchor="middle" fill="#cbd5e1">Issues opened</text>
-<rect x="608" y="410" width="260" height="88" rx="10" fill="#ffffff22" opacity="0.85"/>
-<text x="738" y="449.6" font-size="28" font-weight="700" text-anchor="middle" fill="#f8fafc">980</text>
-<text x="738" y="473.36" font-size="12" text-anchor="middle" fill="#cbd5e1">PRs opened</text>
-<rect x="884" y="410" width="260" height="88" rx="10" fill="#ffffff22" opacity="0.85"/>
-<text x="1014" y="449.6" font-size="28" font-weight="700" text-anchor="middle" fill="#f8fafc">+18.4k</text>
-<text x="1014" y="473.36" font-size="12" text-anchor="middle" fill="#cbd5e1">Stars gained</text>
-<text x="56" y="529" font-size="13" font-weight="600" fill="#cbd5e1">CONTRIBUTORS · 2026</text>
-<text x="56" y="560" font-size="22" font-weight="700" fill="#f8fafc">120 first-time (26%) · 340 returning</text>
-<text x="56" y="586" font-size="12" fill="#cbd5e1">readme-badge-cards · project year story</text>
+<rect x="56.00" y="354.39" width="24.27" height="23.61" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="83.28" y="338.16" width="24.27" height="39.84" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="110.55" y="345.54" width="24.27" height="32.46" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="137.82" y="341.11" width="24.27" height="36.89" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="165.10" y="330.79" width="24.27" height="47.21" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="192.38" y="355.87" width="24.27" height="22.13" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="219.65" y="363.25" width="24.27" height="14.75" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="246.92" y="358.82" width="24.27" height="19.18" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="274.20" y="354.39" width="24.27" height="23.61" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<circle data-testid="release-mark" cx="286.34" cy="282.00" r="4" fill="#67e8f9"/>
+<rect x="301.48" y="305.70" width="24.27" height="72.30" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="328.75" y="341.11" width="24.27" height="36.89" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="356.02" y="336.69" width="24.27" height="41.31" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="383.30" y="372.10" width="24.27" height="5.90" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="410.57" y="367.67" width="24.27" height="10.33" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="437.85" y="332.26" width="24.27" height="45.74" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="465.13" y="354.39" width="24.27" height="23.61" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="492.40" y="349.97" width="24.27" height="28.03" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="519.67" y="345.54" width="24.27" height="32.46" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="546.95" y="329.31" width="24.27" height="48.69" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="574.23" y="330.79" width="24.27" height="47.21" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="601.50" y="367.67" width="24.27" height="10.33" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<circle data-testid="release-mark" cx="613.64" cy="282.00" r="4" fill="#67e8f9"/>
+<rect x="628.77" y="363.25" width="24.27" height="14.75" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="656.05" y="288.00" width="24.27" height="90.00" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="683.32" y="354.39" width="24.27" height="23.61" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="710.60" y="317.51" width="24.27" height="60.49" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="737.88" y="341.11" width="24.27" height="36.89" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="765.15" y="324.89" width="24.27" height="53.11" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="792.42" y="372.10" width="24.27" height="5.90" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="819.70" y="367.67" width="24.27" height="10.33" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="846.97" y="344.07" width="24.27" height="33.93" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="874.25" y="342.59" width="24.27" height="35.41" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="901.52" y="349.97" width="24.27" height="28.03" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="928.80" y="345.54" width="24.27" height="32.46" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="956.07" y="341.11" width="24.27" height="36.89" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="983.35" y="318.98" width="24.27" height="59.02" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<circle data-testid="release-mark" cx="995.49" cy="282.00" r="4" fill="#67e8f9"/>
+<rect x="1010.63" y="367.67" width="24.27" height="10.33" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="1037.90" y="363.25" width="24.27" height="14.75" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="1065.17" y="358.82" width="24.27" height="19.18" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="1092.45" y="354.39" width="24.27" height="23.61" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<rect x="1119.72" y="305.70" width="24.27" height="72.30" rx="1.5" fill="url(#rbc-w-pg1igq-bar)"/>
+<text x="56" y="406" font-size="14" fill="#cbd5e1">Busiest · Jul 5–11 · 61 commits</text>
+<rect x="56" y="420" width="260" height="88" rx="10" fill="#ffffff22" opacity="0.85"/>
+<text x="186" y="459.6" font-size="28" font-weight="700" text-anchor="middle" fill="#f8fafc">9</text>
+<text x="186" y="483.36" font-size="12" text-anchor="middle" fill="#cbd5e1">Releases</text>
+<rect x="332" y="420" width="260" height="88" rx="10" fill="#ffffff22" opacity="0.85"/>
+<text x="462" y="459.6" font-size="28" font-weight="700" text-anchor="middle" fill="#f8fafc">1.2k</text>
+<text x="462" y="483.36" font-size="12" text-anchor="middle" fill="#cbd5e1">Issues opened</text>
+<rect x="608" y="420" width="260" height="88" rx="10" fill="#ffffff22" opacity="0.85"/>
+<text x="738" y="459.6" font-size="28" font-weight="700" text-anchor="middle" fill="#f8fafc">980</text>
+<text x="738" y="483.36" font-size="12" text-anchor="middle" fill="#cbd5e1">PRs opened</text>
+<rect x="884" y="420" width="260" height="88" rx="10" fill="#ffffff22" opacity="0.85"/>
+<text x="1014" y="459.6" font-size="28" font-weight="700" text-anchor="middle" fill="#f8fafc">+18.4k</text>
+<text x="1014" y="483.36" font-size="12" text-anchor="middle" fill="#cbd5e1">Stars gained</text>
+<text x="56" y="539" font-size="13" font-weight="600" fill="#cbd5e1">CONTRIBUTORS · 2026</text>
+<text x="56" y="570" font-size="22" font-weight="700" fill="#f8fafc">120 first-time (26%) · 340 returning</text>
+<text x="56" y="596" font-size="12" fill="#cbd5e1">readme-badge-cards · project year story</text>
 </g>
 </svg>

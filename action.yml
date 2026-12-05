@@ -14,7 +14,7 @@ inputs:
     required: false
     default: "light"
   layout:
-    description: "Layout: default, compact, hero, wide, wrapped (README Repo Wrapped), or wrapped-og (1200×630 share image)."
+    description: "Layout: default, compact, hero, wide, wrapped, or wrapped-og. Choosing wrapped or wrapped-og emits BOTH README + OG SVGs in one run (distinct filenames)."
     required: false
     default: "default"
   year:

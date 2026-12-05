@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { escapeXml, estimateWidth, formatNumber, timeAgo, truncate, wrapText } from "../src/core/format.js";
+import { escapeXml, estimateWidth, formatCountLabel, formatNumber, formatUtcDate, timeAgo, truncate, wrapText } from "../src/core/format.js";
 
 describe("formatNumber", () => {
   it.each([
@@ -14,6 +14,20 @@ describe("formatNumber", () => {
     [Number.NaN, "0"],
   ])("%s → %s", (input, expected) => {
     expect(formatNumber(input)).toBe(expected);
+  });
+});
+
+describe("formatCountLabel", () => {
+  it("uses the singular only when the count is exactly 1", () => {
+    expect(formatCountLabel(1, "issue", "issues")).toBe("1 issue");
+    expect(formatCountLabel(1, "PR", "PRs")).toBe("1 PR");
+    expect(formatCountLabel(1, "star", "stars")).toBe("1 star");
+    expect(formatCountLabel(1, "fork", "forks")).toBe("1 fork");
+  });
+  it("uses the plural for 0 and for values other than 1", () => {
+    expect(formatCountLabel(0, "issue", "issues")).toBe("0 issues");
+    expect(formatCountLabel(2, "PR", "PRs")).toBe("2 PRs");
+    expect(formatCountLabel(1284, "star", "stars")).toBe("1.3k stars");
   });
 });
 
@@ -35,6 +49,17 @@ describe("timeAgo", () => {
   });
   it("never goes negative for future timestamps", () => {
     expect(timeAgo("2030-01-01T00:00:00Z", now)).toBe("just now");
+  });
+});
+
+describe("formatUtcDate", () => {
+  it("formats absolute UTC calendar dates for cache-safe cards", () => {
+    expect(formatUtcDate("2026-12-02T09:30:00Z")).toBe("Dec 2, 2026");
+    expect(formatUtcDate("2024-01-01T00:00:00Z")).toBe("Jan 1, 2024");
+  });
+  it("returns undefined for missing or invalid input", () => {
+    expect(formatUtcDate(undefined)).toBeUndefined();
+    expect(formatUtcDate("nope")).toBeUndefined();
   });
 });
 

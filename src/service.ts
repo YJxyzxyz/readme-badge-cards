@@ -19,7 +19,7 @@ export interface ServiceDeps {
 const BASE_HEADERS = {
   "Content-Type": "image/svg+xml; charset=utf-8",
   "X-Content-Type-Options": "nosniff",
-  // Allow GitHub avatars inside the SVG (contributors strip).
+  // Avatars are embedded as data: URIs; keep https: for any remaining assets.
   "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data: https:;",
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Expose-Headers": "X-RBC-Requested, X-RBC-Canonical, X-RBC-Redirected",

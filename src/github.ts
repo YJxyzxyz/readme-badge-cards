@@ -1,4 +1,4 @@
-import type { ActivityWeek, Contributor, LanguageShare, RepoData, StarWeek, WrappedYearData } from "./core/types.js";
+import type { ActivityWeek, Contributor, LanguageShare, RepoData, StarHistoryStatus, StarWeek, WrappedYearData } from "./core/types.js";
 import {
   analyseContributorsForYear,
   clampYear,
@@ -238,7 +238,7 @@ async function softOptional<T>(promise: Promise<T>, fallback: T): Promise<T> {
 
 /**
  * Fetches star history with hard bounds on pages and a soft deadline.
- * Returns `[]` on timeout, rate limit, or any error — callers omit the sparkline.
+ * Returns `[]` on timeout, rate limit, or any error — callers show an unavailable placeholder.
  */
 export async function fetchStarHistory(
   path: string,
@@ -250,10 +250,14 @@ export async function fetchStarHistory(
   const budget = Math.min(opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS, left ?? Infinity);
   const started = Date.now();
   const all: ApiHistoryWeek[] = [];
+  let abortedForTime = false;
 
   for (let page = 1; page <= plan.pages; page++) {
     const remaining = budget - (Date.now() - started);
-    if (remaining <= 50) break;
+    if (remaining <= 50) {
+      abortedForTime = true;
+      break;
+    }
     const { data } = await getJson<ApiHistoryWeek[]>(
       `${path}/stargazers/history?per_page=${plan.perPage}&page=${page}`,
       opts,
@@ -264,7 +268,11 @@ export async function fetchStarHistory(
     all.push(...data);
     if (data.length < plan.perPage) break;
   }
-  return normaliseStarHistory(all, plan.weeks);
+  const history = normaliseStarHistory(all, plan.weeks);
+  if (abortedForTime && history.length < 2) {
+    throw new GitHubError("network", "Timed out while contacting the GitHub API.");
+  }
+  return history;
 }
 
 interface OpenCounts {
@@ -603,6 +611,83 @@ export async function fetchWrappedYearData(
   return wrapped;
 }
 
+
+const AVATAR_FETCH_TIMEOUT_MS = 1_500;
+/** Soft size cap so SVG cards stay reasonable for README embeds. */
+const AVATAR_MAX_BYTES = 48_000;
+
+/**
+ * Fetch an avatar and return a self-contained `data:` URI.
+ * Soft-fails (undefined) on timeout / non-image / oversized — renderer falls back to initials.
+ * External `https://` avatar URLs break under GitHub Camo / README hotlink rules.
+ */
+export async function embedAvatarDataUri(
+  url: string | undefined,
+  opts: FetchRepoOptions = {},
+): Promise<string | undefined> {
+  if (!url) return undefined;
+  if (url.startsWith("data:")) return url;
+  try {
+    const u = new URL(url);
+    if (!u.searchParams.has("s")) u.searchParams.set("s", "64");
+    const doFetch = opts.fetch ?? fetch;
+    const left = remainingDeadlineMs(opts);
+    const ms = Math.min(AVATAR_FETCH_TIMEOUT_MS, left ?? AVATAR_FETCH_TIMEOUT_MS, opts.timeoutMs ?? AVATAR_FETCH_TIMEOUT_MS);
+    if (ms < 80) return undefined;
+    // Never attach the GitHub token: avatars live on a different host and
+    // `redirect: follow` must not forward credentials.
+    const res = await doFetch(u.toString(), {
+      headers: { Accept: "image/*" },
+      signal: AbortSignal.timeout(ms),
+      redirect: "follow",
+    });
+    if (!res.ok) return undefined;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.byteLength === 0 || buf.byteLength > AVATAR_MAX_BYTES) return undefined;
+    const ctype = (res.headers.get("content-type") ?? "image/png").split(";")[0]!.trim().toLowerCase();
+    if (!ctype.startsWith("image/")) return undefined;
+    return `data:${ctype};base64,${buf.toString("base64")}`;
+  } catch {
+    return undefined;
+  }
+}
+
+async function embedContributorAvatars(
+  contributors: Contributor[],
+  opts: FetchRepoOptions,
+): Promise<Contributor[]> {
+  if (contributors.length === 0) return contributors;
+  return Promise.all(
+    contributors.map(async (c) => ({
+      login: c.login,
+      contributions: c.contributions,
+      avatarUrl: await embedAvatarDataUri(c.avatarUrl, opts),
+    })),
+  );
+}
+
+
+export function starHistoryStatusFromError(err: unknown): Exclude<StarHistoryStatus, "ok" | "empty"> {
+  if (err instanceof GitHubError) {
+    if (err.kind === "rate_limited") return "rate_limited";
+    if (err.kind === "network") return "timeout";
+  }
+  return "unavailable";
+}
+
+async function loadStarHistory(
+  path: string,
+  weeks: number,
+  opts: FetchRepoOptions,
+): Promise<{ weeks: StarWeek[]; status: StarHistoryStatus }> {
+  try {
+    const data = await fetchStarHistory(path, weeks, opts);
+    return { weeks: data, status: data.length >= 2 ? "ok" : "empty" };
+  } catch (err) {
+    return { weeks: [], status: starHistoryStatusFromError(err) };
+  }
+}
+
 /** Fetches everything a story card needs for `owner/name` using the GitHub REST (+ GraphQL counts) API. */
 export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): Promise<RepoData> {
   const base = (opts.apiBase ?? "https://api.github.com").replace(/\/$/, "");
@@ -645,8 +730,8 @@ export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): 
         }
       : opts;
   const historyP = include.history
-    ? softOptional(fetchStarHistory(path, weeks, historyOpts), [] as StarWeek[])
-    : Promise.resolve([] as StarWeek[]);
+    ? loadStarHistory(path, weeks, historyOpts)
+    : Promise.resolve({ weeks: [] as StarWeek[], status: undefined as StarHistoryStatus | undefined });
 
   const contributorsP = include.contributors && !include.wrapped
     ? softOptional(
@@ -677,13 +762,15 @@ export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): 
     ? softOptional(fetchOpenCounts(owner, name, opts), null as OpenCounts | null)
     : Promise.resolve(null as OpenCounts | null);
 
-  const [languages, starHistory, contributors, latestRelease, counts] = await Promise.all([
+  const [languages, historyResult, contributors, latestRelease, counts] = await Promise.all([
     languagesP,
     historyP,
     contributorsP,
     releaseP,
     countsP,
   ]);
+  const starHistory = historyResult.weeks;
+  const starHistoryStatus = historyResult.status;
 
   const wrapped = include.wrapped
     ? await softOptional(
@@ -694,6 +781,11 @@ export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): 
 
   const license = info.license?.spdx_id && info.license.spdx_id !== "NOASSERTION" ? info.license.spdx_id : null;
 
+  // Embed avatars as data: URIs so README / Camo proxies do not show cracked images.
+  const embeddedContributors = include.contributors && !include.wrapped
+    ? await embedContributorAvatars(contributors, opts)
+    : contributors;
+
   return {
     fullName: canonical,
     requestedName: `${reqOwner}/${reqName}`,
@@ -701,15 +793,16 @@ export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): 
     description: info.description,
     stars: info.stargazers_count,
     forks: info.forks_count,
-    // Prefer GraphQL split counts; fall back to REST combined count for issues only.
-    openIssues: counts ? counts.openIssues : include.wrapped ? undefined : info.open_issues_count,
+    // Only GraphQL split counts — never label REST open_issues_count (issues+PRs) as “issues”.
+    openIssues: counts ? counts.openIssues : undefined,
     openPulls: counts ? counts.openPulls : undefined,
     languages: languagesToShares(languages),
     pushedAt: info.pushed_at,
     license,
     latestRelease,
-    contributors,
+    contributors: embeddedContributors,
     starHistory,
+    starHistoryStatus,
     wrapped,
   };
 }

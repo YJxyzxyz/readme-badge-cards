@@ -8,7 +8,7 @@
 <text x="52" y="64" font-size="18" font-weight="700" fill="#111111">octocat/Hello-World</text>
 <text x="26" y="110" font-size="28" font-weight="800" fill="#333333">A quiet maintenance year</text>
 <text x="26" y="137" font-size="13" fill="#8a8a8a">2.9k stars now</text>
-<text x="26" y="157" font-size="11" font-weight="600" fill="#8a8a8a">ACTIVITY RHYTHM</text>
+<text data-testid="rhythm-title" x="26" y="157" font-size="11" font-weight="600" fill="#8a8a8a">ACTIVITY RHYTHM</text>
 <rect x="26.00" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-1ixx7jg-bar)"/>
 <rect x="74.75" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-1ixx7jg-bar)"/>
 <rect x="123.50" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-1ixx7jg-bar)"/>

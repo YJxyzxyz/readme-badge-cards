@@ -26,21 +26,16 @@ function formatNumber(n) {
   }
   return String(n);
 }
-function timeAgo(then, now) {
+function formatCountLabel(n, singular, plural) {
+  return `${formatNumber(n)} ${n === 1 ? singular : plural}`;
+}
+function formatUtcDate(then) {
   if (!then) return void 0;
   const t = Date.parse(then);
   if (Number.isNaN(t)) return void 0;
-  const seconds = Math.max(0, Math.floor((now.getTime() - t) / 1e3));
-  const plural = (n, unit) => `${n} ${unit}${n === 1 ? "" : "s"} ago`;
-  if (seconds < 60) return "just now";
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return plural(minutes, "minute");
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return plural(hours, "hour");
-  const days = Math.floor(hours / 24);
-  if (days < 30) return plural(days, "day");
-  if (days < 365) return plural(Math.floor(days / 30), "month");
-  return plural(Math.floor(days / 365), "year");
+  const d = new Date(t);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${months[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 }
 function daysSince(then, now) {
   if (!then) return void 0;
@@ -504,6 +499,12 @@ function densityFor(og, compact) {
     maxHeroLines: 3
   };
 }
+function rhythmMarkClearance(hasReleaseMarks, og, compact) {
+  const base = og ? compact ? 18 : 22 : 18;
+  if (!hasReleaseMarks) return base;
+  const radius = compact ? 2.5 : og ? 4 : 3;
+  return base + radius + 6;
+}
 function estimateWrappedContentBottom(data, options, now, og, compact) {
   const d = densityFor(og, compact);
   const wrapped = data.wrapped;
@@ -522,7 +523,8 @@ function estimateWrappedContentBottom(data, options, now, og, compact) {
   if (wrapped?.starMilestone && headline.kind !== "crossed_stars") y += og ? compact ? 18 : 26 : 20;
   const commitWeeks = wrapped?.commitWeeks ?? [];
   if (commitWeeks.length >= 2) {
-    y += og ? compact ? 18 : 22 : 18;
+    const releaseWeeks = wrapped?.releaseWeeks ?? [];
+    y += rhythmMarkClearance(releaseWeeks.length > 0, og, compact);
     y += d.chartH + (og ? compact ? 10 : 14 : 8);
     y += wrapped?.busiestWeek ? og ? compact ? 20 : 28 : 22 : og ? 6 : 6;
   }
@@ -614,16 +616,17 @@ function renderWrappedCard(data, options = {}, now = /* @__PURE__ */ new Date())
     const marks = new Set(releaseBucketMarks(commitWeeks, releaseWeeks, d.barCount));
     const max = Math.max(...bars, 1);
     parts.push(
-      `<text x="${PAD}" y="${y + d.section}" font-size="${d.section}" font-weight="600" fill="${theme.muted}">ACTIVITY RHYTHM</text>`
+      `<text data-testid="rhythm-title" x="${PAD}" y="${y + d.section}" font-size="${d.section}" font-weight="600" fill="${theme.muted}">ACTIVITY RHYTHM</text>`
     );
     if (releaseWeeks.length) {
       parts.push(
         `<text x="${width - PAD}" y="${y + d.section}" font-size="${d.small}" text-anchor="end" fill="${theme.muted}">\u25CF release</text>`
       );
     }
-    y += og ? compact ? 18 : 22 : 18;
+    y += rhythmMarkClearance(releaseWeeks.length > 0, og, compact);
     const gap = og ? compact ? 2 : 3 : 2;
     const barW = (INNER - gap * (bars.length - 1)) / bars.length;
+    const markR = compact ? 2.5 : og ? 4 : 3;
     bars.forEach((v, i) => {
       const h = Math.max(2, v / max * d.chartH);
       const x = PAD + i * (barW + gap);
@@ -633,7 +636,9 @@ function renderWrappedCard(data, options = {}, now = /* @__PURE__ */ new Date())
       );
       if (marks.has(i)) {
         const cx = x + barW / 2;
-        parts.push(`<circle cx="${cx.toFixed(2)}" cy="${(y - 3).toFixed(2)}" r="${compact ? 2.5 : og ? 4 : 3}" fill="${theme.accent}"/>`);
+        parts.push(
+          `<circle data-testid="release-mark" cx="${cx.toFixed(2)}" cy="${(y - markR - 2).toFixed(2)}" r="${markR}" fill="${theme.accent}"/>`
+        );
       }
     });
     y += d.chartH + (og ? compact ? 10 : 14 : 8);
@@ -727,6 +732,18 @@ var CARD_WIDTH_WIDE = 600;
 var CARD_WIDTH_HERO = 680;
 var ACTIVE_GREEN = "#2da44e";
 var RECENT_AMBER = "#d4a72c";
+function sparklineUnavailableCopy(status) {
+  switch (status) {
+    case "timeout":
+      return { title: "Star growth unavailable", detail: "History timed out" };
+    case "rate_limited":
+      return { title: "Star growth unavailable", detail: "History rate-limited" };
+    case "empty":
+      return { title: "Star growth unavailable", detail: "Not enough star history yet" };
+    default:
+      return { title: "Star growth unavailable", detail: "History unavailable" };
+  }
+}
 function cardWidthForLayout(layout) {
   switch (layout) {
     case "compact":
@@ -845,6 +862,28 @@ function avatarHue(login) {
   for (let i = 0; i < login.length; i++) h = h * 31 + login.charCodeAt(i) >>> 0;
   return `hsl(${h % 360} 55% 45%)`;
 }
+function statRowGap(compact) {
+  return compact ? 10 : 16;
+}
+function statRowFontSize(compact) {
+  return compact ? 12 : 13;
+}
+function statItemWidth(label, compact) {
+  return (compact ? 18 : 22) + estimateWidth(label, statRowFontSize(compact), true);
+}
+function statsRowWidth(labels, compact) {
+  if (labels.length === 0) return 0;
+  const gap = statRowGap(compact);
+  return labels.reduce((sum, label, i) => sum + statItemWidth(label, compact) + (i > 0 ? gap : 0), 0);
+}
+function pushedDateBlockWidth(dateLabel) {
+  return 16 + estimateWidth(dateLabel, 12);
+}
+function pushedDateFitsOnStatsRow(statLabels, dateLabel, innerWidth, compact) {
+  if (!dateLabel || statLabels.length === 0) return true;
+  const need = statsRowWidth(statLabels, compact) + statRowGap(compact) + pushedDateBlockWidth(dateLabel);
+  return need <= innerWidth;
+}
 function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
   const opts = {
     ...DEFAULT_RENDER_OPTIONS,
@@ -896,37 +935,49 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
     y += lines.length * (bodySize + 6) + (hero ? 14 : 10);
   }
   const stats = [];
-  if (show("stars")) stats.push({ icon: icons.star, label: formatNumber(data.stars) });
-  if (show("forks")) stats.push({ icon: icons.fork, label: formatNumber(data.forks) });
+  if (show("stars")) stats.push({ icon: icons.star, label: formatCountLabel(data.stars, "star", "stars") });
+  if (show("forks")) stats.push({ icon: icons.fork, label: formatCountLabel(data.forks, "fork", "forks") });
   if (show("issues") && data.openIssues !== void 0) {
-    stats.push({ icon: icons.issue, label: formatNumber(data.openIssues) });
+    stats.push({ icon: icons.issue, label: formatCountLabel(data.openIssues, "issue", "issues") });
   }
   if (show("prs") && data.openPulls !== void 0) {
-    stats.push({ icon: icons.pr, label: formatNumber(data.openPulls) });
+    stats.push({ icon: icons.pr, label: formatCountLabel(data.openPulls, "PR", "PRs") });
   }
-  const ago = show("activity") ? timeAgo(data.pushedAt, now) : void 0;
-  if (stats.length > 0 || ago) {
+  const pushedDate = show("activity") ? formatUtcDate(data.pushedAt) : void 0;
+  if (stats.length > 0 || pushedDate) {
+    const gap = statRowGap(compact);
+    const statSize = statRowFontSize(compact);
+    const dateLabel = pushedDate ? compact ? pushedDate : `Pushed ${pushedDate}` : void 0;
+    const dateOnOwnRow = Boolean(
+      dateLabel && !pushedDateFitsOnStatsRow(stats.map((s) => s.label), dateLabel, INNER_WIDTH, compact)
+    );
     let x = PAD;
-    const gap = compact ? 12 : 18;
-    const statSize = compact ? 13 : 14;
-    for (const s of stats) {
+    stats.forEach((s, i) => {
       parts.push(icon2(s.icon, x, y, compact ? 14 : 16, theme.icon));
       parts.push(
-        `<text x="${x + (compact ? 18 : 22)}" y="${y + 12.5}" font-size="${statSize}" font-weight="600" fill="${theme.text}">${escapeXml(s.label)}</text>`
+        `<text data-testid="stat-${i}" x="${x + (compact ? 18 : 22)}" y="${y + 12.5}" font-size="${statSize}" font-weight="600" fill="${theme.text}">${escapeXml(s.label)}</text>`
       );
-      x += (compact ? 18 : 22) + estimateWidth(s.label, statSize, true) + gap;
-    }
-    if (ago) {
+      x += statItemWidth(s.label, compact) + gap;
+    });
+    if (dateLabel && !dateOnOwnRow) {
       const days = daysSince(data.pushedAt, now) ?? Infinity;
       const dot = days <= 30 ? ACTIVE_GREEN : days <= 180 ? RECENT_AMBER : theme.muted;
-      const label = compact ? ago : `Pushed ${ago}`;
-      const w = estimateWidth(label, 12);
-      parts.push(`<circle cx="${width - PAD - w - 12}" cy="${y + 8}" r="4" fill="${dot}"/>`);
+      const w = estimateWidth(dateLabel, 12);
+      parts.push(`<circle data-testid="pushed-dot" cx="${width - PAD - w - 12}" cy="${y + 8}" r="4" fill="${dot}"/>`);
       parts.push(
-        `<text x="${width - PAD}" y="${y + 12}" font-size="12" text-anchor="end" fill="${theme.muted}">${escapeXml(label)}</text>`
+        `<text data-testid="pushed-date" data-wrapped="false" x="${width - PAD}" y="${y + 12.5}" font-size="12" text-anchor="end" fill="${theme.muted}">${escapeXml(dateLabel)}</text>`
       );
     }
     y += 16 + (hero ? 16 : 12);
+    if (dateLabel && dateOnOwnRow) {
+      const days = daysSince(data.pushedAt, now) ?? Infinity;
+      const dot = days <= 30 ? ACTIVE_GREEN : days <= 180 ? RECENT_AMBER : theme.muted;
+      parts.push(`<circle data-testid="pushed-dot" cx="${PAD + 4}" cy="${y + 8}" r="4" fill="${dot}"/>`);
+      parts.push(
+        `<text data-testid="pushed-date" data-wrapped="true" x="${PAD + 16}" y="${y + 12.5}" font-size="12" fill="${theme.muted}">${escapeXml(dateLabel)}</text>`
+      );
+      y += 16 + (hero ? 10 : 8);
+    }
   }
   const chips = [];
   if (show("license") && data.license) chips.push({ icon: icons.law, label: data.license });
@@ -943,18 +994,31 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
     y += 14 + (hero ? 14 : 10);
   }
   const history = data.starHistory ?? [];
-  if (show("sparkline") && history.length >= 2) {
-    const series = buildSparklineSeries(history, data.stars);
-    const recent = recentStarsFromHistory(history, 4);
+  if (show("sparkline")) {
     const chartH = compact ? 28 : hero ? 56 : layout === "wide" ? 42 : 36;
-    const label = recent > 0 ? `+${formatNumber(recent)} stars \xB7 last ~4 weeks` : "Star growth";
-    parts.push(`<text x="${PAD}" y="${y + 11}" font-size="${hero ? 12 : 11}" fill="${theme.muted}">${escapeXml(label)}</text>`);
-    y += hero ? 16 : 14;
-    const { line, area } = sparklinePath(series, PAD, y, INNER_WIDTH, chartH);
-    parts.push(`<path d="${area}" fill="url(#${id}-spark)"/>`);
-    parts.push(`<path d="${line}" fill="none" stroke="${theme.accent}" stroke-width="${hero ? 2.5 : 2}" stroke-linecap="round" stroke-linejoin="round"/>`);
-    defsExtra.push("spark");
-    y += chartH + (hero ? 16 : 12);
+    if (history.length >= 2) {
+      const series = buildSparklineSeries(history, data.stars);
+      const recent = recentStarsFromHistory(history, 4);
+      const label = recent > 0 ? `+${formatNumber(recent)} stars \xB7 last ~4 weeks` : "Star growth";
+      parts.push(`<text x="${PAD}" y="${y + 11}" font-size="${hero ? 12 : 11}" fill="${theme.muted}">${escapeXml(label)}</text>`);
+      y += hero ? 16 : 14;
+      const { line, area } = sparklinePath(series, PAD, y, INNER_WIDTH, chartH);
+      parts.push(`<path d="${area}" fill="url(#${id}-spark)"/>`);
+      parts.push(`<path d="${line}" fill="none" stroke="${theme.accent}" stroke-width="${hero ? 2.5 : 2}" stroke-linecap="round" stroke-linejoin="round"/>`);
+      defsExtra.push("spark");
+      y += chartH + (hero ? 16 : 12);
+    } else {
+      const copy = sparklineUnavailableCopy(data.starHistoryStatus ?? "empty");
+      parts.push(`<text x="${PAD}" y="${y + 11}" font-size="${hero ? 12 : 11}" fill="${theme.muted}">${escapeXml(copy.title)}</text>`);
+      y += hero ? 16 : 14;
+      parts.push(
+        `<rect x="${PAD}" y="${y}" width="${INNER_WIDTH}" height="${chartH}" rx="6" fill="none" stroke="${theme.border}" stroke-dasharray="4 3" opacity="0.7"/>`
+      );
+      parts.push(
+        `<text x="${PAD + INNER_WIDTH / 2}" y="${y + chartH / 2 + 4}" font-size="11" text-anchor="middle" fill="${theme.muted}">${escapeXml(copy.detail)}</text>`
+      );
+      y += chartH + (hero ? 16 : 12);
+    }
   }
   if (show("languages")) {
     const { shown, otherPercent } = pickLanguages(data.languages, langsCount);
@@ -1001,9 +1065,10 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
       const cx = PAD + i * (size - 4);
       const clip = `${id}-av${i}`;
       parts.push(`<clipPath id="${clip}"><circle cx="${cx + size / 2}" cy="${y + size / 2}" r="${size / 2}"/></clipPath>`);
-      if (c.avatarUrl) {
+      if (c.avatarUrl && c.avatarUrl.startsWith("data:")) {
+        const href = escapeXml(c.avatarUrl);
         parts.push(
-          `<image href="${escapeXml(c.avatarUrl)}" x="${cx}" y="${y}" width="${size}" height="${size}" clip-path="url(#${clip})" preserveAspectRatio="xMidYMid slice"/>`
+          `<image href="${href}" xlink:href="${href}" x="${cx}" y="${y}" width="${size}" height="${size}" clip-path="url(#${clip})" preserveAspectRatio="xMidYMid slice"/>`
         );
       } else {
         const initial = (c.login[0] ?? "?").toUpperCase();
@@ -1017,7 +1082,7 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
     y += size + 12;
   }
   const height = Math.max(y - 10 + PAD, compact ? 64 : hero ? 96 : 72);
-  const a11y = `${title}: ${formatNumber(data.stars)} stars, ${formatNumber(data.forks)} forks`;
+  const a11y = `${title}: ${formatCountLabel(data.stars, "star", "stars")}, ${formatCountLabel(data.forks, "fork", "forks")}`;
   const sparkDef = defsExtra.includes("spark");
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="${id}-t" font-family="${theme.fontFamily.replace(/"/g, "'")}">`,
@@ -1249,9 +1314,13 @@ async function fetchStarHistory(path, weeks, opts = {}) {
   const budget = Math.min(opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS, left ?? Infinity);
   const started = Date.now();
   const all = [];
+  let abortedForTime = false;
   for (let page = 1; page <= plan.pages; page++) {
     const remaining = budget - (Date.now() - started);
-    if (remaining <= 50) break;
+    if (remaining <= 50) {
+      abortedForTime = true;
+      break;
+    }
     const { data } = await getJson(
       `${path}/stargazers/history?per_page=${plan.perPage}&page=${page}`,
       opts,
@@ -1262,7 +1331,11 @@ async function fetchStarHistory(path, weeks, opts = {}) {
     all.push(...data);
     if (data.length < plan.perPage) break;
   }
-  return normaliseStarHistory(all, plan.weeks);
+  const history = normaliseStarHistory(all, plan.weeks);
+  if (abortedForTime && history.length < 2) {
+    throw new GitHubError("network", "Timed out while contacting the GitHub API.");
+  }
+  return history;
 }
 async function fetchOpenCounts(owner, name, opts = {}) {
   const base = (opts.apiBase ?? "https://api.github.com").replace(/\/$/, "");
@@ -1473,6 +1546,58 @@ async function fetchWrappedYearData(path, owner, name, year, currentStars, starH
   if (starMilestone !== void 0) wrapped.starMilestone = starMilestone;
   return wrapped;
 }
+var AVATAR_FETCH_TIMEOUT_MS = 1500;
+var AVATAR_MAX_BYTES = 48e3;
+async function embedAvatarDataUri(url, opts = {}) {
+  if (!url) return void 0;
+  if (url.startsWith("data:")) return url;
+  try {
+    const u = new URL(url);
+    if (!u.searchParams.has("s")) u.searchParams.set("s", "64");
+    const doFetch = opts.fetch ?? fetch;
+    const left = remainingDeadlineMs(opts);
+    const ms = Math.min(AVATAR_FETCH_TIMEOUT_MS, left ?? AVATAR_FETCH_TIMEOUT_MS, opts.timeoutMs ?? AVATAR_FETCH_TIMEOUT_MS);
+    if (ms < 80) return void 0;
+    const res = await doFetch(u.toString(), {
+      headers: { Accept: "image/*" },
+      signal: AbortSignal.timeout(ms),
+      redirect: "follow"
+    });
+    if (!res.ok) return void 0;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.byteLength === 0 || buf.byteLength > AVATAR_MAX_BYTES) return void 0;
+    const ctype = (res.headers.get("content-type") ?? "image/png").split(";")[0].trim().toLowerCase();
+    if (!ctype.startsWith("image/")) return void 0;
+    return `data:${ctype};base64,${buf.toString("base64")}`;
+  } catch {
+    return void 0;
+  }
+}
+async function embedContributorAvatars(contributors, opts) {
+  if (contributors.length === 0) return contributors;
+  return Promise.all(
+    contributors.map(async (c) => ({
+      login: c.login,
+      contributions: c.contributions,
+      avatarUrl: await embedAvatarDataUri(c.avatarUrl, opts)
+    }))
+  );
+}
+function starHistoryStatusFromError(err) {
+  if (err instanceof GitHubError) {
+    if (err.kind === "rate_limited") return "rate_limited";
+    if (err.kind === "network") return "timeout";
+  }
+  return "unavailable";
+}
+async function loadStarHistory(path, weeks, opts) {
+  try {
+    const data = await fetchStarHistory(path, weeks, opts);
+    return { weeks: data, status: data.length >= 2 ? "ok" : "empty" };
+  } catch (err) {
+    return { weeks: [], status: starHistoryStatusFromError(err) };
+  }
+}
 async function fetchRepoData(repo, opts = {}) {
   const base = (opts.apiBase ?? "https://api.github.com").replace(/\/$/, "");
   const [reqOwner, reqName] = repo.split("/");
@@ -1505,7 +1630,7 @@ async function fetchRepoData(repo, opts = {}) {
       Math.min(opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS, opts.deadlineMs - Date.now() - 2500)
     )
   } : opts;
-  const historyP = include.history ? softOptional(fetchStarHistory(path, weeks, historyOpts), []) : Promise.resolve([]);
+  const historyP = include.history ? loadStarHistory(path, weeks, historyOpts) : Promise.resolve({ weeks: [], status: void 0 });
   const contributorsP = include.contributors && !include.wrapped ? softOptional(
     getJson(`${path}/contributors?per_page=${contribN}&anon=false`, opts).then(({ data }) => {
       if (!Array.isArray(data)) return [];
@@ -1521,18 +1646,21 @@ async function fetchRepoData(repo, opts = {}) {
     null
   ) : Promise.resolve(null);
   const countsP = include.counts && !include.wrapped ? softOptional(fetchOpenCounts(owner, name, opts), null) : Promise.resolve(null);
-  const [languages, starHistory, contributors, latestRelease, counts] = await Promise.all([
+  const [languages, historyResult, contributors, latestRelease, counts] = await Promise.all([
     languagesP,
     historyP,
     contributorsP,
     releaseP,
     countsP
   ]);
+  const starHistory = historyResult.weeks;
+  const starHistoryStatus = historyResult.status;
   const wrapped = include.wrapped ? await softOptional(
     fetchWrappedYearData(path, owner, name, year, info.stargazers_count, starHistory, opts),
     { year }
   ) : void 0;
   const license = info.license?.spdx_id && info.license.spdx_id !== "NOASSERTION" ? info.license.spdx_id : null;
+  const embeddedContributors = include.contributors && !include.wrapped ? await embedContributorAvatars(contributors, opts) : contributors;
   return {
     fullName: canonical,
     requestedName: `${reqOwner}/${reqName}`,
@@ -1540,15 +1668,16 @@ async function fetchRepoData(repo, opts = {}) {
     description: info.description,
     stars: info.stargazers_count,
     forks: info.forks_count,
-    // Prefer GraphQL split counts; fall back to REST combined count for issues only.
-    openIssues: counts ? counts.openIssues : include.wrapped ? void 0 : info.open_issues_count,
+    // Only GraphQL split counts — never label REST open_issues_count (issues+PRs) as “issues”.
+    openIssues: counts ? counts.openIssues : void 0,
     openPulls: counts ? counts.openPulls : void 0,
     languages: languagesToShares(languages),
     pushedAt: info.pushed_at,
     license,
     latestRelease,
-    contributors,
+    contributors: embeddedContributors,
     starHistory,
+    starHistoryStatus,
     wrapped
   };
 }
@@ -1689,7 +1818,7 @@ async function run(env, deps = {}) {
   const now = deps.now?.() ?? /* @__PURE__ */ new Date();
   const wrapped = isWrappedLayout(options.layout);
   const year = options.year ?? now.getUTCFullYear();
-  const renderOptions = { ...options, year };
+  const layouts = wrapped ? ["wrapped", "wrapped-og"] : [options.layout];
   for (const repo of inputs.repos) {
     const data = await fetchRepoData(repo, {
       token: inputs.token,
@@ -1708,12 +1837,15 @@ async function run(env, deps = {}) {
         wrapped
       }
     });
-    const svg = renderCard(data, renderOptions, now);
-    const file = (0, import_node_path.join)(outDir, fileNameForRepo(repo, renderOptions, now));
-    (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(file), { recursive: true });
-    (0, import_node_fs.writeFileSync)(file, svg + "\n");
-    written.push(file);
-    log(`Rendered ${repo} \u2192 ${file}${data.redirected ? ` (canonical ${data.fullName})` : ""}`);
+    for (const layout of layouts) {
+      const renderOptions = { ...options, year, layout };
+      const svg = renderCard(data, renderOptions, now);
+      const file = (0, import_node_path.join)(outDir, fileNameForRepo(repo, renderOptions, now));
+      (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(file), { recursive: true });
+      (0, import_node_fs.writeFileSync)(file, svg + "\n");
+      written.push(file);
+      log(`Rendered ${repo} (${layout}) \u2192 ${file}${data.redirected ? ` (canonical ${data.fullName})` : ""}`);
+    }
   }
   if (env.GITHUB_OUTPUT) (0, import_node_fs.appendFileSync)(env.GITHUB_OUTPUT, `files=${written.join(",")}
 `);

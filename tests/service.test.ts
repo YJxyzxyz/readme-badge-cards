@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { handleCardRequest } from "../src/service.js";
+import { handleCardPngRequest } from "../src/png.js";
+import { handleSharePageRequest } from "../src/share-page.js";
 
 const json = (body: unknown, init: ResponseInit = {}) =>
   new Response(JSON.stringify(body), { status: 200, ...init });
@@ -42,8 +44,8 @@ describe("handleCardRequest", () => {
     expect(res.body).toContain("octo/cat");
     expect(res.body).toContain("#0d1117");
     expect(res.body).toContain("MIT");
-    expect(res.body).toContain(">2<"); // issues
-    expect(res.body).toContain(">1<"); // prs
+    expect(res.body).toContain("2 issues");
+    expect(res.body).toContain("1 PR");
   });
 
   it("answers invalid input with a short-lived error card", async () => {
@@ -83,5 +85,49 @@ describe("handleCardRequest", () => {
     expect(res.body).toContain("REPO WRAPPED");
     expect(res.body).toContain("2026");
     expect(res.body).toContain("octo/cat");
+  });
+});
+
+describe("handleCardPngRequest / share page", () => {
+  it("rasterises a wrapped-og card to PNG", async () => {
+    const res = await handleCardPngRequest(
+      new URLSearchParams("repo=octo/cat&layout=wrapped-og&theme=aurora&year=2026"),
+      { fetch: okFetch, now },
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers["Content-Type"]).toBe("image/png");
+    expect(res.body.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+    expect(res.body.byteLength).toBeGreaterThan(1_000);
+  });
+
+  it("returns HTTP 500 (not a 200 1×1 PNG) when rasterising fails", async () => {
+    const res = await handleCardPngRequest(
+      new URLSearchParams("repo=octo/cat&layout=wrapped-og&theme=aurora&year=2026"),
+      {
+        fetch: okFetch,
+        now,
+        rasterize: () => {
+          throw new Error("resvg missing");
+        },
+      },
+    );
+    expect(res.status).toBe(500);
+    expect(res.status).not.toBe(200);
+    expect(res.headers["Content-Type"]).toContain("text/plain");
+    expect(res.body.toString("utf8")).toContain("Could not render PNG.");
+    // Classic 1×1 PNG signature+payload must not be returned as a "success".
+    expect(res.body.byteLength).toBeGreaterThan(1);
+    expect(res.body.subarray(0, 8).toString("hex")).not.toBe("89504e470d0a1a0a");
+  });
+
+  it("builds a share page with og:image pointing at the PNG endpoint", () => {
+    const res = handleSharePageRequest(new URLSearchParams("repo=octo/cat&theme=aurora&year=2026"));
+    expect(res.status).toBe(200);
+    expect(res.headers["Content-Type"]).toContain("text/html");
+    expect(res.body).toContain('property="og:image"');
+    expect(res.body).toContain("/api/card.png?");
+    expect(res.body).toContain("layout=wrapped-og");
+    expect(res.body).toContain("repo=octo%2Fcat");
+    expect(res.body).toContain('name="twitter:card" content="summary_large_image"');
   });
 });

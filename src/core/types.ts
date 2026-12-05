@@ -8,11 +8,14 @@ export interface LanguageShare {
 
 export interface Contributor {
   login: string;
-  /** GitHub avatar URL. Optional — renderer falls back to initials. */
+  /** Embedded `data:` URI (preferred) or omitted — renderer falls back to initials. */
   avatarUrl?: string;
   /** Optional commit/contribution count (Wrapped year scoping). */
   contributions?: number;
 }
+
+/** Why star history is missing or too short to draw a sparkline. */
+export type StarHistoryStatus = "ok" | "empty" | "timeout" | "rate_limited" | "unavailable";
 
 /** Weekly star totals from `GET /repos/{owner}/{repo}/stargazers/history`. */
 export interface StarWeek {
@@ -91,11 +94,11 @@ export interface RepoData {
   stars: number;
   forks: number;
   /**
-   * Open **issues** only (not PRs), when known.
-   * When GraphQL counts are unavailable, may fall back to REST `open_issues_count` (issues+PRs).
+   * Open **issues** only (not PRs), when GraphQL split counts are available.
+   * Omitted when GraphQL fails — never substitute REST `open_issues_count` (issues+PRs combined).
    */
   openIssues?: number;
-  /** Open pull requests (GraphQL). */
+  /** Open pull requests when GraphQL split counts are available. */
   openPulls?: number;
   /** Languages sorted by share, descending. */
   languages: LanguageShare[];
@@ -109,9 +112,14 @@ export interface RepoData {
   contributors?: Contributor[];
   /**
    * Weekly star gains, **oldest → newest**, capped by `sparklineWeeks`.
-   * Empty/omitted when history timed out or failed softly.
+   * Empty/omitted when history is unavailable — renderer shows a reason-specific placeholder.
    */
   starHistory?: StarWeek[];
+  /**
+   * Why the sparkline is missing or short. Omitted when history was not requested.
+   * `empty` = fetch succeeded but there is not enough history to chart.
+   */
+  starHistoryStatus?: StarHistoryStatus;
   /** Year-scoped Wrapped payload (only populated for `layout=wrapped`). */
   wrapped?: WrappedYearData;
 }

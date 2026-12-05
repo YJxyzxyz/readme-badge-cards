@@ -30,6 +30,14 @@ export function formatNumber(n: number): string {
   return String(n);
 }
 
+/**
+ * Count plus a correctly pluralised noun: 1 issue, 3 PRs, 1.2k stars.
+ * `n === 1` is the only singular; 0 and abbreviated thousands use the plural.
+ */
+export function formatCountLabel(n: number, singular: string, plural: string): string {
+  return `${formatNumber(n)} ${n === 1 ? singular : plural}`;
+}
+
 /** Human readable “x ago” string; `then` is an ISO timestamp. Returns `undefined` for bad input. */
 export function timeAgo(then: string | null | undefined, now: Date): string | undefined {
   if (!then) return undefined;
@@ -46,6 +54,19 @@ export function timeAgo(then: string | null | undefined, now: Date): string | un
   if (days < 30) return plural(days, "day");
   if (days < 365) return plural(Math.floor(days / 30), "month");
   return plural(Math.floor(days / 365), "year");
+}
+
+/**
+ * Absolute UTC calendar date for cached SVG cards (e.g. "Dec 2, 2026").
+ * Prefer this over relative “x ago” phrases that go stale inside the ~4h cache.
+ */
+export function formatUtcDate(then: string | null | undefined): string | undefined {
+  if (!then) return undefined;
+  const t = Date.parse(then);
+  if (Number.isNaN(t)) return undefined;
+  const d = new Date(t);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+  return `${months[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 }
 
 /** Whole days between an ISO timestamp and `now` (or `undefined`). */

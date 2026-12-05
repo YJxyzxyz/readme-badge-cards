@@ -1,7 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{ "source": "/card.svg", "destination": "/api/card" }],
+  "rewrites": [
+    { "source": "/card.svg", "destination": "/api/card" },
+    { "source": "/card.png", "destination": "/api/card-png" },
+    { "source": "/api/card.png", "destination": "/api/card-png" },
+    { "source": "/share", "destination": "/api/share" }
+  ],
   "functions": {
-    "api/card.ts": { "maxDuration": 10 }
+    "api/card.ts": { "maxDuration": 10 },
+    "api/card-png.ts": { "maxDuration": 10 },
+    "api/share.ts": { "maxDuration": 5 }
   }
 }

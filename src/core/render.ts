@@ -1,9 +1,9 @@
-import { escapeXml, estimateWidth, daysSince, formatNumber, timeAgo, truncate, wrapText } from "./format.js";
+import { escapeXml, estimateWidth, daysSince, formatCountLabel, formatNumber, formatUtcDate, truncate, wrapText } from "./format.js";
 import { icons } from "./icons.js";
 import { colorForLanguage, OTHER_LANGUAGE_COLOR } from "./languages.js";
 import { resolveTheme } from "./themes.js";
 import { COMPACT_DEFAULT_HIDE, DEFAULT_RENDER_OPTIONS, WIDE_DEFAULT_HIDE } from "./types.js";
-import type { LanguageShare, Layout, RenderOptions, RepoData, Section, StarWeek, Theme } from "./types.js";
+import type { LanguageShare, Layout, RenderOptions, RepoData, Section, StarHistoryStatus, StarWeek, Theme } from "./types.js";
 import {
   CARD_WIDTH_WRAPPED,
   CARD_WIDTH_WRAPPED_OG,
@@ -19,6 +19,7 @@ export {
   bucketActivity,
   releaseBucketMarks,
   estimateWrappedContentBottom,
+  rhythmMarkClearance,
 } from "./wrapped-render.js";
 export { pickWrappedHeadline } from "./headline.js";
 
@@ -31,6 +32,20 @@ export const CARD_WIDTH = CARD_WIDTH_DEFAULT;
 
 const ACTIVE_GREEN = "#2da44e";
 const RECENT_AMBER = "#d4a72c";
+
+/** Sparkline placeholder copy — wording matches the actual failure, not a generic rate-limit blame. */
+export function sparklineUnavailableCopy(status?: StarHistoryStatus): { title: string; detail: string } {
+  switch (status) {
+    case "timeout":
+      return { title: "Star growth unavailable", detail: "History timed out" };
+    case "rate_limited":
+      return { title: "Star growth unavailable", detail: "History rate-limited" };
+    case "empty":
+      return { title: "Star growth unavailable", detail: "Not enough star history yet" };
+    default:
+      return { title: "Star growth unavailable", detail: "History unavailable" };
+  }
+}
 
 export function cardWidthForLayout(layout: Layout): number {
   switch (layout) {
@@ -185,6 +200,52 @@ function avatarHue(login: string): string {
   return `hsl(${h % 360} 55% 45%)`;
 }
 
+
+/** Horizontal gap between adjacent stat clusters (and between stats and the date when they share a row). */
+export function statRowGap(compact: boolean): number {
+  return compact ? 10 : 16;
+}
+
+export function statRowFontSize(compact: boolean): number {
+  return compact ? 12 : 13;
+}
+
+/** Icon slot + label width for one stat. */
+export function statItemWidth(label: string, compact: boolean): number {
+  return (compact ? 18 : 22) + estimateWidth(label, statRowFontSize(compact), true);
+}
+
+/** Width of a sequence of stat clusters, including inter-item gaps (no trailing gap). */
+export function statsRowWidth(labels: readonly string[], compact: boolean): number {
+  if (labels.length === 0) return 0;
+  const gap = statRowGap(compact);
+  return labels.reduce((sum, label, i) => sum + statItemWidth(label, compact) + (i > 0 ? gap : 0), 0);
+}
+
+/**
+ * Status-dot + date label width.
+ * The dot centre sits 12px left of the text start; the circle radius is 4, so the block
+ * extends 16px left of the text.
+ */
+export function pushedDateBlockWidth(dateLabel: string): number {
+  return 16 + estimateWidth(dateLabel, 12);
+}
+
+/**
+ * True when the pushed date can sit on the same row as the stats without overlapping.
+ * If this is false, the date must wrap to the following line (never shrink or overlap).
+ */
+export function pushedDateFitsOnStatsRow(
+  statLabels: readonly string[],
+  dateLabel: string | undefined,
+  innerWidth: number,
+  compact: boolean,
+): boolean {
+  if (!dateLabel || statLabels.length === 0) return true;
+  const need = statsRowWidth(statLabels, compact) + statRowGap(compact) + pushedDateBlockWidth(dateLabel);
+  return need <= innerWidth;
+}
+
 /**
  * Renders a repository card to an SVG string.
  *
@@ -251,40 +312,53 @@ export function renderCard(
     y += lines.length * (bodySize + 6) + (hero ? 14 : 10);
   }
 
-  // ── Stats row ─────────────────────────────────────────────────────────────
+  // ── Stats row (icon + number + noun so the card is not icon-only) ──────────
   const stats: { icon: string; label: string }[] = [];
-  if (show("stars")) stats.push({ icon: icons.star, label: formatNumber(data.stars) });
-  if (show("forks")) stats.push({ icon: icons.fork, label: formatNumber(data.forks) });
+  if (show("stars")) stats.push({ icon: icons.star, label: formatCountLabel(data.stars, "star", "stars") });
+  if (show("forks")) stats.push({ icon: icons.fork, label: formatCountLabel(data.forks, "fork", "forks") });
   if (show("issues") && data.openIssues !== undefined) {
-    stats.push({ icon: icons.issue, label: formatNumber(data.openIssues) });
+    stats.push({ icon: icons.issue, label: formatCountLabel(data.openIssues, "issue", "issues") });
   }
   if (show("prs") && data.openPulls !== undefined) {
-    stats.push({ icon: icons.pr, label: formatNumber(data.openPulls) });
+    stats.push({ icon: icons.pr, label: formatCountLabel(data.openPulls, "PR", "PRs") });
   }
-  const ago = show("activity") ? timeAgo(data.pushedAt, now) : undefined;
+  // Absolute date stays correct for the ~4h CDN cache (relative “x ago” would go stale).
+  const pushedDate = show("activity") ? formatUtcDate(data.pushedAt) : undefined;
 
-  if (stats.length > 0 || ago) {
+  if (stats.length > 0 || pushedDate) {
+    const gap = statRowGap(compact);
+    const statSize = statRowFontSize(compact);
+    const dateLabel = pushedDate ? (compact ? pushedDate : `Pushed ${pushedDate}`) : undefined;
+    const dateOnOwnRow = Boolean(
+      dateLabel && !pushedDateFitsOnStatsRow(stats.map((s) => s.label), dateLabel, INNER_WIDTH, compact),
+    );
     let x = PAD;
-    const gap = compact ? 12 : 18;
-    const statSize = compact ? 13 : 14;
-    for (const s of stats) {
+    stats.forEach((s, i) => {
       parts.push(icon(s.icon, x, y, compact ? 14 : 16, theme.icon));
       parts.push(
-        `<text x="${x + (compact ? 18 : 22)}" y="${y + 12.5}" font-size="${statSize}" font-weight="600" fill="${theme.text}">${escapeXml(s.label)}</text>`,
+        `<text data-testid="stat-${i}" x="${x + (compact ? 18 : 22)}" y="${y + 12.5}" font-size="${statSize}" font-weight="600" fill="${theme.text}">${escapeXml(s.label)}</text>`,
       );
-      x += (compact ? 18 : 22) + estimateWidth(s.label, statSize, true) + gap;
-    }
-    if (ago) {
+      x += statItemWidth(s.label, compact) + gap;
+    });
+    if (dateLabel && !dateOnOwnRow) {
       const days = daysSince(data.pushedAt, now) ?? Infinity;
       const dot = days <= 30 ? ACTIVE_GREEN : days <= 180 ? RECENT_AMBER : theme.muted;
-      const label = compact ? ago : `Pushed ${ago}`;
-      const w = estimateWidth(label, 12);
-      parts.push(`<circle cx="${width - PAD - w - 12}" cy="${y + 8}" r="4" fill="${dot}"/>`);
+      const w = estimateWidth(dateLabel, 12);
+      parts.push(`<circle data-testid="pushed-dot" cx="${width - PAD - w - 12}" cy="${y + 8}" r="4" fill="${dot}"/>`);
       parts.push(
-        `<text x="${width - PAD}" y="${y + 12}" font-size="12" text-anchor="end" fill="${theme.muted}">${escapeXml(label)}</text>`,
+        `<text data-testid="pushed-date" data-wrapped="false" x="${width - PAD}" y="${y + 12.5}" font-size="12" text-anchor="end" fill="${theme.muted}">${escapeXml(dateLabel)}</text>`,
       );
     }
     y += 16 + (hero ? 16 : 12);
+    if (dateLabel && dateOnOwnRow) {
+      const days = daysSince(data.pushedAt, now) ?? Infinity;
+      const dot = days <= 30 ? ACTIVE_GREEN : days <= 180 ? RECENT_AMBER : theme.muted;
+      parts.push(`<circle data-testid="pushed-dot" cx="${PAD + 4}" cy="${y + 8}" r="4" fill="${dot}"/>`);
+      parts.push(
+        `<text data-testid="pushed-date" data-wrapped="true" x="${PAD + 16}" y="${y + 12.5}" font-size="12" fill="${theme.muted}">${escapeXml(dateLabel)}</text>`,
+      );
+      y += 16 + (hero ? 10 : 8);
+    }
   }
 
   // ── Meta chips: license + release ─────────────────────────────────────────
@@ -303,20 +377,33 @@ export function renderCard(
     y += 14 + (hero ? 14 : 10);
   }
 
-  // ── Sparkline ─────────────────────────────────────────────────────────────
+  // ── Sparkline (or explicit unavailable placeholder — never a silent gap) ──
   const history = data.starHistory ?? [];
-  if (show("sparkline") && history.length >= 2) {
-    const series = buildSparklineSeries(history, data.stars);
-    const recent = recentStarsFromHistory(history, 4);
+  if (show("sparkline")) {
     const chartH = compact ? 28 : hero ? 56 : layout === "wide" ? 42 : 36;
-    const label = recent > 0 ? `+${formatNumber(recent)} stars · last ~4 weeks` : "Star growth";
-    parts.push(`<text x="${PAD}" y="${y + 11}" font-size="${hero ? 12 : 11}" fill="${theme.muted}">${escapeXml(label)}</text>`);
-    y += hero ? 16 : 14;
-    const { line, area } = sparklinePath(series, PAD, y, INNER_WIDTH, chartH);
-    parts.push(`<path d="${area}" fill="url(#${id}-spark)"/>`);
-    parts.push(`<path d="${line}" fill="none" stroke="${theme.accent}" stroke-width="${hero ? 2.5 : 2}" stroke-linecap="round" stroke-linejoin="round"/>`);
-    defsExtra.push("spark");
-    y += chartH + (hero ? 16 : 12);
+    if (history.length >= 2) {
+      const series = buildSparklineSeries(history, data.stars);
+      const recent = recentStarsFromHistory(history, 4);
+      const label = recent > 0 ? `+${formatNumber(recent)} stars · last ~4 weeks` : "Star growth";
+      parts.push(`<text x="${PAD}" y="${y + 11}" font-size="${hero ? 12 : 11}" fill="${theme.muted}">${escapeXml(label)}</text>`);
+      y += hero ? 16 : 14;
+      const { line, area } = sparklinePath(series, PAD, y, INNER_WIDTH, chartH);
+      parts.push(`<path d="${area}" fill="url(#${id}-spark)"/>`);
+      parts.push(`<path d="${line}" fill="none" stroke="${theme.accent}" stroke-width="${hero ? 2.5 : 2}" stroke-linecap="round" stroke-linejoin="round"/>`);
+      defsExtra.push("spark");
+      y += chartH + (hero ? 16 : 12);
+    } else {
+      const copy = sparklineUnavailableCopy(data.starHistoryStatus ?? "empty");
+      parts.push(`<text x="${PAD}" y="${y + 11}" font-size="${hero ? 12 : 11}" fill="${theme.muted}">${escapeXml(copy.title)}</text>`);
+      y += hero ? 16 : 14;
+      parts.push(
+        `<rect x="${PAD}" y="${y}" width="${INNER_WIDTH}" height="${chartH}" rx="6" fill="none" stroke="${theme.border}" stroke-dasharray="4 3" opacity="0.7"/>`,
+      );
+      parts.push(
+        `<text x="${PAD + INNER_WIDTH / 2}" y="${y + chartH / 2 + 4}" font-size="11" text-anchor="middle" fill="${theme.muted}">${escapeXml(copy.detail)}</text>`,
+      );
+      y += chartH + (hero ? 16 : 12);
+    }
   }
 
   // ── Languages ─────────────────────────────────────────────────────────────
@@ -368,9 +455,11 @@ export function renderCard(
       const cx = PAD + i * (size - 4);
       const clip = `${id}-av${i}`;
       parts.push(`<clipPath id="${clip}"><circle cx="${cx + size / 2}" cy="${y + size / 2}" r="${size / 2}"/></clipPath>`);
-      if (c.avatarUrl) {
+      // Prefer embedded data: URIs (Camo / README proxies block hotlinked avatars).
+      if (c.avatarUrl && c.avatarUrl.startsWith("data:")) {
+        const href = escapeXml(c.avatarUrl);
         parts.push(
-          `<image href="${escapeXml(c.avatarUrl)}" x="${cx}" y="${y}" width="${size}" height="${size}" clip-path="url(#${clip})" preserveAspectRatio="xMidYMid slice"/>`,
+          `<image href="${href}" xlink:href="${href}" x="${cx}" y="${y}" width="${size}" height="${size}" clip-path="url(#${clip})" preserveAspectRatio="xMidYMid slice"/>`,
         );
       } else {
         const initial = (c.login[0] ?? "?").toUpperCase();
@@ -385,7 +474,7 @@ export function renderCard(
   }
 
   const height = Math.max(y - 10 + PAD, compact ? 64 : hero ? 96 : 72);
-  const a11y = `${title}: ${formatNumber(data.stars)} stars, ${formatNumber(data.forks)} forks`;
+  const a11y = `${title}: ${formatCountLabel(data.stars, "star", "stars")}, ${formatCountLabel(data.forks, "fork", "forks")}`;
   const sparkDef = defsExtra.includes("spark");
 
   return [
