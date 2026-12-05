@@ -61,6 +61,7 @@ export async function handleCardRequest(
         contributors: !request.options.hide.has("contributors"),
         release: !request.options.hide.has("release"),
         languages: !request.options.hide.has("languages"),
+        counts: !request.options.hide.has("issues") || !request.options.hide.has("prs"),
       },
     };
     const data = await fetchRepoData(request.repo, fetchOptions);

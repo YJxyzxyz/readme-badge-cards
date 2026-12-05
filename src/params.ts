@@ -7,6 +7,7 @@ export class ParamError extends Error {
 }
 
 export const REPO_PATTERN = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
+export const LAYOUTS: readonly Layout[] = ["default", "compact", "hero", "wide"] as const;
 
 export interface CardRequest {
   repo: string;
@@ -53,9 +54,7 @@ export function parseRepo(input: string | undefined): string {
 }
 
 /**
- * Parses the options shared by the hosted API and the GitHub Action:
- * `theme`, `layout`, `title_mode`, `hide`, `show`, `langs_count`, `sparkline_weeks`,
- * `contributors_count`, `hide_border`, `radius`, colour overrides…
+ * Parses the options shared by the hosted API and the GitHub Action.
  */
 export function parseOptions(query: Query): RenderOptions {
   const get = getter(query);
@@ -95,8 +94,8 @@ export function parseOptions(query: Query): RenderOptions {
     throw new ParamError(`“title_mode” must be canonical, requested or both.`);
   }
   const layoutRaw = (get("layout") ?? DEFAULT_RENDER_OPTIONS.layout).toLowerCase();
-  if (!["default", "compact"].includes(layoutRaw)) {
-    throw new ParamError(`“layout” must be default or compact.`);
+  if (!(LAYOUTS as readonly string[]).includes(layoutRaw)) {
+    throw new ParamError(`“layout” must be ${LAYOUTS.join(", ")}.`);
   }
 
   return {

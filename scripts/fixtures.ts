@@ -6,7 +6,7 @@ export const FIXTURE_NOW = new Date("2026-12-04T12:00:00Z");
 /** Synthetic weekly gains (oldest → newest), ~26 weeks. */
 function fakeHistory(weeks: number, seed = 12): { week: number; total: number }[] {
   const out: { week: number; total: number }[] = [];
-  const start = 1_780_000_000; // arbitrary Sunday
+  const start = 1_780_000_000;
   for (let i = 0; i < weeks; i++) {
     const wave = Math.round(seed + (i % 7) * 3 + (i > weeks - 5 ? 18 : 0));
     out.push({ week: start + i * 604_800, total: wave });
@@ -22,6 +22,7 @@ export const fixtureRepo: RepoData = {
   stars: 1284,
   forks: 96,
   openIssues: 7,
+  openPulls: 3,
   languages: [
     { name: "TypeScript", percent: 78.4 },
     { name: "HTML", percent: 11.2 },
@@ -49,7 +50,8 @@ export const fixtureBigRepo: RepoData = {
   description: "The library for web and native user interfaces.",
   stars: 231_400,
   forks: 47_300,
-  openIssues: 1020,
+  openIssues: 909,
+  openPulls: 808,
   languages: [
     { name: "JavaScript", percent: 69.5 },
     { name: "TypeScript", percent: 16.3 },
@@ -79,6 +81,7 @@ export const fixtureQuietRepo: RepoData = {
   stars: 2890,
   forks: 3120,
   openIssues: 412,
+  openPulls: 0,
   languages: [],
   pushedAt: "2024-03-01T00:00:00Z",
   license: null,

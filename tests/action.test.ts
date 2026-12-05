@@ -5,7 +5,11 @@ import { describe, expect, it } from "vitest";
 import { fileNameForRepo, readInputs, run } from "../src/action/run.js";
 
 const okFetch = (async (url: string | URL | Request) => {
-  const path = new URL(String(url)).pathname;
+  const u = String(url);
+  if (u.includes("/graphql")) {
+    return new Response(JSON.stringify({ data: { repository: { issues: { totalCount: 0 }, pullRequests: { totalCount: 0 } } } }), { status: 200 });
+  }
+  const path = new URL(u).pathname;
   if (path.endsWith("/languages")) return new Response(JSON.stringify({ Go: 10 }), { status: 200 });
   if (path.includes("/stargazers/history")) return new Response(JSON.stringify([]), { status: 200 });
   if (path.endsWith("/contributors")) return new Response(JSON.stringify([]), { status: 200 });

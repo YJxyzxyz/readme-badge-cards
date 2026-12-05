@@ -79,6 +79,7 @@ export async function run(env: NodeJS.ProcessEnv, deps: RunDeps = {}): Promise<s
         contributors: !options.hide.has("contributors"),
         release: !options.hide.has("release"),
         languages: !options.hide.has("languages"),
+        counts: !options.hide.has("issues") || !options.hide.has("prs"),
       },
     });
     const svg = renderCard(data, options, deps.now?.() ?? new Date());

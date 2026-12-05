@@ -44,18 +44,18 @@
 | --- | --- |
 | `repo` | `owner/name`（会跟随重定向/改名） |
 | `theme` | `light` / `dark` / `aurora` / `minimal` |
-| `layout` | `default` 或 `compact`（紧凑默认隐藏 contributors/release，可用 `show=` 打开） |
+| `layout` | `default` / `compact` / `hero` / `wide`（compact 默认隐藏 contributors/release/prs；wide 默认隐藏 contributors） |
 | `title_mode` | `canonical`（默认）/ `requested` / `both`（canonical + 小字 `was …`） |
-| `hide` / `show` | 区块：`description,stars,forks,issues,languages,activity,sparkline,contributors,license,release` |
-| `sparkline_weeks` | 涨星曲线周数 1–52，默认 26；使用官方隐私安全的 `stargazers/history`，**不抓 stargazer 身份列表** |
+| `hide` / `show` | 区块：`description,stars,forks,issues,prs,languages,activity,sparkline,contributors,license,release`（issues 与 PRs 分开统计） |
+| `sparkline_weeks` | 涨星曲线周数 1–52（最多 2 页 API）；超时/限流时软失败，卡片其余部分照常渲染；**不抓 stargazer 身份列表** |
 | `contributors_count` | 贡献者头像数量 1–12 |
 | `cache_seconds` | 仅 API，默认 14400（约 4 小时） |
 
 成功响应带有 `X-RBC-Requested` / `X-RBC-Canonical` / `X-RBC-Redirected` 头，供预览页提示改名。
 
-## 主题
+## 主题与布局
 
-见英文 README 的 Theme gallery；`assets/` 下另有改名示例与 compact 样例。
+见英文 README 的 Theme gallery；`assets/` 另有 `card-hero-aurora.svg`、`card-wide-dark.svg`、改名与 compact 样例。
 
 ## 开发
 

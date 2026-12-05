@@ -92,12 +92,12 @@ All options work as query parameters on the hosted API; the Action accepts the s
 | --- | --- | --- |
 | `repo` | `facebook/react` | **Required** (API only). `owner/name` (redirects/renames are followed) |
 | `theme` | `aurora` | `light` (default), `dark`, `aurora`, `minimal` |
-| `layout` | `compact` | `default` (full story) or `compact` (narrow pin; hides contributors/release unless `show=` re-enables them) |
+| `layout` | `hero` | `default`, `compact` (narrow pin), `hero` (large screenshot card), `wide` |
 | `title_mode` | `both` | `canonical` (default), `requested`, or `both` (canonical + small `was owner/name` when redirected) |
-| `hide` | `issues,sparkline` | Any of `description`, `stars`, `forks`, `issues`, `languages`, `activity`, `sparkline`, `contributors`, `license`, `release` |
+| `hide` | `issues,sparkline` | Any of `description`, `stars`, `forks`, `issues`, `prs`, `languages`, `activity`, `sparkline`, `contributors`, `license`, `release`. Open issues and open PRs are fetched separately via GraphQL (not the combined REST `open_issues_count`). |
 | `show` | `contributors` | Force-show sections that compact would hide |
 | `langs_count` | `5` | Languages in the legend, 1–6 |
-| `sparkline_weeks` | `26` | Weeks of star history (1–52). Uses the privacy-safe [`stargazers/history`](https://docs.github.com/en/rest/activity/starring) endpoint — **no stargazer identity scraping** |
+| `sparkline_weeks` | `26` | Weeks of star history (1–52, max 2 API pages). History soft-fails (timeout/rate-limit → card without sparkline). Privacy-safe [`stargazers/history`](https://docs.github.com/en/rest/activity/starring) — **no stargazer identity scraping** |
 | `contributors_count` | `5` | Max contributor avatars, 1–12 |
 | `hide_border` | `true` | Remove the border |
 | `radius` | `8` | Corner radius, 0–40 |
@@ -108,7 +108,7 @@ Errors are rendered as a themed SVG card with **HTTP 200** so GitHub's image pro
 
 Response headers on success: `X-RBC-Requested`, `X-RBC-Canonical`, `X-RBC-Redirected` (used by the preview page).
 
-> Note: GitHub's REST API counts open pull requests in the “issues” number.
+> Open **issues** and open **PRs** are shown separately (GraphQL). If GraphQL is unavailable we fall back to REST `open_issues_count` for the issues field only.
 
 ## Theme gallery
 
@@ -117,9 +117,13 @@ Response headers on success: `X-RBC-Requested`, `X-RBC-Canonical`, `X-RBC-Redire
 | **`light`** <br> <img src="assets/card-light.svg" width="400" alt="light theme" /> | **`dark`** <br> <img src="assets/card-dark.svg" width="400" alt="dark theme" /> |
 | **`aurora`** <br> <img src="assets/card-aurora.svg" width="400" alt="aurora theme" /> | **`minimal`** <br> <img src="assets/card-minimal.svg" width="400" alt="minimal theme" /> |
 
-Redirect-aware title (`title_mode=both` on a renamed repo) and compact pin:
+Redirect-aware title (`title_mode=both` on a renamed repo), compact pin, hero, and wide:
 
 <img src="assets/card-big-aurora.svg" width="400" alt="renamed repo, aurora" /> <img src="assets/card-compact-dark.svg" width="320" alt="compact dark" />
+
+<img src="assets/card-hero-aurora.svg" width="560" alt="hero aurora" />
+
+<img src="assets/card-wide-dark.svg" width="520" alt="wide dark" />
 
 ## Develop
 
