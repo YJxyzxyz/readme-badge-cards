@@ -39,44 +39,45 @@ describe("layout=wrapped", () => {
     expect(rasterise(svg).width).toBe(CARD_WIDTH_WRAPPED);
   });
 
-  it("renders wrapped-og at 1200×630 without clipping stacked content", () => {
-    const crowded: RepoData = {
-      ...fixtureBigRepo,
-      fullName: "facebook/react-very-long-organization-name-for-wrapping",
-      requestedName: "facebook/react-was-renamed-from-something-even-longer",
-      redirected: true,
-      wrapped: {
-        ...fixtureBigRepo.wrapped!,
-        starsAtYearStart: 200_000,
-        starsGained: 10_000,
-        starsGainedComplete: true,
-        starMilestone: 1000, // chip under shipped/crossed headline
-        releasesCount: 4,
-        issuesOpened: 1204,
-        pullsOpened: 980,
-        commitWeeks: fixtureBigRepo.wrapped!.commitWeeks,
-        busiestWeek: fixtureBigRepo.wrapped!.busiestWeek,
-        contributorSplitReliable: true,
-        newcomersCount: 120,
-        returningCount: 340,
-        newcomersPercent: 26,
-      },
-    };
-    const opts = { theme: "aurora", layout: "wrapped-og" as const, year: 2026, titleMode: "both" as const };
-    const natural = estimateWrappedContentBottom(crowded, opts, FIXTURE_NOW, true, false);
-    const compactH = estimateWrappedContentBottom(crowded, opts, FIXTURE_NOW, true, true);
-    expect(compactH).toBeLessThan(natural);
-    const svg = renderCard(crowded, opts, FIXTURE_NOW);
+  it("keeps comfortable OG density when ordinary content already fits 630", () => {
+    const opts = { theme: "aurora" as const, layout: "wrapped-og" as const, year: 2026, titleMode: "both" as const };
+    const natural = estimateWrappedContentBottom(fixtureBigRepo, opts, FIXTURE_NOW, true, false);
+    expect(natural).toBeLessThanOrEqual(CARD_HEIGHT_WRAPPED_OG - 16);
+    const svg = renderCard(fixtureBigRepo, opts, FIXTURE_NOW);
     expect(svg).toContain(`width="${CARD_WIDTH_WRAPPED_OG}"`);
     expect(svg).toContain(`height="${CARD_HEIGHT_WRAPPED_OG}"`);
-    expect(svg).toContain("was facebook/react-was-renamed");
-    // footer still present inside the fixed 630 frame
+    expect(svg).toContain("was facebook/react");
+    expect(svg).toContain('font-size="42"'); // comfortable hero, not compact 30
+    expect(rasterise(svg).height).toBe(CARD_HEIGHT_WRAPPED_OG);
+  });
+
+  it("uses compact OG density only when content would genuinely overflow 630", () => {
+    // Subtitle + community headline + milestone chip + rhythm + contributors + footnote.
+    const overflowing: RepoData = {
+      ...fixtureBigRepo,
+      wrapped: {
+        ...fixtureBigRepo.wrapped!,
+        starsGainedComplete: false,
+        starsAtYearStart: 200_000,
+        firstReleaseThisYear: false,
+        starMilestone: 1000,
+        releasesCount: 1,
+        newcomersCount: 80,
+        returningCount: 20,
+        newcomersPercent: 80,
+        contributorSplitReliable: true,
+      },
+    };
+    const opts = { theme: "aurora" as const, layout: "wrapped-og" as const, year: 2026, titleMode: "both" as const };
+    const natural = estimateWrappedContentBottom(overflowing, opts, FIXTURE_NOW, true, false);
+    const compactH = estimateWrappedContentBottom(overflowing, opts, FIXTURE_NOW, true, true);
+    expect(natural).toBeGreaterThan(CARD_HEIGHT_WRAPPED_OG - 16);
+    expect(compactH).toBeLessThan(CARD_HEIGHT_WRAPPED_OG - 16);
+    const svg = renderCard(overflowing, opts, FIXTURE_NOW);
+    expect(svg).toContain(`height="${CARD_HEIGHT_WRAPPED_OG}"`);
+    expect(svg).toContain('font-size="30"'); // compact hero
     expect(svg).toContain("readme-badge-cards · project year story");
-    // content must not declare a taller canvas
-    expect(svg).not.toMatch(/height="6[4-9]\d"/);
-    const img = rasterise(svg);
-    expect(img.width).toBe(CARD_WIDTH_WRAPPED_OG);
-    expect(img.height).toBe(CARD_HEIGHT_WRAPPED_OG);
+    expect(rasterise(svg).height).toBe(CARD_HEIGHT_WRAPPED_OG);
   });
 
   it("omits contributor block when split is missing or unreliable (never 0/0)", () => {

@@ -1,6 +1,6 @@
 import { isWrappedLayout, renderCard, renderErrorCard } from "./core/render.js";
 import type { RenderOptions } from "./core/types.js";
-import { fetchRepoData, GitHubError, WRAPPED_TOTAL_BUDGET_MS } from "./github.js";
+import { fetchRepoData, GitHubError, STATS_RETRY_BUDGET_MS, WRAPPED_TOTAL_BUDGET_MS } from "./github.js";
 import type { FetchRepoOptions } from "./github.js";
 import { ParamError, parseCardRequest, parseOptions } from "./params.js";
 
@@ -61,6 +61,7 @@ export async function handleCardRequest(
       contributorsCount: request.options.contributorsCount,
       year,
       deadlineMs: wrapped ? Date.now() + WRAPPED_TOTAL_BUDGET_MS : undefined,
+      statsRetryBudgetMs: wrapped ? STATS_RETRY_BUDGET_MS : undefined,
       include: {
         history: wrapped || !request.options.hide.has("sparkline"),
         contributors: wrapped || !request.options.hide.has("contributors"),

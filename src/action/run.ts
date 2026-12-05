@@ -3,7 +3,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { isWrappedLayout, renderCard } from "../core/render.js";
 import type { Layout, RenderOptions } from "../core/types.js";
-import { fetchRepoData, GitHubError, WRAPPED_TOTAL_BUDGET_MS } from "../github.js";
+import { fetchRepoData, GitHubError, STATS_RETRY_ACTION_BUDGET_MS, WRAPPED_ACTION_BUDGET_MS } from "../github.js";
 import { parseOptions, parseRepo, ParamError } from "../params.js";
 
 export interface ActionInputs {
@@ -92,7 +92,8 @@ export async function run(env: NodeJS.ProcessEnv, deps: RunDeps = {}): Promise<s
       sparklineWeeks: wrapped ? Math.max(options.sparklineWeeks, 52) : options.sparklineWeeks,
       contributorsCount: options.contributorsCount,
       year,
-      deadlineMs: wrapped ? Date.now() + WRAPPED_TOTAL_BUDGET_MS : undefined,
+      deadlineMs: wrapped ? Date.now() + WRAPPED_ACTION_BUDGET_MS : undefined,
+      statsRetryBudgetMs: wrapped ? STATS_RETRY_ACTION_BUDGET_MS : undefined,
       include: {
         history: wrapped || !options.hide.has("sparkline"),
         contributors: wrapped || !options.hide.has("contributors"),

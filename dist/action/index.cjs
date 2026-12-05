@@ -537,7 +537,7 @@ function estimateWrappedContentBottom(data, options, now, og, compact) {
     y += og ? compact ? 16 : 22 : 16;
   }
   y += og ? compact ? 16 : 20 : 18;
-  return y + d.pad;
+  return y;
 }
 function renderWrappedCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
   const layout = options.layout === "wrapped-og" ? "wrapped-og" : "wrapped";
@@ -552,7 +552,7 @@ function renderWrappedCard(data, options = {}, now = /* @__PURE__ */ new Date())
   };
   const theme = resolveTheme(opts.theme, opts.colors);
   const width = og ? CARD_WIDTH_WRAPPED_OG : CARD_WIDTH_WRAPPED;
-  const compact = og && estimateWrappedContentBottom(data, opts, now, true, false) > CARD_HEIGHT_WRAPPED_OG - 20;
+  const compact = og && estimateWrappedContentBottom(data, opts, now, true, false) > CARD_HEIGHT_WRAPPED_OG - 16;
   const d = densityFor(og, compact);
   const PAD = d.pad;
   const INNER = width - PAD * 2;
@@ -1154,8 +1154,9 @@ var MAX_HISTORY_PAGES = 2;
 var HISTORY_PER_PAGE_MAX = 30;
 var HISTORY_TIMEOUT_MS = 4e3;
 var DEFAULT_TIMEOUT_MS = 1e4;
-var WRAPPED_TOTAL_BUDGET_MS = 8e3;
+var WRAPPED_ACTION_BUDGET_MS = 25e3;
 var STATS_RETRY_BUDGET_MS = 2200;
+var STATS_RETRY_ACTION_BUDGET_MS = 8e3;
 function languagesToShares(bytes) {
   const entries = Object.entries(bytes).filter(([, n]) => Number.isFinite(n) && n > 0);
   const total = entries.reduce((sum, [, n]) => sum + n, 0);
@@ -1186,10 +1187,25 @@ function authHeaders(opts, apiVersion) {
   if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
   return headers;
 }
+function remainingDeadlineMs(opts) {
+  if (opts.deadlineMs === void 0) return void 0;
+  return opts.deadlineMs - Date.now();
+}
+function requestTimeoutMs(opts, fallback = DEFAULT_TIMEOUT_MS) {
+  const left = remainingDeadlineMs(opts);
+  if (left === void 0) return fallback;
+  return Math.max(0, Math.min(fallback, left));
+}
+function statsSleepBudget(opts) {
+  return opts.statsRetryBudgetMs ?? STATS_RETRY_BUDGET_MS;
+}
 async function getJson(url, opts, apiVersion = "2022-11-28", timeoutMs) {
   const doFetch = opts.fetch ?? fetch;
   const headers = authHeaders(opts, apiVersion);
-  const ms = timeoutMs ?? opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const ms = requestTimeoutMs(opts, timeoutMs ?? opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  if (ms < 80) {
+    throw new GitHubError("network", "Timed out while contacting the GitHub API.");
+  }
   let res;
   try {
     res = await doFetch(url, { headers, signal: AbortSignal.timeout(ms), redirect: "follow" });
@@ -1223,7 +1239,8 @@ async function softOptional(promise, fallback) {
 }
 async function fetchStarHistory(path, weeks, opts = {}) {
   const plan = historyPagePlan(weeks);
-  const budget = opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS;
+  const left = remainingDeadlineMs(opts);
+  const budget = Math.min(opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS, left ?? Infinity);
   const started = Date.now();
   const all = [];
   for (let page = 1; page <= plan.pages; page++) {
@@ -1253,13 +1270,15 @@ async function fetchOpenCounts(owner, name, opts = {}) {
     query: "query($o:String!,$n:String!){repository(owner:$o,name:$n){issues(states:OPEN){totalCount} pullRequests(states:OPEN){totalCount}}}",
     variables: { o: owner, n: name }
   });
+  const gqlTimeout = requestTimeoutMs(opts, opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  if (gqlTimeout < 80) throw new GitHubError("network", "Timed out while contacting the GitHub API.");
   let res;
   try {
     res = await doFetch(`${base}/graphql`, {
       method: "POST",
       headers,
       body,
-      signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS)
+      signal: AbortSignal.timeout(gqlTimeout)
     });
   } catch (err) {
     const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
@@ -1292,7 +1311,7 @@ async function sleep(ms, opts) {
 }
 function remainingMs(opts, startedAt, spentSleep = 0) {
   if (opts.deadlineMs !== void 0) return opts.deadlineMs - Date.now();
-  return STATS_RETRY_BUDGET_MS - spentSleep - (Date.now() - startedAt);
+  return statsSleepBudget(opts) - spentSleep - (Date.now() - startedAt);
 }
 async function fetchStatsJson(url, opts = {}, sleepLedger) {
   const doFetch = opts.fetch ?? fetch;
@@ -1314,7 +1333,7 @@ async function fetchStatsJson(url, opts = {}, sleepLedger) {
     if (res.status === 202) {
       if (attempt >= delays.length) return null;
       const want = delays[attempt];
-      const room = Math.min(want, remainingMs(opts, started, ledger.spent) - 50, STATS_RETRY_BUDGET_MS - ledger.spent);
+      const room = Math.min(want, remainingMs(opts, started, ledger.spent) - 50, statsSleepBudget(opts) - ledger.spent);
       if (room < 50) return null;
       ledger.spent += room;
       await sleep(room, opts);
@@ -1671,7 +1690,8 @@ async function run(env, deps = {}) {
       sparklineWeeks: wrapped ? Math.max(options.sparklineWeeks, 52) : options.sparklineWeeks,
       contributorsCount: options.contributorsCount,
       year,
-      deadlineMs: wrapped ? Date.now() + WRAPPED_TOTAL_BUDGET_MS : void 0,
+      deadlineMs: wrapped ? Date.now() + WRAPPED_ACTION_BUDGET_MS : void 0,
+      statsRetryBudgetMs: wrapped ? STATS_RETRY_ACTION_BUDGET_MS : void 0,
       include: {
         history: wrapped || !options.hide.has("sparkline"),
         contributors: wrapped || !options.hide.has("contributors"),

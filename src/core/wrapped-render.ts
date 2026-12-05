@@ -255,8 +255,10 @@ export function estimateWrappedContentBottom(
   if (wrapped?.starsGainedComplete === false && wrapped.starsGained !== undefined) {
     y += og ? (compact ? 16 : 22) : 16;
   }
-  y += og ? (compact ? 16 : 20) : 18; // footer
-  return y + d.pad;
+  y += og ? (compact ? 16 : 20) : 18; // footer (y is now past last ink + a little trailing space)
+  // Do not add another full bottom pad here: that was inflating ordinary cards
+  // past 630 and forcing compact density with a large empty gap.
+  return y;
 }
 
 /**
@@ -281,8 +283,9 @@ export function renderWrappedCard(
   };
   const theme = resolveTheme(opts.theme, opts.colors);
   const width = og ? CARD_WIDTH_WRAPPED_OG : CARD_WIDTH_WRAPPED;
-  // Leave a small safety margin so subtitle + multi-line hero never kiss the footer edge.
-  const compact = og && estimateWrappedContentBottom(data, opts, now, true, false) > CARD_HEIGHT_WRAPPED_OG - 20;
+  // Compact only when last content would actually spill past the 630 frame,
+  // leaving a modest inset (not a second copy of the 56px pad).
+  const compact = og && estimateWrappedContentBottom(data, opts, now, true, false) > CARD_HEIGHT_WRAPPED_OG - 16;
   const d = densityFor(og, compact);
   const PAD = d.pad;
   const INNER = width - PAD * 2;

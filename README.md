@@ -55,7 +55,7 @@ What it highlights (soft-fail individually if an API is slow or rate-limited):
 - First-time vs returning contributors (**counts / % only**, no leaderboard)
 - Project milestone when data supports it (e.g. crossed 1k stars)
 
-`year` defaults to the current calendar year. Action files: `owner__name__wrapped-2026.svg` / `owner__name__wrapped-og-2026.svg`.
+`year` defaults to the current calendar year. Action files: `owner__name__wrapped-2026.svg` / `owner__name__wrapped-og-2026.svg`. The hosted API keeps a tight ~8s budget (under Vercel’s 10s cap); the GitHub Action uses a longer budget so first-run `stats/*` 202 retries can finish.
 
 ## Two ways to use it
 

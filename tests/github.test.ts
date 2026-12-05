@@ -1,14 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   fetchRepoData,
+  fetchReleasesInYear,
   fetchStarHistory,
   fetchStatsJson,
   historyPagePlan,
+  requestTimeoutMs,
   GitHubError,
   languagesToShares,
   normaliseStarHistory,
   MAX_HISTORY_PAGES,
   HISTORY_PER_PAGE_MAX,
+  STATS_RETRY_ACTION_BUDGET_MS,
+  STATS_RETRY_BUDGET_MS,
+  WRAPPED_ACTION_BUDGET_MS,
+  WRAPPED_TOTAL_BUDGET_MS,
 } from "../src/github.js";
 
 const json = (body: unknown, init: ResponseInit = {}) =>
@@ -384,6 +390,53 @@ describe("wrapped year fetch", () => {
     });
     expect(data).toBeNull();
     expect(hits).toBeGreaterThanOrEqual(1);
-    expect(sleeps.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(2200);
+    expect(sleeps.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(STATS_RETRY_BUDGET_MS);
+  });
+
+  it("clips request timeouts to the remaining deadline and fails releases quickly when spent", async () => {
+    expect(WRAPPED_ACTION_BUDGET_MS).toBeGreaterThan(WRAPPED_TOTAL_BUDGET_MS);
+    expect(STATS_RETRY_ACTION_BUDGET_MS).toBeGreaterThan(STATS_RETRY_BUDGET_MS);
+    expect(requestTimeoutMs({}, 10_000)).toBe(10_000);
+    expect(requestTimeoutMs({ deadlineMs: Date.now() + 400 }, 10_000)).toBeLessThanOrEqual(400);
+    expect(requestTimeoutMs({ deadlineMs: Date.now() - 1 }, 10_000)).toBe(0);
+
+    const hung = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      const signal = init?.signal;
+      return new Promise<Response>((_, reject) => {
+        const abort = () => {
+          const err = new Error("Aborted");
+          err.name = "AbortError";
+          reject(err);
+        };
+        if (signal?.aborted) abort();
+        else signal?.addEventListener("abort", abort);
+      });
+    }) as unknown as typeof fetch;
+
+    const t0 = Date.now();
+    await expect(
+      fetchReleasesInYear("https://api.github.com/repos/octo/cat", 2026, {
+        fetch: hung,
+        deadlineMs: Date.now() + 120,
+      }),
+    ).rejects.toMatchObject({ kind: "network" });
+    expect(Date.now() - t0).toBeLessThan(800);
+  });
+
+  it("lets the Action path use a longer stats 202 retry budget", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 202 })) as unknown as typeof fetch;
+    const sleeps: number[] = [];
+    await fetchStatsJson("https://api.github.com/repos/o/n/stats/commit_activity", {
+      fetch: fetchMock,
+      deadlineMs: Date.now() + WRAPPED_ACTION_BUDGET_MS,
+      statsRetryBudgetMs: STATS_RETRY_ACTION_BUDGET_MS,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+    const spent = sleeps.reduce((a, b) => a + b, 0);
+    expect(spent).toBeGreaterThan(STATS_RETRY_BUDGET_MS);
+    expect(spent).toBeLessThanOrEqual(STATS_RETRY_ACTION_BUDGET_MS);
+    expect(sleeps).toEqual([350, 700, 1200]);
   });
 });

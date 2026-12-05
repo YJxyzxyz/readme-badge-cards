@@ -38,8 +38,15 @@ export const DEFAULT_TIMEOUT_MS = 10_000;
  * Leaves headroom under Vercel's ~10s function limit for cold start + SVG render.
  */
 export const WRAPPED_TOTAL_BUDGET_MS = 8_000;
-/** Cap for all stats 202 backoff sleeps combined (both endpoints share this). */
+/**
+ * Wider wall-clock budget for the GitHub Action (no 10s function cap).
+ * Lets first-run `stats/*` 202 retries be more patient.
+ */
+export const WRAPPED_ACTION_BUDGET_MS = 25_000;
+/** Cap for all stats 202 backoff sleeps combined (hosted / default). */
 export const STATS_RETRY_BUDGET_MS = 2_200;
+/** More generous 202 sleep cap on the Action path. */
+export const STATS_RETRY_ACTION_BUDGET_MS = 8_000;
 
 export interface FetchRepoOptions {
   /** GitHub token. Optional, but without one the API allows only 60 requests/hour per IP. */
@@ -74,10 +81,12 @@ export interface FetchRepoOptions {
   /** Test injection for stats 202 backoff sleeps. */
   sleep?: (ms: number) => Promise<void>;
   /**
-   * Absolute deadline (epoch ms). Stats retries and history respect remaining time.
-   * Hosted Wrapped sets this from WRAPPED_TOTAL_BUDGET_MS.
+   * Absolute deadline (epoch ms). Every Wrapped network call (history, releases,
+   * Search, stats retries) is clipped to the remaining time.
    */
   deadlineMs?: number;
+  /** Max combined 202 backoff sleep (ms). Default STATS_RETRY_BUDGET_MS. */
+  statsRetryBudgetMs?: number;
 }
 
 interface ApiRepo {
@@ -148,6 +157,26 @@ function authHeaders(opts: FetchRepoOptions, apiVersion: string): Record<string,
   return headers;
 }
 
+/** Remaining time until `deadlineMs`, or `undefined` when no deadline is set. */
+export function remainingDeadlineMs(opts: FetchRepoOptions): number | undefined {
+  if (opts.deadlineMs === undefined) return undefined;
+  return opts.deadlineMs - Date.now();
+}
+
+/**
+ * Per-request timeout clipped to the remaining Wrapped deadline.
+ * Returns 0 when the deadline has already been spent.
+ */
+export function requestTimeoutMs(opts: FetchRepoOptions, fallback = DEFAULT_TIMEOUT_MS): number {
+  const left = remainingDeadlineMs(opts);
+  if (left === undefined) return fallback;
+  return Math.max(0, Math.min(fallback, left));
+}
+
+function statsSleepBudget(opts: FetchRepoOptions): number {
+  return opts.statsRetryBudgetMs ?? STATS_RETRY_BUDGET_MS;
+}
+
 async function getJson<T>(
   url: string,
   opts: FetchRepoOptions,
@@ -156,7 +185,10 @@ async function getJson<T>(
 ): Promise<{ data: T; url: string }> {
   const doFetch = opts.fetch ?? fetch;
   const headers = authHeaders(opts, apiVersion);
-  const ms = timeoutMs ?? opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const ms = requestTimeoutMs(opts, timeoutMs ?? opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  if (ms < 80) {
+    throw new GitHubError("network", "Timed out while contacting the GitHub API.");
+  }
 
   let res: Response;
   try {
@@ -204,7 +236,8 @@ export async function fetchStarHistory(
   opts: FetchRepoOptions = {},
 ): Promise<StarWeek[]> {
   const plan = historyPagePlan(weeks);
-  const budget = opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS;
+  const left = remainingDeadlineMs(opts);
+  const budget = Math.min(opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS, left ?? Infinity);
   const started = Date.now();
   const all: ApiHistoryWeek[] = [];
 
@@ -250,13 +283,15 @@ export async function fetchOpenCounts(
       "query($o:String!,$n:String!){repository(owner:$o,name:$n){issues(states:OPEN){totalCount} pullRequests(states:OPEN){totalCount}}}",
     variables: { o: owner, n: name },
   });
+  const gqlTimeout = requestTimeoutMs(opts, opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  if (gqlTimeout < 80) throw new GitHubError("network", "Timed out while contacting the GitHub API.");
   let res: Response;
   try {
     res = await doFetch(`${base}/graphql`, {
       method: "POST",
       headers,
       body,
-      signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+      signal: AbortSignal.timeout(gqlTimeout),
     });
   } catch (err) {
     const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
@@ -320,7 +355,7 @@ async function sleep(ms: number, opts: FetchRepoOptions): Promise<void> {
 
 function remainingMs(opts: FetchRepoOptions, startedAt: number, spentSleep = 0): number {
   if (opts.deadlineMs !== undefined) return opts.deadlineMs - Date.now();
-  return STATS_RETRY_BUDGET_MS - spentSleep - (Date.now() - startedAt);
+  return statsSleepBudget(opts) - spentSleep - (Date.now() - startedAt);
 }
 
 /**
@@ -352,7 +387,7 @@ export async function fetchStatsJson<T>(
     if (res.status === 202) {
       if (attempt >= delays.length) return null;
       const want = delays[attempt]!;
-      const room = Math.min(want, remainingMs(opts, started, ledger.spent) - 50, STATS_RETRY_BUDGET_MS - ledger.spent);
+      const room = Math.min(want, remainingMs(opts, started, ledger.spent) - 50, statsSleepBudget(opts) - ledger.spent);
       if (room < 50) return null;
       ledger.spent += room;
       await sleep(room, opts);

@@ -37,7 +37,7 @@
 <img src="assets/card-wrapped-aurora.svg" width="360" alt="Repo Wrapped aurora" />
 <img src="assets/card-wrapped-og-aurora.svg" width="480" alt="Repo Wrapped OG" />
 
-会尽量展示：年度结论、本年涨星、发布、本年打开的 issues/PR、带 release 标记的提交节奏、最忙一周、**首次 vs 回归贡献者计数/占比**（不做双排行榜）、以及可验证的里程碑。单项接口超时/限流时软失败。Action 文件名：`owner__name__wrapped-2026.svg` / `…__wrapped-og-2026.svg`。
+会尽量展示：年度结论、本年涨星、发布、本年打开的 issues/PR、带 release 标记的提交节奏、最忙一周、**首次 vs 回归贡献者计数/占比**（不做双排行榜）、以及可验证的里程碑。单项接口超时/限流时软失败。托管 API 使用约 8 秒的总时限（避开 Vercel 10 秒上限）；GitHub Action 使用更宽的时限，方便首次运行时等待 `stats/*` 的 202 重试。Action 文件名：`owner__name__wrapped-2026.svg` / `…__wrapped-og-2026.svg`。
 
 ## 两种用法
 
