@@ -1199,6 +1199,12 @@ function requestTimeoutMs(opts, fallback = DEFAULT_TIMEOUT_MS) {
 function statsSleepBudget(opts) {
   return opts.statsRetryBudgetMs ?? STATS_RETRY_BUDGET_MS;
 }
+function isActionStatsBudget(opts) {
+  return statsSleepBudget(opts) >= STATS_RETRY_ACTION_BUDGET_MS;
+}
+function statsRetryDelays(opts) {
+  return isActionStatsBudget(opts) ? STATS_RETRY_ACTION_DELAYS_MS : STATS_RETRY_DELAYS_MS;
+}
 async function getJson(url, opts, apiVersion = "2022-11-28", timeoutMs) {
   const doFetch = opts.fetch ?? fetch;
   const headers = authHeaders(opts, apiVersion);
@@ -1301,6 +1307,7 @@ async function fetchOpenCounts(owner, name, opts = {}) {
   };
 }
 var STATS_RETRY_DELAYS_MS = [350, 700, 1200];
+var STATS_RETRY_ACTION_DELAYS_MS = [1e3, 2e3, 2500, 2500];
 async function sleep(ms, opts) {
   if (ms <= 0) return;
   if (opts.sleep) {
@@ -1318,7 +1325,7 @@ async function fetchStatsJson(url, opts = {}, sleepLedger) {
   const headers = authHeaders(opts, "2022-11-28");
   const started = Date.now();
   const ledger = sleepLedger ?? { spent: 0 };
-  const delays = STATS_RETRY_DELAYS_MS;
+  const delays = statsRetryDelays(opts);
   for (let attempt = 0; attempt <= delays.length; attempt++) {
     const left = remainingMs(opts, started, ledger.spent);
     if (left < 80) return null;
@@ -1427,7 +1434,7 @@ async function fetchYearContributors(path, year, limit, opts = {}, sleepLedger) 
 async function fetchWrappedYearData(path, owner, name, year, currentStars, starHistory, opts = {}) {
   const y = clampYear(year);
   const contribN = Math.max(1, Math.min(12, Math.round(opts.contributorsCount ?? 5)));
-  const sleepLedger = { spent: 0 };
+  const sleepLedger = isActionStatsBudget(opts) ? void 0 : { spent: 0 };
   const releasesP = softOptional(fetchReleasesInYear(path, y, opts), null);
   const issuesP = softOptional(fetchOpenedCount(owner, name, y, "issue", opts), void 0);
   const pullsP = softOptional(fetchOpenedCount(owner, name, y, "pr", opts), void 0);

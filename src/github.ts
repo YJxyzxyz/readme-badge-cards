@@ -45,7 +45,7 @@ export const WRAPPED_TOTAL_BUDGET_MS = 8_000;
 export const WRAPPED_ACTION_BUDGET_MS = 25_000;
 /** Cap for all stats 202 backoff sleeps combined (hosted / default). */
 export const STATS_RETRY_BUDGET_MS = 2_200;
-/** More generous 202 sleep cap on the Action path. */
+/** More generous 202 sleep cap on the Action path (per stats endpoint). */
 export const STATS_RETRY_ACTION_BUDGET_MS = 8_000;
 
 export interface FetchRepoOptions {
@@ -85,7 +85,7 @@ export interface FetchRepoOptions {
    * Search, stats retries) is clipped to the remaining time.
    */
   deadlineMs?: number;
-  /** Max combined 202 backoff sleep (ms). Default STATS_RETRY_BUDGET_MS. */
+  /** Max 202 backoff sleep (ms) per ledger. Default STATS_RETRY_BUDGET_MS. */
   statsRetryBudgetMs?: number;
 }
 
@@ -175,6 +175,16 @@ export function requestTimeoutMs(opts: FetchRepoOptions, fallback = DEFAULT_TIME
 
 function statsSleepBudget(opts: FetchRepoOptions): number {
   return opts.statsRetryBudgetMs ?? STATS_RETRY_BUDGET_MS;
+}
+
+/** True when the caller opted into the generous Action retry budget. */
+export function isActionStatsBudget(opts: FetchRepoOptions): boolean {
+  return statsSleepBudget(opts) >= STATS_RETRY_ACTION_BUDGET_MS;
+}
+
+/** 202 backoff steps for this path (hosted stays short; Action can fill its sleep cap). */
+export function statsRetryDelays(opts: FetchRepoOptions): readonly number[] {
+  return isActionStatsBudget(opts) ? STATS_RETRY_ACTION_DELAYS_MS : STATS_RETRY_DELAYS_MS;
 }
 
 async function getJson<T>(
@@ -341,8 +351,13 @@ interface SearchCountBody {
   total_count?: number;
 }
 
-/** Base 202 backoff steps — actual sleeps are clipped by remaining budget. */
+/** Hosted 202 backoff — short, stays inside the 2.2s / 8s API budget. */
 export const STATS_RETRY_DELAYS_MS = [350, 700, 1200] as const;
+/**
+ * Action 202 backoff — longer and more attempts so a first run can wait out
+ * GitHub computing stats (sum 8s, clipped by remaining deadline).
+ */
+export const STATS_RETRY_ACTION_DELAYS_MS = [1_000, 2_000, 2_500, 2_500] as const;
 
 async function sleep(ms: number, opts: FetchRepoOptions): Promise<void> {
   if (ms <= 0) return;
@@ -372,7 +387,7 @@ export async function fetchStatsJson<T>(
   const headers = authHeaders(opts, "2022-11-28");
   const started = Date.now();
   const ledger = sleepLedger ?? { spent: 0 };
-  const delays = STATS_RETRY_DELAYS_MS;
+  const delays = statsRetryDelays(opts);
   for (let attempt = 0; attempt <= delays.length; attempt++) {
     const left = remainingMs(opts, started, ledger.spent);
     if (left < 80) return null;
@@ -542,7 +557,9 @@ export async function fetchWrappedYearData(
   const y = clampYear(year);
   const contribN = Math.max(1, Math.min(12, Math.round(opts.contributorsCount ?? 5)));
 
-  const sleepLedger = { spent: 0 };
+  // Hosted: share one 2.2s sleep ledger across both stats calls.
+  // Action: independent ledgers so each endpoint can use the full 8s wait (in parallel).
+  const sleepLedger = isActionStatsBudget(opts) ? undefined : { spent: 0 };
   const releasesP = softOptional(fetchReleasesInYear(path, y, opts), null as ReleasesYearResult | null);
   const issuesP = softOptional(fetchOpenedCount(owner, name, y, "issue", opts), undefined as number | undefined);
   const pullsP = softOptional(fetchOpenedCount(owner, name, y, "pr", opts), undefined as number | undefined);

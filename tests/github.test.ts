@@ -12,7 +12,9 @@ import {
   MAX_HISTORY_PAGES,
   HISTORY_PER_PAGE_MAX,
   STATS_RETRY_ACTION_BUDGET_MS,
+  STATS_RETRY_ACTION_DELAYS_MS,
   STATS_RETRY_BUDGET_MS,
+  STATS_RETRY_DELAYS_MS,
   WRAPPED_ACTION_BUDGET_MS,
   WRAPPED_TOTAL_BUDGET_MS,
 } from "../src/github.js";
@@ -423,7 +425,7 @@ describe("wrapped year fetch", () => {
     expect(Date.now() - t0).toBeLessThan(800);
   });
 
-  it("lets the Action path use a longer stats 202 retry budget", async () => {
+  it("lets the Action path use longer, more numerous 202 retries", async () => {
     const fetchMock = vi.fn(async () => new Response("{}", { status: 202 })) as unknown as typeof fetch;
     const sleeps: number[] = [];
     await fetchStatsJson("https://api.github.com/repos/o/n/stats/commit_activity", {
@@ -435,8 +437,29 @@ describe("wrapped year fetch", () => {
       },
     });
     const spent = sleeps.reduce((a, b) => a + b, 0);
+    expect(sleeps).toEqual([...STATS_RETRY_ACTION_DELAYS_MS]);
+    expect(sleeps.length).toBeGreaterThan(STATS_RETRY_DELAYS_MS.length);
     expect(spent).toBeGreaterThan(STATS_RETRY_BUDGET_MS);
+    expect(spent).toBe(STATS_RETRY_ACTION_DELAYS_MS.reduce((a, b) => a + b, 0));
     expect(spent).toBeLessThanOrEqual(STATS_RETRY_ACTION_BUDGET_MS);
-    expect(sleeps).toEqual([350, 700, 1200]);
+    // four waits + final attempt
+    expect(fetchMock).toHaveBeenCalledTimes(STATS_RETRY_ACTION_DELAYS_MS.length + 1);
+  });
+
+  it("keeps hosted 202 retries short", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 202 })) as unknown as typeof fetch;
+    const sleeps: number[] = [];
+    await fetchStatsJson("https://api.github.com/repos/o/n/stats/commit_activity", {
+      fetch: fetchMock,
+      deadlineMs: Date.now() + WRAPPED_TOTAL_BUDGET_MS,
+      statsRetryBudgetMs: STATS_RETRY_BUDGET_MS,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+    // 350+700+1200 = 2250, last wait is clipped to the 2.2s hosted cap.
+    expect(sleeps).toEqual([350, 700, 1_150]);
+    expect(sleeps.reduce((a, b) => a + b, 0)).toBe(STATS_RETRY_BUDGET_MS);
+    expect(fetchMock).toHaveBeenCalledTimes(STATS_RETRY_DELAYS_MS.length + 1);
   });
 });
