@@ -30,6 +30,14 @@ export function formatNumber(n: number): string {
   return String(n);
 }
 
+/**
+ * Count plus a correctly pluralised noun: 1 issue, 3 PRs, 1.2k stars.
+ * `n === 1` is the only singular; 0 and abbreviated thousands use the plural.
+ */
+export function formatCountLabel(n: number, singular: string, plural: string): string {
+  return `${formatNumber(n)} ${n === 1 ? singular : plural}`;
+}
+
 /** Human readable “x ago” string; `then` is an ISO timestamp. Returns `undefined` for bad input. */
 export function timeAgo(then: string | null | undefined, now: Date): string | undefined {
   if (!then) return undefined;

@@ -165,8 +165,38 @@ describe("renderCard", () => {
   it("shows an explicit unavailable sparkline when history is empty", () => {
     const svg = renderCard({ ...fixtureRepo, starHistory: [] }, {}, FIXTURE_NOW);
     expect(svg).toContain("Star growth unavailable");
-    expect(svg).toContain("History timed out or rate-limited");
+    expect(svg).toContain("Not enough star history yet");
+    expect(svg).not.toContain("timed out");
+    expect(svg).not.toContain("rate-limited");
     expect(svg).not.toContain("stars · last ~4 weeks");
+  });
+
+  it("uses accurate sparkline copy for timeout vs rate-limit vs empty history", () => {
+    const timeout = renderCard({ ...fixtureRepo, starHistory: [], starHistoryStatus: "timeout" }, {}, FIXTURE_NOW);
+    expect(timeout).toContain("History timed out");
+    expect(timeout).not.toContain("rate-limited");
+    const limited = renderCard({ ...fixtureRepo, starHistory: [], starHistoryStatus: "rate_limited" }, {}, FIXTURE_NOW);
+    expect(limited).toContain("History rate-limited");
+    expect(limited).not.toContain("timed out");
+    const other = renderCard({ ...fixtureRepo, starHistory: [], starHistoryStatus: "unavailable" }, {}, FIXTURE_NOW);
+    expect(other).toContain("History unavailable");
+    expect(other).not.toContain("rate-limited");
+  });
+
+  it("pluralises stat nouns when the count is 1", () => {
+    const svg = renderCard(
+      { ...fixtureRepo, stars: 1, forks: 1, openIssues: 1, openPulls: 1 },
+      { hide: new Set(["activity"]) },
+      FIXTURE_NOW,
+    );
+    expect(svg).toContain("1 star");
+    expect(svg).toContain("1 fork");
+    expect(svg).toContain("1 issue");
+    expect(svg).toContain("1 PR");
+    expect(svg).not.toContain("1 stars");
+    expect(svg).not.toContain("1 forks");
+    expect(svg).not.toContain("1 issues");
+    expect(svg).not.toContain("1 PRs");
   });
 
   it("labels stats with nouns, not icon-only numbers", () => {

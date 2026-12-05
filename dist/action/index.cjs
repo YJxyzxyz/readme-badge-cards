@@ -26,6 +26,9 @@ function formatNumber(n) {
   }
   return String(n);
 }
+function formatCountLabel(n, singular, plural) {
+  return `${formatNumber(n)} ${n === 1 ? singular : plural}`;
+}
 function formatUtcDate(then) {
   if (!then) return void 0;
   const t = Date.parse(then);
@@ -719,6 +722,18 @@ var CARD_WIDTH_WIDE = 600;
 var CARD_WIDTH_HERO = 680;
 var ACTIVE_GREEN = "#2da44e";
 var RECENT_AMBER = "#d4a72c";
+function sparklineUnavailableCopy(status) {
+  switch (status) {
+    case "timeout":
+      return { title: "Star growth unavailable", detail: "History timed out" };
+    case "rate_limited":
+      return { title: "Star growth unavailable", detail: "History rate-limited" };
+    case "empty":
+      return { title: "Star growth unavailable", detail: "Not enough star history yet" };
+    default:
+      return { title: "Star growth unavailable", detail: "History unavailable" };
+  }
+}
 function cardWidthForLayout(layout) {
   switch (layout) {
     case "compact":
@@ -888,13 +903,13 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
     y += lines.length * (bodySize + 6) + (hero ? 14 : 10);
   }
   const stats = [];
-  if (show("stars")) stats.push({ icon: icons.star, label: `${formatNumber(data.stars)} stars` });
-  if (show("forks")) stats.push({ icon: icons.fork, label: `${formatNumber(data.forks)} forks` });
+  if (show("stars")) stats.push({ icon: icons.star, label: formatCountLabel(data.stars, "star", "stars") });
+  if (show("forks")) stats.push({ icon: icons.fork, label: formatCountLabel(data.forks, "fork", "forks") });
   if (show("issues") && data.openIssues !== void 0) {
-    stats.push({ icon: icons.issue, label: `${formatNumber(data.openIssues)} issues` });
+    stats.push({ icon: icons.issue, label: formatCountLabel(data.openIssues, "issue", "issues") });
   }
   if (show("prs") && data.openPulls !== void 0) {
-    stats.push({ icon: icons.pr, label: `${formatNumber(data.openPulls)} PRs` });
+    stats.push({ icon: icons.pr, label: formatCountLabel(data.openPulls, "PR", "PRs") });
   }
   const pushedDate = show("activity") ? formatUtcDate(data.pushedAt) : void 0;
   if (stats.length > 0 || pushedDate) {
@@ -949,13 +964,14 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
       defsExtra.push("spark");
       y += chartH + (hero ? 16 : 12);
     } else {
-      parts.push(`<text x="${PAD}" y="${y + 11}" font-size="${hero ? 12 : 11}" fill="${theme.muted}">Star growth unavailable</text>`);
+      const copy = sparklineUnavailableCopy(data.starHistoryStatus ?? "empty");
+      parts.push(`<text x="${PAD}" y="${y + 11}" font-size="${hero ? 12 : 11}" fill="${theme.muted}">${escapeXml(copy.title)}</text>`);
       y += hero ? 16 : 14;
       parts.push(
         `<rect x="${PAD}" y="${y}" width="${INNER_WIDTH}" height="${chartH}" rx="6" fill="none" stroke="${theme.border}" stroke-dasharray="4 3" opacity="0.7"/>`
       );
       parts.push(
-        `<text x="${PAD + INNER_WIDTH / 2}" y="${y + chartH / 2 + 4}" font-size="11" text-anchor="middle" fill="${theme.muted}">History timed out or rate-limited</text>`
+        `<text x="${PAD + INNER_WIDTH / 2}" y="${y + chartH / 2 + 4}" font-size="11" text-anchor="middle" fill="${theme.muted}">${escapeXml(copy.detail)}</text>`
       );
       y += chartH + (hero ? 16 : 12);
     }
@@ -1022,7 +1038,7 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
     y += size + 12;
   }
   const height = Math.max(y - 10 + PAD, compact ? 64 : hero ? 96 : 72);
-  const a11y = `${title}: ${formatNumber(data.stars)} stars, ${formatNumber(data.forks)} forks`;
+  const a11y = `${title}: ${formatCountLabel(data.stars, "star", "stars")}, ${formatCountLabel(data.forks, "fork", "forks")}`;
   const sparkDef = defsExtra.includes("spark");
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="${id}-t" font-family="${theme.fontFamily.replace(/"/g, "'")}">`,
@@ -1254,9 +1270,13 @@ async function fetchStarHistory(path, weeks, opts = {}) {
   const budget = Math.min(opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS, left ?? Infinity);
   const started = Date.now();
   const all = [];
+  let abortedForTime = false;
   for (let page = 1; page <= plan.pages; page++) {
     const remaining = budget - (Date.now() - started);
-    if (remaining <= 50) break;
+    if (remaining <= 50) {
+      abortedForTime = true;
+      break;
+    }
     const { data } = await getJson(
       `${path}/stargazers/history?per_page=${plan.perPage}&page=${page}`,
       opts,
@@ -1267,7 +1287,11 @@ async function fetchStarHistory(path, weeks, opts = {}) {
     all.push(...data);
     if (data.length < plan.perPage) break;
   }
-  return normaliseStarHistory(all, plan.weeks);
+  const history = normaliseStarHistory(all, plan.weeks);
+  if (abortedForTime && history.length < 2) {
+    throw new GitHubError("network", "Timed out while contacting the GitHub API.");
+  }
+  return history;
 }
 async function fetchOpenCounts(owner, name, opts = {}) {
   const base = (opts.apiBase ?? "https://api.github.com").replace(/\/$/, "");
@@ -1490,10 +1514,8 @@ async function embedAvatarDataUri(url, opts = {}) {
     const left = remainingDeadlineMs(opts);
     const ms = Math.min(AVATAR_FETCH_TIMEOUT_MS, left ?? AVATAR_FETCH_TIMEOUT_MS, opts.timeoutMs ?? AVATAR_FETCH_TIMEOUT_MS);
     if (ms < 80) return void 0;
-    const headers = { Accept: "image/*" };
-    if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
     const res = await doFetch(u.toString(), {
-      headers,
+      headers: { Accept: "image/*" },
       signal: AbortSignal.timeout(ms),
       redirect: "follow"
     });
@@ -1516,6 +1538,21 @@ async function embedContributorAvatars(contributors, opts) {
       avatarUrl: await embedAvatarDataUri(c.avatarUrl, opts)
     }))
   );
+}
+function starHistoryStatusFromError(err) {
+  if (err instanceof GitHubError) {
+    if (err.kind === "rate_limited") return "rate_limited";
+    if (err.kind === "network") return "timeout";
+  }
+  return "unavailable";
+}
+async function loadStarHistory(path, weeks, opts) {
+  try {
+    const data = await fetchStarHistory(path, weeks, opts);
+    return { weeks: data, status: data.length >= 2 ? "ok" : "empty" };
+  } catch (err) {
+    return { weeks: [], status: starHistoryStatusFromError(err) };
+  }
 }
 async function fetchRepoData(repo, opts = {}) {
   const base = (opts.apiBase ?? "https://api.github.com").replace(/\/$/, "");
@@ -1549,7 +1586,7 @@ async function fetchRepoData(repo, opts = {}) {
       Math.min(opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS, opts.deadlineMs - Date.now() - 2500)
     )
   } : opts;
-  const historyP = include.history ? softOptional(fetchStarHistory(path, weeks, historyOpts), []) : Promise.resolve([]);
+  const historyP = include.history ? loadStarHistory(path, weeks, historyOpts) : Promise.resolve({ weeks: [], status: void 0 });
   const contributorsP = include.contributors && !include.wrapped ? softOptional(
     getJson(`${path}/contributors?per_page=${contribN}&anon=false`, opts).then(({ data }) => {
       if (!Array.isArray(data)) return [];
@@ -1565,13 +1602,15 @@ async function fetchRepoData(repo, opts = {}) {
     null
   ) : Promise.resolve(null);
   const countsP = include.counts && !include.wrapped ? softOptional(fetchOpenCounts(owner, name, opts), null) : Promise.resolve(null);
-  const [languages, starHistory, contributors, latestRelease, counts] = await Promise.all([
+  const [languages, historyResult, contributors, latestRelease, counts] = await Promise.all([
     languagesP,
     historyP,
     contributorsP,
     releaseP,
     countsP
   ]);
+  const starHistory = historyResult.weeks;
+  const starHistoryStatus = historyResult.status;
   const wrapped = include.wrapped ? await softOptional(
     fetchWrappedYearData(path, owner, name, year, info.stargazers_count, starHistory, opts),
     { year }
@@ -1594,6 +1633,7 @@ async function fetchRepoData(repo, opts = {}) {
     latestRelease,
     contributors: embeddedContributors,
     starHistory,
+    starHistoryStatus,
     wrapped
   };
 }

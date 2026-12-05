@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { escapeXml, estimateWidth, formatNumber, formatUtcDate, timeAgo, truncate, wrapText } from "../src/core/format.js";
+import { escapeXml, estimateWidth, formatCountLabel, formatNumber, formatUtcDate, timeAgo, truncate, wrapText } from "../src/core/format.js";
 
 describe("formatNumber", () => {
   it.each([
@@ -14,6 +14,20 @@ describe("formatNumber", () => {
     [Number.NaN, "0"],
   ])("%s → %s", (input, expected) => {
     expect(formatNumber(input)).toBe(expected);
+  });
+});
+
+describe("formatCountLabel", () => {
+  it("uses the singular only when the count is exactly 1", () => {
+    expect(formatCountLabel(1, "issue", "issues")).toBe("1 issue");
+    expect(formatCountLabel(1, "PR", "PRs")).toBe("1 PR");
+    expect(formatCountLabel(1, "star", "stars")).toBe("1 star");
+    expect(formatCountLabel(1, "fork", "forks")).toBe("1 fork");
+  });
+  it("uses the plural for 0 and for values other than 1", () => {
+    expect(formatCountLabel(0, "issue", "issues")).toBe("0 issues");
+    expect(formatCountLabel(2, "PR", "PRs")).toBe("2 PRs");
+    expect(formatCountLabel(1284, "star", "stars")).toBe("1.3k stars");
   });
 });
 

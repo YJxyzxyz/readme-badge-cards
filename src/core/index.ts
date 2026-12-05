@@ -14,6 +14,7 @@ export {
   resolveTitle,
   buildSparklineSeries,
   recentStarsFromHistory,
+  sparklineUnavailableCopy,
   renderWrappedCard,
   bucketActivity,
   releaseBucketMarks,
@@ -41,4 +42,4 @@ export {
 export { themes, themeNames, resolveTheme, normalizeHex } from "./themes.js";
 export { colorForLanguage, languageColors } from "./languages.js";
 export * from "./types.js";
-export { formatNumber, timeAgo, formatUtcDate, escapeXml } from "./format.js";
+export { formatNumber, formatCountLabel, timeAgo, formatUtcDate, escapeXml } from "./format.js";

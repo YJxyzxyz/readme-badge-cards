@@ -153,7 +153,7 @@ All options work as query parameters on the hosted API; the Action accepts the s
 | `hide` | `issues,sparkline` | Any of `description`, `stars`, `forks`, `issues`, `prs`, `languages`, `activity`, `sparkline`, `contributors`, `license`, `release`. Open issues and open PRs are fetched separately via GraphQL (not the combined REST `open_issues_count`). |
 | `show` | `contributors` | Force-show sections that compact would hide |
 | `langs_count` | `5` | Languages in the legend, 1–6 |
-| `sparkline_weeks` | `26` | Weeks of star history (1–52, max 2 API pages). History soft-fails with an explicit **“Star growth unavailable”** placeholder (not a silent gap). Privacy-safe [`stargazers/history`](https://docs.github.com/en/rest/activity/starring) — **no stargazer identity scraping** |
+| `sparkline_weeks` | `26` | Weeks of star history (1–52, max 2 API pages). History soft-fails with an explicit **“Star growth unavailable”** placeholder (not a silent gap); the detail distinguishes timed out / rate-limited / not enough history. Privacy-safe [`stargazers/history`](https://docs.github.com/en/rest/activity/starring) — **no stargazer identity scraping** |
 | `contributors_count` | `5` | Max contributor avatars, 1–12 |
 | `hide_border` | `true` | Remove the border |
 | `radius` | `8` | Corner radius, 0–40 |
@@ -166,7 +166,7 @@ Response headers on success: `X-RBC-Requested`, `X-RBC-Canonical`, `X-RBC-Redire
 
 > Open **issues** and open **PRs** are shown separately (GraphQL). If GraphQL is unavailable those fields are **omitted** — we never label REST `open_issues_count` (issues+PRs combined) as “issues”.
 >
-> Everyday story cards use **noun labels** (`1.2k stars`, `3 PRs`), **absolute push dates** (cache-safe for ~4h CDN TTL), **embedded contributor avatars** (`data:` URIs so Camo/README proxies do not crack), and an explicit sparkline unavailable state when history times out.
+> Everyday story cards use **noun labels** (`1.2k stars`, `1 PR`, `3 PRs`), **absolute push dates** (cache-safe for ~4h CDN TTL), **embedded contributor avatars** (`data:` URIs so Camo/README proxies do not crack), and an explicit sparkline unavailable state with a reason that matches the failure (not a blanket “rate-limited” when history is simply short).
 
 ## Theme gallery
 

@@ -92,7 +92,7 @@ https://readme-badge-cards.vercel.app/share?repo=lukeed/clsx&theme=aurora&year=2
 | `year` | 仅 `layout=wrapped`：日历年，默认当前 UTC 年 |
 | `title_mode` | `canonical`（默认）/ `requested` / `both`（canonical + 小字 `was …`） |
 | `hide` / `show` | 区块：`description,stars,forks,issues,prs,languages,activity,sparkline,contributors,license,release`（issues 与 PRs 分开统计） |
-| `sparkline_weeks` | 涨星曲线周数 1–52；超时/限流时显示明确的「Star growth unavailable」占位，而不是留空；**不抓 stargazer 身份列表** |
+| `sparkline_weeks` | 涨星曲线周数 1–52；不足/超时/限流时显示明确的「Star growth unavailable」占位，并区分原因，而不是留空或一律写限流；**不抓 stargazer 身份列表** |
 | `contributors_count` | 贡献者头像数量 1–12（头像内嵌为 `data:` URI，避免 README/Camo 裂图） |
 | `cache_seconds` | 仅 API，默认 14400（约 4 小时）；卡片使用绝对推送日期，避免相对时间在缓存期内过期 |
 

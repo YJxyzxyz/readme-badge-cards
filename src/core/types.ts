@@ -14,6 +14,9 @@ export interface Contributor {
   contributions?: number;
 }
 
+/** Why star history is missing or too short to draw a sparkline. */
+export type StarHistoryStatus = "ok" | "empty" | "timeout" | "rate_limited" | "unavailable";
+
 /** Weekly star totals from `GET /repos/{owner}/{repo}/stargazers/history`. */
 export interface StarWeek {
   /** Unix timestamp of the week's Sunday (seconds). */
@@ -109,9 +112,14 @@ export interface RepoData {
   contributors?: Contributor[];
   /**
    * Weekly star gains, **oldest → newest**, capped by `sparklineWeeks`.
-   * Empty/omitted when history timed out or failed softly — renderer shows an unavailable placeholder.
+   * Empty/omitted when history is unavailable — renderer shows a reason-specific placeholder.
    */
   starHistory?: StarWeek[];
+  /**
+   * Why the sparkline is missing or short. Omitted when history was not requested.
+   * `empty` = fetch succeeded but there is not enough history to chart.
+   */
+  starHistoryStatus?: StarHistoryStatus;
   /** Year-scoped Wrapped payload (only populated for `layout=wrapped`). */
   wrapped?: WrappedYearData;
 }

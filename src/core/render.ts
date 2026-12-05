@@ -1,9 +1,9 @@
-import { escapeXml, estimateWidth, daysSince, formatNumber, formatUtcDate, truncate, wrapText } from "./format.js";
+import { escapeXml, estimateWidth, daysSince, formatCountLabel, formatNumber, formatUtcDate, truncate, wrapText } from "./format.js";
 import { icons } from "./icons.js";
 import { colorForLanguage, OTHER_LANGUAGE_COLOR } from "./languages.js";
 import { resolveTheme } from "./themes.js";
 import { COMPACT_DEFAULT_HIDE, DEFAULT_RENDER_OPTIONS, WIDE_DEFAULT_HIDE } from "./types.js";
-import type { LanguageShare, Layout, RenderOptions, RepoData, Section, StarWeek, Theme } from "./types.js";
+import type { LanguageShare, Layout, RenderOptions, RepoData, Section, StarHistoryStatus, StarWeek, Theme } from "./types.js";
 import {
   CARD_WIDTH_WRAPPED,
   CARD_WIDTH_WRAPPED_OG,
@@ -31,6 +31,20 @@ export const CARD_WIDTH = CARD_WIDTH_DEFAULT;
 
 const ACTIVE_GREEN = "#2da44e";
 const RECENT_AMBER = "#d4a72c";
+
+/** Sparkline placeholder copy — wording matches the actual failure, not a generic rate-limit blame. */
+export function sparklineUnavailableCopy(status?: StarHistoryStatus): { title: string; detail: string } {
+  switch (status) {
+    case "timeout":
+      return { title: "Star growth unavailable", detail: "History timed out" };
+    case "rate_limited":
+      return { title: "Star growth unavailable", detail: "History rate-limited" };
+    case "empty":
+      return { title: "Star growth unavailable", detail: "Not enough star history yet" };
+    default:
+      return { title: "Star growth unavailable", detail: "History unavailable" };
+  }
+}
 
 export function cardWidthForLayout(layout: Layout): number {
   switch (layout) {
@@ -253,13 +267,13 @@ export function renderCard(
 
   // ── Stats row (icon + number + noun so the card is not icon-only) ──────────
   const stats: { icon: string; label: string }[] = [];
-  if (show("stars")) stats.push({ icon: icons.star, label: `${formatNumber(data.stars)} stars` });
-  if (show("forks")) stats.push({ icon: icons.fork, label: `${formatNumber(data.forks)} forks` });
+  if (show("stars")) stats.push({ icon: icons.star, label: formatCountLabel(data.stars, "star", "stars") });
+  if (show("forks")) stats.push({ icon: icons.fork, label: formatCountLabel(data.forks, "fork", "forks") });
   if (show("issues") && data.openIssues !== undefined) {
-    stats.push({ icon: icons.issue, label: `${formatNumber(data.openIssues)} issues` });
+    stats.push({ icon: icons.issue, label: formatCountLabel(data.openIssues, "issue", "issues") });
   }
   if (show("prs") && data.openPulls !== undefined) {
-    stats.push({ icon: icons.pr, label: `${formatNumber(data.openPulls)} PRs` });
+    stats.push({ icon: icons.pr, label: formatCountLabel(data.openPulls, "PR", "PRs") });
   }
   // Absolute date stays correct for the ~4h CDN cache (relative “x ago” would go stale).
   const pushedDate = show("activity") ? formatUtcDate(data.pushedAt) : undefined;
@@ -320,13 +334,14 @@ export function renderCard(
       defsExtra.push("spark");
       y += chartH + (hero ? 16 : 12);
     } else {
-      parts.push(`<text x="${PAD}" y="${y + 11}" font-size="${hero ? 12 : 11}" fill="${theme.muted}">Star growth unavailable</text>`);
+      const copy = sparklineUnavailableCopy(data.starHistoryStatus ?? "empty");
+      parts.push(`<text x="${PAD}" y="${y + 11}" font-size="${hero ? 12 : 11}" fill="${theme.muted}">${escapeXml(copy.title)}</text>`);
       y += hero ? 16 : 14;
       parts.push(
         `<rect x="${PAD}" y="${y}" width="${INNER_WIDTH}" height="${chartH}" rx="6" fill="none" stroke="${theme.border}" stroke-dasharray="4 3" opacity="0.7"/>`,
       );
       parts.push(
-        `<text x="${PAD + INNER_WIDTH / 2}" y="${y + chartH / 2 + 4}" font-size="11" text-anchor="middle" fill="${theme.muted}">History timed out or rate-limited</text>`,
+        `<text x="${PAD + INNER_WIDTH / 2}" y="${y + chartH / 2 + 4}" font-size="11" text-anchor="middle" fill="${theme.muted}">${escapeXml(copy.detail)}</text>`,
       );
       y += chartH + (hero ? 16 : 12);
     }
@@ -400,7 +415,7 @@ export function renderCard(
   }
 
   const height = Math.max(y - 10 + PAD, compact ? 64 : hero ? 96 : 72);
-  const a11y = `${title}: ${formatNumber(data.stars)} stars, ${formatNumber(data.forks)} forks`;
+  const a11y = `${title}: ${formatCountLabel(data.stars, "star", "stars")}, ${formatCountLabel(data.forks, "fork", "forks")}`;
   const sparkDef = defsExtra.includes("spark");
 
   return [

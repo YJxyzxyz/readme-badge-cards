@@ -157,8 +157,13 @@ describe("fetchRepoData", () => {
     expect(data.contributors).toHaveLength(1);
     expect(data.contributors![0]!.login).toBe("alice");
     expect(data.contributors![0]!.avatarUrl).toMatch(/^data:image\/png;base64,/);
-    const init = (fetchMock as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[0]![1];
-    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer t0ken");
+    const calls = (fetchMock as unknown as { mock: { calls: [string, RequestInit?][] } }).mock.calls;
+    const repoInit = calls[0]![1];
+    expect((repoInit!.headers as Record<string, string>).Authorization).toBe("Bearer t0ken");
+    const avatarCall = calls.find(([url]) => String(url).includes("avatars.githubusercontent.com"));
+    expect(avatarCall).toBeDefined();
+    const avatarHeaders = (avatarCall![1]?.headers ?? {}) as Record<string, string>;
+    expect(avatarHeaders.Authorization).toBeUndefined();
   });
 
   it("omits sparkline when history rate-limits but still returns the card", async () => {
@@ -173,6 +178,7 @@ describe("fetchRepoData", () => {
     });
     const data = await fetchRepoData("octo/cat", { fetch: fetchMock });
     expect(data.starHistory).toEqual([]);
+    expect(data.starHistoryStatus).toBe("rate_limited");
     expect(data.openIssues).toBe(1);
     expect(data.openPulls).toBe(2);
   });
@@ -189,6 +195,8 @@ describe("fetchRepoData", () => {
     const data = await fetchRepoData("octo/cat", { fetch: fetchMock });
     expect(data.openIssues).toBeUndefined();
     expect(data.openPulls).toBeUndefined();
+    expect(data.starHistory).toEqual([]);
+    expect(data.starHistoryStatus).toBe("empty");
   });
 
   it("detects redirects / renames via canonical full_name", async () => {
@@ -253,6 +261,7 @@ describe("fetchRepoData", () => {
     });
     expect(data.languages).toEqual([]);
     expect(data.starHistory).toEqual([]);
+    expect(data.starHistoryStatus).toBeUndefined();
     expect(data.contributors).toEqual([]);
     expect(data.latestRelease).toBeNull();
     expect(data.openIssues).toBeUndefined();

@@ -8,6 +8,11 @@ export interface BinaryCardResponse {
   body: Buffer;
 }
 
+export interface PngDeps extends ServiceDeps {
+  /** Test injection — throws to simulate a rasteriser failure. */
+  rasterize?: (svg: string) => Buffer;
+}
+
 function cacheHeader(maxAge: number, sMaxAge: number, swr = 0): string {
   return `public, max-age=${maxAge}, s-maxage=${sMaxAge}${swr ? `, stale-while-revalidate=${swr}` : ""}`;
 }
@@ -22,24 +27,28 @@ const PNG_BASE_HEADERS = {
 /**
  * Same as handleCardRequest, then rasterises to PNG.
  * Prefer `layout=wrapped-og` for share/OG unfurls on X / Slack (they do not unfurl SVG).
+ * Rasteriser failures return HTTP 500 (plain text) — never a 200 1×1 pixel, which
+ * would unfurl as a blank preview on X / Slack.
  */
 export async function handleCardPngRequest(
   query: URLSearchParams | Record<string, string | string[] | undefined>,
-  deps: ServiceDeps = {},
+  deps: PngDeps = {},
 ): Promise<BinaryCardResponse> {
   const svgRes = await handleCardRequest(query, deps);
   try {
-    const png = new Resvg(svgRes.body, {
-      fitTo: { mode: "original" },
-      font: {
-        loadSystemFonts: true,
-        defaultFontFamily: "Liberation Sans",
-        sansSerifFamily: "Liberation Sans",
-        monospaceFamily: "Liberation Mono",
-      },
-    })
-      .render()
-      .asPng();
+    const png = deps.rasterize
+      ? deps.rasterize(svgRes.body)
+      : new Resvg(svgRes.body, {
+          fitTo: { mode: "original" },
+          font: {
+            loadSystemFonts: true,
+            defaultFontFamily: "Liberation Sans",
+            sansSerifFamily: "Liberation Sans",
+            monospaceFamily: "Liberation Mono",
+          },
+        })
+          .render()
+          .asPng();
     const headers: Record<string, string> = {
       ...PNG_BASE_HEADERS,
       "Cache-Control": svgRes.headers["Cache-Control"] ?? cacheHeader(14_400, 14_400, 86_400),
@@ -49,14 +58,15 @@ export async function handleCardPngRequest(
     }
     return { status: 200, headers, body: Buffer.from(png) };
   } catch {
-    const tiny = Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
-      "base64",
-    );
     return {
-      status: 200,
-      headers: { ...PNG_BASE_HEADERS, "Cache-Control": cacheHeader(60, 60) },
-      body: tiny,
+      status: 500,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+        "Access-Control-Allow-Origin": "*",
+      },
+      body: Buffer.from("Could not render PNG."),
     };
   }
 }
