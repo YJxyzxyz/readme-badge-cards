@@ -499,6 +499,12 @@ function densityFor(og, compact) {
     maxHeroLines: 3
   };
 }
+function rhythmMarkClearance(hasReleaseMarks, og, compact) {
+  const base = og ? compact ? 18 : 22 : 18;
+  if (!hasReleaseMarks) return base;
+  const radius = compact ? 2.5 : og ? 4 : 3;
+  return base + radius + 6;
+}
 function estimateWrappedContentBottom(data, options, now, og, compact) {
   const d = densityFor(og, compact);
   const wrapped = data.wrapped;
@@ -517,7 +523,8 @@ function estimateWrappedContentBottom(data, options, now, og, compact) {
   if (wrapped?.starMilestone && headline.kind !== "crossed_stars") y += og ? compact ? 18 : 26 : 20;
   const commitWeeks = wrapped?.commitWeeks ?? [];
   if (commitWeeks.length >= 2) {
-    y += og ? compact ? 18 : 22 : 18;
+    const releaseWeeks = wrapped?.releaseWeeks ?? [];
+    y += rhythmMarkClearance(releaseWeeks.length > 0, og, compact);
     y += d.chartH + (og ? compact ? 10 : 14 : 8);
     y += wrapped?.busiestWeek ? og ? compact ? 20 : 28 : 22 : og ? 6 : 6;
   }
@@ -609,16 +616,17 @@ function renderWrappedCard(data, options = {}, now = /* @__PURE__ */ new Date())
     const marks = new Set(releaseBucketMarks(commitWeeks, releaseWeeks, d.barCount));
     const max = Math.max(...bars, 1);
     parts.push(
-      `<text x="${PAD}" y="${y + d.section}" font-size="${d.section}" font-weight="600" fill="${theme.muted}">ACTIVITY RHYTHM</text>`
+      `<text data-testid="rhythm-title" x="${PAD}" y="${y + d.section}" font-size="${d.section}" font-weight="600" fill="${theme.muted}">ACTIVITY RHYTHM</text>`
     );
     if (releaseWeeks.length) {
       parts.push(
         `<text x="${width - PAD}" y="${y + d.section}" font-size="${d.small}" text-anchor="end" fill="${theme.muted}">\u25CF release</text>`
       );
     }
-    y += og ? compact ? 18 : 22 : 18;
+    y += rhythmMarkClearance(releaseWeeks.length > 0, og, compact);
     const gap = og ? compact ? 2 : 3 : 2;
     const barW = (INNER - gap * (bars.length - 1)) / bars.length;
+    const markR = compact ? 2.5 : og ? 4 : 3;
     bars.forEach((v, i) => {
       const h = Math.max(2, v / max * d.chartH);
       const x = PAD + i * (barW + gap);
@@ -628,7 +636,9 @@ function renderWrappedCard(data, options = {}, now = /* @__PURE__ */ new Date())
       );
       if (marks.has(i)) {
         const cx = x + barW / 2;
-        parts.push(`<circle cx="${cx.toFixed(2)}" cy="${(y - 3).toFixed(2)}" r="${compact ? 2.5 : og ? 4 : 3}" fill="${theme.accent}"/>`);
+        parts.push(
+          `<circle data-testid="release-mark" cx="${cx.toFixed(2)}" cy="${(y - markR - 2).toFixed(2)}" r="${markR}" fill="${theme.accent}"/>`
+        );
       }
     });
     y += d.chartH + (og ? compact ? 10 : 14 : 8);
@@ -852,6 +862,28 @@ function avatarHue(login) {
   for (let i = 0; i < login.length; i++) h = h * 31 + login.charCodeAt(i) >>> 0;
   return `hsl(${h % 360} 55% 45%)`;
 }
+function statRowGap(compact) {
+  return compact ? 10 : 16;
+}
+function statRowFontSize(compact) {
+  return compact ? 12 : 13;
+}
+function statItemWidth(label, compact) {
+  return (compact ? 18 : 22) + estimateWidth(label, statRowFontSize(compact), true);
+}
+function statsRowWidth(labels, compact) {
+  if (labels.length === 0) return 0;
+  const gap = statRowGap(compact);
+  return labels.reduce((sum, label, i) => sum + statItemWidth(label, compact) + (i > 0 ? gap : 0), 0);
+}
+function pushedDateBlockWidth(dateLabel) {
+  return 16 + estimateWidth(dateLabel, 12);
+}
+function pushedDateFitsOnStatsRow(statLabels, dateLabel, innerWidth, compact) {
+  if (!dateLabel || statLabels.length === 0) return true;
+  const need = statsRowWidth(statLabels, compact) + statRowGap(compact) + pushedDateBlockWidth(dateLabel);
+  return need <= innerWidth;
+}
 function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
   const opts = {
     ...DEFAULT_RENDER_OPTIONS,
@@ -913,27 +945,39 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
   }
   const pushedDate = show("activity") ? formatUtcDate(data.pushedAt) : void 0;
   if (stats.length > 0 || pushedDate) {
+    const gap = statRowGap(compact);
+    const statSize = statRowFontSize(compact);
+    const dateLabel = pushedDate ? compact ? pushedDate : `Pushed ${pushedDate}` : void 0;
+    const dateOnOwnRow = Boolean(
+      dateLabel && !pushedDateFitsOnStatsRow(stats.map((s) => s.label), dateLabel, INNER_WIDTH, compact)
+    );
     let x = PAD;
-    const gap = compact ? 10 : 16;
-    const statSize = compact ? 12 : 13;
-    for (const s of stats) {
+    stats.forEach((s, i) => {
       parts.push(icon2(s.icon, x, y, compact ? 14 : 16, theme.icon));
       parts.push(
-        `<text x="${x + (compact ? 18 : 22)}" y="${y + 12.5}" font-size="${statSize}" font-weight="600" fill="${theme.text}">${escapeXml(s.label)}</text>`
+        `<text data-testid="stat-${i}" x="${x + (compact ? 18 : 22)}" y="${y + 12.5}" font-size="${statSize}" font-weight="600" fill="${theme.text}">${escapeXml(s.label)}</text>`
       );
-      x += (compact ? 18 : 22) + estimateWidth(s.label, statSize, true) + gap;
-    }
-    if (pushedDate) {
+      x += statItemWidth(s.label, compact) + gap;
+    });
+    if (dateLabel && !dateOnOwnRow) {
       const days = daysSince(data.pushedAt, now) ?? Infinity;
       const dot = days <= 30 ? ACTIVE_GREEN : days <= 180 ? RECENT_AMBER : theme.muted;
-      const label = compact ? pushedDate : `Pushed ${pushedDate}`;
-      const w = estimateWidth(label, 12);
-      parts.push(`<circle cx="${width - PAD - w - 12}" cy="${y + 8}" r="4" fill="${dot}"/>`);
+      const w = estimateWidth(dateLabel, 12);
+      parts.push(`<circle data-testid="pushed-dot" cx="${width - PAD - w - 12}" cy="${y + 8}" r="4" fill="${dot}"/>`);
       parts.push(
-        `<text x="${width - PAD}" y="${y + 12}" font-size="12" text-anchor="end" fill="${theme.muted}">${escapeXml(label)}</text>`
+        `<text data-testid="pushed-date" data-wrapped="false" x="${width - PAD}" y="${y + 12.5}" font-size="12" text-anchor="end" fill="${theme.muted}">${escapeXml(dateLabel)}</text>`
       );
     }
     y += 16 + (hero ? 16 : 12);
+    if (dateLabel && dateOnOwnRow) {
+      const days = daysSince(data.pushedAt, now) ?? Infinity;
+      const dot = days <= 30 ? ACTIVE_GREEN : days <= 180 ? RECENT_AMBER : theme.muted;
+      parts.push(`<circle data-testid="pushed-dot" cx="${PAD + 4}" cy="${y + 8}" r="4" fill="${dot}"/>`);
+      parts.push(
+        `<text data-testid="pushed-date" data-wrapped="true" x="${PAD + 16}" y="${y + 12.5}" font-size="12" fill="${theme.muted}">${escapeXml(dateLabel)}</text>`
+      );
+      y += 16 + (hero ? 10 : 8);
+    }
   }
   const chips = [];
   if (show("license") && data.license) chips.push({ icon: icons.law, label: data.license });

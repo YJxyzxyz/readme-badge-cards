@@ -15,12 +15,18 @@ export {
   buildSparklineSeries,
   recentStarsFromHistory,
   sparklineUnavailableCopy,
+  statItemWidth,
+  statsRowWidth,
+  pushedDateBlockWidth,
+  pushedDateFitsOnStatsRow,
+  statRowGap,
   renderWrappedCard,
   bucketActivity,
   releaseBucketMarks,
   isWrappedLayout,
   pickWrappedHeadline,
   estimateWrappedContentBottom,
+  rhythmMarkClearance,
 } from "./render.js";
 export {
   yearUnixRange,

@@ -124,4 +124,19 @@ describe("layout=wrapped", () => {
     expect(bucketActivity(weeks, 26)).toHaveLength(26);
     expect(releaseBucketMarks(weeks, [weeks[10]!.week], 26).length).toBeGreaterThan(0);
   });
+
+  it("keeps release marks below the ACTIVITY RHYTHM title (no overlap)", () => {
+    const svg = renderCard(fixtureRepo, { theme: "aurora", layout: "wrapped", year: 2026 }, FIXTURE_NOW);
+    const title = [...svg.matchAll(/<text\b[^>]*>/g)].map((m) => m[0]).find((b) => b.includes('data-testid="rhythm-title"'));
+    expect(title).toBeTruthy();
+    const titleY = Number(/y="([\d.]+)"/.exec(title!)![1]);
+    const marks = [...svg.matchAll(/<circle data-testid="release-mark"[^>]*>/g)].map((m) => m[0]);
+    expect(marks.length).toBeGreaterThan(0);
+    for (const mark of marks) {
+      const cy = Number(/cy="([\d.]+)"/.exec(mark)![1]);
+      const r = Number(/r="([\d.]+)"/.exec(mark)![1]);
+      // Top of the dot must be below the title baseline (plus a hair of descent).
+      expect(cy - r).toBeGreaterThan(titleY + 1);
+    }
+  });
 });

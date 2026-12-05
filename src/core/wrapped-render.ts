@@ -211,6 +211,16 @@ function densityFor(og: boolean, compact: boolean): Density {
   };
 }
 
+
+/** Extra px above the rhythm chart so release dots sit below the section title / legend. */
+export function rhythmMarkClearance(hasReleaseMarks: boolean, og: boolean, compact: boolean): number {
+  const base = og ? (compact ? 18 : 22) : 18;
+  if (!hasReleaseMarks) return base;
+  const radius = compact ? 2.5 : og ? 4 : 3;
+  // Dots are drawn `radius + 2` above the chart top; keep that plus a 4px gap under the title.
+  return base + radius + 6;
+}
+
 /** Estimate content bottom Y for a density — used to pick compact OG packing. */
 export function estimateWrappedContentBottom(
   data: RepoData,
@@ -237,7 +247,8 @@ export function estimateWrappedContentBottom(
   if (wrapped?.starMilestone && headline.kind !== "crossed_stars") y += og ? (compact ? 18 : 26) : 20;
   const commitWeeks = wrapped?.commitWeeks ?? [];
   if (commitWeeks.length >= 2) {
-    y += og ? (compact ? 18 : 22) : 18;
+    const releaseWeeks = wrapped?.releaseWeeks ?? [];
+    y += rhythmMarkClearance(releaseWeeks.length > 0, og, compact);
     y += d.chartH + (og ? (compact ? 10 : 14) : 8);
     y += wrapped?.busiestWeek ? (og ? (compact ? 20 : 28) : 22) : (og ? 6 : 6);
   }
@@ -353,16 +364,17 @@ export function renderWrappedCard(
     const marks = new Set(releaseBucketMarks(commitWeeks, releaseWeeks, d.barCount));
     const max = Math.max(...bars, 1);
     parts.push(
-      `<text x="${PAD}" y="${y + d.section}" font-size="${d.section}" font-weight="600" fill="${theme.muted}">ACTIVITY RHYTHM</text>`,
+      `<text data-testid="rhythm-title" x="${PAD}" y="${y + d.section}" font-size="${d.section}" font-weight="600" fill="${theme.muted}">ACTIVITY RHYTHM</text>`,
     );
     if (releaseWeeks.length) {
       parts.push(
         `<text x="${width - PAD}" y="${y + d.section}" font-size="${d.small}" text-anchor="end" fill="${theme.muted}">● release</text>`,
       );
     }
-    y += og ? (compact ? 18 : 22) : 18;
+    y += rhythmMarkClearance(releaseWeeks.length > 0, og, compact);
     const gap = og ? (compact ? 2 : 3) : 2;
     const barW = (INNER - gap * (bars.length - 1)) / bars.length;
+    const markR = compact ? 2.5 : og ? 4 : 3;
     bars.forEach((v, i) => {
       const h = Math.max(2, (v / max) * d.chartH);
       const x = PAD + i * (barW + gap);
@@ -372,7 +384,9 @@ export function renderWrappedCard(
       );
       if (marks.has(i)) {
         const cx = x + barW / 2;
-        parts.push(`<circle cx="${cx.toFixed(2)}" cy="${(y - 3).toFixed(2)}" r="${compact ? 2.5 : og ? 4 : 3}" fill="${theme.accent}"/>`);
+        parts.push(
+          `<circle data-testid="release-mark" cx="${cx.toFixed(2)}" cy="${(y - markR - 2).toFixed(2)}" r="${markR}" fill="${theme.accent}"/>`,
+        );
       }
     });
     y += d.chartH + (og ? (compact ? 10 : 14) : 8);

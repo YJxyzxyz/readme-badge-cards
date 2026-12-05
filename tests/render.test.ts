@@ -10,8 +10,14 @@ import {
   buildSparklineSeries,
   recentStarsFromHistory,
   CARD_WIDTH_COMPACT,
+  CARD_WIDTH_DEFAULT,
   CARD_WIDTH_HERO,
   CARD_WIDTH_WIDE,
+  pushedDateBlockWidth,
+  pushedDateFitsOnStatsRow,
+  statItemWidth,
+  statRowGap,
+  statsRowWidth,
 } from "../src/core/index.js";
 import type { RepoData } from "../src/core/index.js";
 import { fixtureBigRepo, fixtureQuietRepo, fixtureRepo, FIXTURE_NOW } from "../scripts/fixtures.js";
@@ -223,6 +229,93 @@ describe("renderCard", () => {
     );
     expect(withHttp).not.toContain("avatars.githubusercontent.com");
     expect(withHttp).toContain(">A<");
+  });
+});
+
+
+function textEl(svg: string, testId: string): string {
+  const el = [...svg.matchAll(/<(?:text|circle)\b[^>]*>/g)].map((m) => m[0]).find((b) => b.includes(`data-testid="${testId}"`));
+  if (!el) throw new Error(`missing ${testId}`);
+  return el;
+}
+function numAttr(el: string, name: string): number {
+  return Number(new RegExp(`${name}="([\\d.]+)"`).exec(el)?.[1]);
+}
+function textContent(svg: string, testId: string): string {
+  const re = new RegExp(`data-testid="${testId}"[^>]*>([^<]*)<`);
+  return re.exec(svg)?.[1] ?? "";
+}
+
+describe("stats row vs pushed date", () => {
+  it("computes that default-width fixtures must wrap the date", () => {
+    const labels = ["1.3k stars", "96 forks", "7 issues", "3 PRs"];
+    const inner = CARD_WIDTH_DEFAULT - 24 * 2;
+    expect(pushedDateFitsOnStatsRow(labels, "Pushed Dec 2, 2026", inner, false)).toBe(false);
+    const big = ["231k stars", "47.3k forks", "909 issues", "808 PRs"];
+    expect(pushedDateFitsOnStatsRow(big, "Pushed Dec 4, 2026", inner, false)).toBe(false);
+    // Hero has room for the ordinary fixture.
+    const heroInner = CARD_WIDTH_HERO - 28 * 2;
+    expect(pushedDateFitsOnStatsRow(labels, "Pushed Dec 2, 2026", heroInner, false)).toBe(true);
+  });
+
+  it("wraps the pushed date to the next line on default-width cards (no x-overlap)", () => {
+    for (const data of [fixtureRepo, fixtureBigRepo, fixtureQuietRepo]) {
+      const svg = renderCard(data, { theme: "dark" }, FIXTURE_NOW);
+      const date = textEl(svg, "pushed-date");
+      expect(date).toContain('data-wrapped="true"');
+      const dateY = numAttr(date, "y");
+      const lastStat = textEl(svg, "stat-3");
+      const lastY = numAttr(lastStat, "y");
+      expect(dateY).toBeGreaterThan(lastY);
+      // Wrapped date starts at the left pad, not under the last stat.
+      expect(numAttr(date, "x")).toBeLessThan(numAttr(lastStat, "x"));
+    }
+  });
+
+  it("keeps the date on the same row when the layout is wide enough, without overlapping", () => {
+    const svg = renderCard(fixtureRepo, { layout: "hero", theme: "aurora" }, FIXTURE_NOW);
+    const date = textEl(svg, "pushed-date");
+    expect(date).toContain('data-wrapped="false"');
+    const last = textEl(svg, "stat-3");
+    expect(numAttr(date, "y")).toBe(numAttr(last, "y"));
+    const lastRight = numAttr(last, "x") + statItemWidth("3 PRs", false) - 22; // x already after icon slot; width of label only
+    const labelRight = numAttr(last, "x") + (statItemWidth("3 PRs", false) - 22);
+    // date is text-anchor=end at x=width-PAD; its left edge is x - text width; dot extends 16px more
+    const dateX = numAttr(date, "x");
+    const dateLeft = dateX - pushedDateBlockWidth("Pushed Dec 2, 2026");
+    expect(labelRight + statRowGap(false)).toBeLessThanOrEqual(dateLeft + 0.01);
+  });
+
+  it("wraps on compact when all four stats are shown", () => {
+    const svg = renderCard(
+      fixtureRepo,
+      { layout: "compact", theme: "dark", show: new Set(["prs"]) },
+      FIXTURE_NOW,
+    );
+    expect(textEl(svg, "pushed-date")).toContain('data-wrapped="true"');
+    expect(numAttr(textEl(svg, "pushed-date"), "y")).toBeGreaterThan(numAttr(textEl(svg, "stat-3"), "y"));
+  });
+
+  it("keeps compact default (no PRs) on one row without overlap", () => {
+    const svg = renderCard(fixtureRepo, { layout: "compact", theme: "dark" }, FIXTURE_NOW);
+    const date = textEl(svg, "pushed-date");
+    expect(date).toContain('data-wrapped="false"');
+    expect(svg).not.toContain("3 PRs");
+    const last = textEl(svg, "stat-2"); // issues is the last visible stat
+    expect(numAttr(date, "y")).toBe(numAttr(last, "y"));
+    const labelRight = numAttr(last, "x") + (statItemWidth("7 issues", true) - 18);
+    const dateLeft = numAttr(date, "x") - pushedDateBlockWidth("Dec 2, 2026");
+    expect(labelRight + statRowGap(true)).toBeLessThanOrEqual(dateLeft + 0.01);
+  });
+
+  it("reserves enough width that long counts (231k / 47.3k / 909 / 808) still wrap on default", () => {
+    const inner = CARD_WIDTH_DEFAULT - 24 * 2;
+    const labels = ["231k stars", "47.3k forks", "909 issues", "808 PRs"];
+    expect(statsRowWidth(labels, false) + statRowGap(false) + pushedDateBlockWidth("Pushed Dec 4, 2026")).toBeGreaterThan(inner);
+    const svg = renderCard(fixtureBigRepo, { theme: "dark" }, FIXTURE_NOW);
+    expect(textContent(svg, "stat-0")).toBe("231k stars");
+    expect(textContent(svg, "stat-3")).toBe("808 PRs");
+    expect(textEl(svg, "pushed-date")).toContain('data-wrapped="true"');
   });
 });
 

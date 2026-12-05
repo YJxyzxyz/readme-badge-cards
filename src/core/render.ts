@@ -19,6 +19,7 @@ export {
   bucketActivity,
   releaseBucketMarks,
   estimateWrappedContentBottom,
+  rhythmMarkClearance,
 } from "./wrapped-render.js";
 export { pickWrappedHeadline } from "./headline.js";
 
@@ -199,6 +200,52 @@ function avatarHue(login: string): string {
   return `hsl(${h % 360} 55% 45%)`;
 }
 
+
+/** Horizontal gap between adjacent stat clusters (and between stats and the date when they share a row). */
+export function statRowGap(compact: boolean): number {
+  return compact ? 10 : 16;
+}
+
+export function statRowFontSize(compact: boolean): number {
+  return compact ? 12 : 13;
+}
+
+/** Icon slot + label width for one stat. */
+export function statItemWidth(label: string, compact: boolean): number {
+  return (compact ? 18 : 22) + estimateWidth(label, statRowFontSize(compact), true);
+}
+
+/** Width of a sequence of stat clusters, including inter-item gaps (no trailing gap). */
+export function statsRowWidth(labels: readonly string[], compact: boolean): number {
+  if (labels.length === 0) return 0;
+  const gap = statRowGap(compact);
+  return labels.reduce((sum, label, i) => sum + statItemWidth(label, compact) + (i > 0 ? gap : 0), 0);
+}
+
+/**
+ * Status-dot + date label width.
+ * The dot centre sits 12px left of the text start; the circle radius is 4, so the block
+ * extends 16px left of the text.
+ */
+export function pushedDateBlockWidth(dateLabel: string): number {
+  return 16 + estimateWidth(dateLabel, 12);
+}
+
+/**
+ * True when the pushed date can sit on the same row as the stats without overlapping.
+ * If this is false, the date must wrap to the following line (never shrink or overlap).
+ */
+export function pushedDateFitsOnStatsRow(
+  statLabels: readonly string[],
+  dateLabel: string | undefined,
+  innerWidth: number,
+  compact: boolean,
+): boolean {
+  if (!dateLabel || statLabels.length === 0) return true;
+  const need = statsRowWidth(statLabels, compact) + statRowGap(compact) + pushedDateBlockWidth(dateLabel);
+  return need <= innerWidth;
+}
+
 /**
  * Renders a repository card to an SVG string.
  *
@@ -279,27 +326,39 @@ export function renderCard(
   const pushedDate = show("activity") ? formatUtcDate(data.pushedAt) : undefined;
 
   if (stats.length > 0 || pushedDate) {
+    const gap = statRowGap(compact);
+    const statSize = statRowFontSize(compact);
+    const dateLabel = pushedDate ? (compact ? pushedDate : `Pushed ${pushedDate}`) : undefined;
+    const dateOnOwnRow = Boolean(
+      dateLabel && !pushedDateFitsOnStatsRow(stats.map((s) => s.label), dateLabel, INNER_WIDTH, compact),
+    );
     let x = PAD;
-    const gap = compact ? 10 : 16;
-    const statSize = compact ? 12 : 13;
-    for (const s of stats) {
+    stats.forEach((s, i) => {
       parts.push(icon(s.icon, x, y, compact ? 14 : 16, theme.icon));
       parts.push(
-        `<text x="${x + (compact ? 18 : 22)}" y="${y + 12.5}" font-size="${statSize}" font-weight="600" fill="${theme.text}">${escapeXml(s.label)}</text>`,
+        `<text data-testid="stat-${i}" x="${x + (compact ? 18 : 22)}" y="${y + 12.5}" font-size="${statSize}" font-weight="600" fill="${theme.text}">${escapeXml(s.label)}</text>`,
       );
-      x += (compact ? 18 : 22) + estimateWidth(s.label, statSize, true) + gap;
-    }
-    if (pushedDate) {
+      x += statItemWidth(s.label, compact) + gap;
+    });
+    if (dateLabel && !dateOnOwnRow) {
       const days = daysSince(data.pushedAt, now) ?? Infinity;
       const dot = days <= 30 ? ACTIVE_GREEN : days <= 180 ? RECENT_AMBER : theme.muted;
-      const label = compact ? pushedDate : `Pushed ${pushedDate}`;
-      const w = estimateWidth(label, 12);
-      parts.push(`<circle cx="${width - PAD - w - 12}" cy="${y + 8}" r="4" fill="${dot}"/>`);
+      const w = estimateWidth(dateLabel, 12);
+      parts.push(`<circle data-testid="pushed-dot" cx="${width - PAD - w - 12}" cy="${y + 8}" r="4" fill="${dot}"/>`);
       parts.push(
-        `<text x="${width - PAD}" y="${y + 12}" font-size="12" text-anchor="end" fill="${theme.muted}">${escapeXml(label)}</text>`,
+        `<text data-testid="pushed-date" data-wrapped="false" x="${width - PAD}" y="${y + 12.5}" font-size="12" text-anchor="end" fill="${theme.muted}">${escapeXml(dateLabel)}</text>`,
       );
     }
     y += 16 + (hero ? 16 : 12);
+    if (dateLabel && dateOnOwnRow) {
+      const days = daysSince(data.pushedAt, now) ?? Infinity;
+      const dot = days <= 30 ? ACTIVE_GREEN : days <= 180 ? RECENT_AMBER : theme.muted;
+      parts.push(`<circle data-testid="pushed-dot" cx="${PAD + 4}" cy="${y + 8}" r="4" fill="${dot}"/>`);
+      parts.push(
+        `<text data-testid="pushed-date" data-wrapped="true" x="${PAD + 16}" y="${y + 12.5}" font-size="12" fill="${theme.muted}">${escapeXml(dateLabel)}</text>`,
+      );
+      y += 16 + (hero ? 10 : 8);
+    }
   }
 
   // ── Meta chips: license + release ─────────────────────────────────────────
