@@ -19,8 +19,10 @@ export interface ServiceDeps {
 const BASE_HEADERS = {
   "Content-Type": "image/svg+xml; charset=utf-8",
   "X-Content-Type-Options": "nosniff",
-  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:",
+  // Allow GitHub avatars inside the SVG (contributors strip).
+  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data: https:;",
   "Access-Control-Allow-Origin": "*",
+  "Access-Control-Expose-Headers": "X-RBC-Requested, X-RBC-Canonical, X-RBC-Redirected",
 };
 
 function cacheHeader(maxAge: number, sMaxAge: number, swr = 0): string {
@@ -49,7 +51,18 @@ export async function handleCardRequest(
   try {
     themeForErrors = safeThemeOptions(query);
     const request = parseCardRequest(query);
-    const fetchOptions: FetchRepoOptions = { token: deps.token, fetch: deps.fetch };
+    const fetchOptions: FetchRepoOptions = {
+      token: deps.token,
+      fetch: deps.fetch,
+      sparklineWeeks: request.options.sparklineWeeks,
+      contributorsCount: request.options.contributorsCount,
+      include: {
+        history: !request.options.hide.has("sparkline"),
+        contributors: !request.options.hide.has("contributors"),
+        release: !request.options.hide.has("release"),
+        languages: !request.options.hide.has("languages"),
+      },
+    };
     const data = await fetchRepoData(request.repo, fetchOptions);
     const svg = renderCard(data, request.options, deps.now?.() ?? new Date());
     return {
@@ -57,6 +70,9 @@ export async function handleCardRequest(
       headers: {
         ...BASE_HEADERS,
         "Cache-Control": cacheHeader(request.cacheSeconds, request.cacheSeconds, 86_400),
+        "X-RBC-Requested": data.requestedName ?? request.repo,
+        "X-RBC-Canonical": data.fullName,
+        "X-RBC-Redirected": data.redirected ? "true" : "false",
       },
       body: svg,
     };
@@ -80,8 +96,8 @@ export async function handleCardRequest(
 /** Best-effort theme options so that error cards match the requested look. */
 function safeThemeOptions(query: URLSearchParams | Record<string, string | string[] | undefined>): Partial<RenderOptions> {
   try {
-    const { theme, colors, radius, hideBorder } = parseOptions(query);
-    return { theme, colors, radius, hideBorder };
+    const { theme, colors, radius, hideBorder, layout } = parseOptions(query);
+    return { theme, colors, radius, hideBorder, layout };
   } catch {
     return {};
   }

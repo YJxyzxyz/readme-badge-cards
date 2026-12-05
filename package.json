@@ -1,7 +1,7 @@
 {
   "name": "readme-badge-cards",
-  "version": "0.1.0",
-  "description": "Beautiful, themeable SVG repo cards for your GitHub README — as a hosted API or a GitHub Action.",
+  "version": "0.2.0",
+  "description": "Open-source project story cards for GitHub READMEs — language mix, activity, and star growth as SVG.",
   "license": "MIT",
   "author": "Yizhe Xiao (YJxyzxyz)",
   "type": "module",
@@ -9,7 +9,15 @@
     "type": "git",
     "url": "git+https://github.com/YJxyzxyz/readme-badge-cards.git"
   },
-  "keywords": ["github", "readme", "svg", "card", "badge", "github-action", "vercel"],
+  "keywords": [
+    "github",
+    "readme",
+    "svg",
+    "card",
+    "badge",
+    "github-action",
+    "vercel"
+  ],
   "engines": {
     "node": ">=20"
   },

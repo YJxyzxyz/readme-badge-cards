@@ -6,10 +6,28 @@ export interface LanguageShare {
   color?: string;
 }
 
+export interface Contributor {
+  login: string;
+  /** GitHub avatar URL. Optional — renderer falls back to initials. */
+  avatarUrl?: string;
+}
+
+/** Weekly star totals from `GET /repos/{owner}/{repo}/stargazers/history` (newest-first from API). */
+export interface StarWeek {
+  /** Unix timestamp of the week's Sunday (seconds). */
+  week: number;
+  /** Stars gained that week. */
+  total: number;
+}
+
 /** Everything the renderer needs to know about a repository. */
 export interface RepoData {
-  /** `owner/name` */
+  /** Canonical `owner/name` after following redirects. */
   fullName: string;
+  /** The `owner/name` the caller asked for (may differ after a rename/transfer). */
+  requestedName?: string;
+  /** True when `requestedName` resolved to a different `fullName`. */
+  redirected?: boolean;
   description?: string | null;
   stars: number;
   forks: number;
@@ -19,9 +37,30 @@ export interface RepoData {
   languages: LanguageShare[];
   /** ISO-8601 timestamp of the last push. */
   pushedAt?: string | null;
+  /** SPDX id when known (e.g. `MIT`). */
+  license?: string | null;
+  /** Latest release tag (e.g. `v1.2.0`). */
+  latestRelease?: string | null;
+  /** Top contributors (most commits first). */
+  contributors?: Contributor[];
+  /**
+   * Weekly star gains, **oldest → newest**, capped by `sparklineWeeks`.
+   * Used to draw the growth sparkline and the “recent stars” figure.
+   */
+  starHistory?: StarWeek[];
 }
 
-export type Section = "description" | "stars" | "forks" | "issues" | "languages" | "activity";
+export type Section =
+  | "description"
+  | "stars"
+  | "forks"
+  | "issues"
+  | "languages"
+  | "activity"
+  | "sparkline"
+  | "contributors"
+  | "license"
+  | "release";
 
 export const ALL_SECTIONS: readonly Section[] = [
   "description",
@@ -30,7 +69,17 @@ export const ALL_SECTIONS: readonly Section[] = [
   "issues",
   "languages",
   "activity",
-];
+  "sparkline",
+  "contributors",
+  "license",
+  "release",
+] as const;
+
+/** Sections that compact layout hides unless explicitly re-enabled with `show=`. */
+export const COMPACT_DEFAULT_HIDE: readonly Section[] = ["contributors", "release"] as const;
+
+export type TitleMode = "canonical" | "requested" | "both";
+export type Layout = "default" | "compact";
 
 export interface ThemeColors {
   title: string;
@@ -50,16 +99,28 @@ export interface Theme extends ThemeColors {
   /** Optional soft radial “glows” painted over the background. */
   glows?: { cx: number; cy: number; r: number; color: string; opacity: number }[];
   fontFamily: string;
+  /** Accent used for the star sparkline (and similar story accents). */
+  accent: string;
+  /** Soft fill under the sparkline. */
+  accentSoft: string;
 }
 
 export interface RenderOptions {
   theme: string;
   hide: ReadonlySet<Section>;
+  /** Explicitly re-enable sections that a layout would otherwise hide. */
+  show: ReadonlySet<Section>;
   /** How many languages to list (1–6). */
   langsCount: number;
   hideBorder: boolean;
   /** Corner radius in px. */
   radius: number;
+  titleMode: TitleMode;
+  layout: Layout;
+  /** Weeks of star history to plot (1–52). */
+  sparklineWeeks: number;
+  /** Max contributor avatars (1–12). */
+  contributorsCount: number;
   /** Per-colour overrides, hex without `#`, validated by the caller. */
   colors: Partial<{
     background: string;
@@ -74,8 +135,13 @@ export interface RenderOptions {
 export const DEFAULT_RENDER_OPTIONS: RenderOptions = {
   theme: "light",
   hide: new Set<Section>(),
+  show: new Set<Section>(),
   langsCount: 4,
   hideBorder: false,
   radius: 12,
+  titleMode: "canonical",
+  layout: "default",
+  sparklineWeeks: 26,
+  contributorsCount: 5,
   colors: {},
 };

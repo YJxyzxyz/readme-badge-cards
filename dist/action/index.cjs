@@ -109,7 +109,9 @@ var icons = {
   star: "M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Zm0 2.445L6.615 5.5a.75.75 0 0 1-.564.41l-3.097.45 2.24 2.184a.75.75 0 0 1 .216.664l-.528 3.084 2.769-1.456a.75.75 0 0 1 .698 0l2.77 1.456-.53-3.084a.75.75 0 0 1 .216-.664l2.24-2.183-3.096-.45a.75.75 0 0 1-.564-.41L8 2.694Z",
   fork: "M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z",
   issue: "M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z",
-  alert: "M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"
+  alert: "M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z",
+  tag: "M1 7.775V2.75C1 1.784 1.784 1 2.75 1h5.025c.464 0 .91.184 1.238.513l6.25 6.25a1.75 1.75 0 0 1 0 2.474l-5.026 5.026a1.75 1.75 0 0 1-2.474 0l-6.25-6.25A1.752 1.752 0 0 1 1 7.775Zm1.5 0c0 .066.026.13.073.177l6.25 6.25a.25.25 0 0 0 .353 0l5.025-5.025a.25.25 0 0 0 0-.354l-6.25-6.25a.25.25 0 0 0-.177-.073H2.75a.25.25 0 0 0-.25.25ZM6 5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z",
+  law: "M8.75.75V2h.985c.304 0 .603.08.867.231l1.29.736c.038.022.08.033.124.033h2.234a.75.75 0 0 1 0 1.5h-.427l2.111 9.39a.75.75 0 0 1-.148.703l-.485.606a.749.749 0 0 1-.587.281H2.237a.749.749 0 0 1-.587-.281l-.485-.606a.75.75 0 0 1-.148-.703L3.128 4.5h-.427a.75.75 0 0 1 0-1.5h2.234a.249.249 0 0 0 .124-.033l1.29-.736A1.75 1.75 0 0 1 7.265 2h.985V.75a.75.75 0 0 1 1.5 0Zm2.895 12.75.74-3.292H3.615l.74 3.292ZM5.164 4.5l-.926 4.125h7.524l-.926-4.125Z"
 };
 
 // src/core/languages.ts
@@ -175,6 +177,8 @@ var themes = {
     icon: "#8c959f",
     border: "#d0d7de",
     barTrack: "#eaeef2",
+    accent: "#0969da",
+    accentSoft: "#0969da33",
     fontFamily: SANS
   },
   dark: {
@@ -186,21 +190,26 @@ var themes = {
     icon: "#8b949e",
     border: "#30363d",
     barTrack: "#21262d",
+    accent: "#58a6ff",
+    accentSoft: "#58a6ff33",
     fontFamily: SANS
   },
   aurora: {
     name: "aurora",
-    background: ["#0f172a", "#2e1065", "#0e7490"],
+    background: ["#0b1224", "#1e1b4b", "#0e7490", "#312e81"],
     glows: [
-      { cx: 0.88, cy: 0.1, r: 0.55, color: "#f0abfc", opacity: 0.28 },
-      { cx: 0.12, cy: 1, r: 0.6, color: "#22d3ee", opacity: 0.25 }
+      { cx: 0.92, cy: 0.05, r: 0.62, color: "#f0abfc", opacity: 0.38 },
+      { cx: 0.08, cy: 0.95, r: 0.7, color: "#22d3ee", opacity: 0.34 },
+      { cx: 0.55, cy: 0.45, r: 0.45, color: "#818cf8", opacity: 0.18 }
     ],
     title: "#a5f3fc",
     text: "#f8fafc",
     muted: "#cbd5e1",
     icon: "#e9d5ff",
-    border: "#ffffff30",
+    border: "#ffffff35",
     barTrack: "#ffffff22",
+    accent: "#67e8f9",
+    accentSoft: "#f0abfc44",
     fontFamily: SANS
   },
   minimal: {
@@ -212,6 +221,8 @@ var themes = {
     icon: "#111111",
     border: "#e5e5e5",
     barTrack: "#ececec",
+    accent: "#111111",
+    accentSoft: "#11111118",
     fontFamily: MONO
   }
 };
@@ -224,7 +235,7 @@ function normalizeHex(input) {
 }
 function resolveTheme(name, colors = {}) {
   const base = themes[name.toLowerCase()] ?? themes.light;
-  const theme = { ...base, background: [...base.background] };
+  const theme = { ...base, background: [...base.background], glows: base.glows ? [...base.glows] : void 0 };
   const bg = normalizeHex(colors.background);
   if (bg) {
     theme.background = [bg];
@@ -244,21 +255,30 @@ var ALL_SECTIONS = [
   "forks",
   "issues",
   "languages",
-  "activity"
+  "activity",
+  "sparkline",
+  "contributors",
+  "license",
+  "release"
 ];
+var COMPACT_DEFAULT_HIDE = ["contributors", "release"];
 var DEFAULT_RENDER_OPTIONS = {
   theme: "light",
   hide: /* @__PURE__ */ new Set(),
+  show: /* @__PURE__ */ new Set(),
   langsCount: 4,
   hideBorder: false,
   radius: 12,
+  titleMode: "canonical",
+  layout: "default",
+  sparklineWeeks: 26,
+  contributorsCount: 5,
   colors: {}
 };
 
 // src/core/render.ts
-var CARD_WIDTH = 495;
-var PAD = 24;
-var INNER_WIDTH = CARD_WIDTH - PAD * 2;
+var CARD_WIDTH_DEFAULT = 495;
+var CARD_WIDTH_COMPACT = 380;
 var ACTIVE_GREEN = "#2da44e";
 var RECENT_AMBER = "#d4a72c";
 function shortHash(input) {
@@ -270,7 +290,7 @@ function icon(path, x, y, size, fill) {
   const scale = size / 16;
   return `<path transform="translate(${x} ${y}) scale(${scale})" fill="${fill}" d="${path}"/>`;
 }
-function backgroundDefs(theme, id) {
+function backgroundDefs(theme, id, sparklineFill = false) {
   let out = "";
   if (theme.background.length > 1) {
     const step = 100 / (theme.background.length - 1);
@@ -280,16 +300,19 @@ function backgroundDefs(theme, id) {
   (theme.glows ?? []).forEach((g, i) => {
     out += `<radialGradient id="${id}-glow${i}" cx="${g.cx}" cy="${g.cy}" r="${g.r}"><stop offset="0%" stop-color="${g.color}" stop-opacity="${g.opacity}"/><stop offset="100%" stop-color="${g.color}" stop-opacity="0"/></radialGradient>`;
   });
+  if (sparklineFill) {
+    out += `<linearGradient id="${id}-spark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${theme.accent}" stop-opacity="0.35"/><stop offset="100%" stop-color="${theme.accent}" stop-opacity="0"/></linearGradient>`;
+  }
   return out;
 }
-function backgroundLayers(theme, id, height, radius, hideBorder) {
+function backgroundLayers(theme, id, width, height, radius, hideBorder) {
   const fill = theme.background.length > 1 ? `url(#${id}-bg)` : theme.background[0];
-  let out = `<rect width="${CARD_WIDTH}" height="${height}" rx="${radius}" fill="${fill}"/>`;
+  let out = `<rect width="${width}" height="${height}" rx="${radius}" fill="${fill}"/>`;
   (theme.glows ?? []).forEach((_, i) => {
-    out += `<rect width="${CARD_WIDTH}" height="${height}" rx="${radius}" fill="url(#${id}-glow${i})"/>`;
+    out += `<rect width="${width}" height="${height}" rx="${radius}" fill="url(#${id}-glow${i})"/>`;
   });
   if (!hideBorder) {
-    out += `<rect x="0.5" y="0.5" width="${CARD_WIDTH - 1}" height="${height - 1}" rx="${Math.max(0, radius - 0.5)}" fill="none" stroke="${theme.border}"/>`;
+    out += `<rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="${Math.max(0, radius - 0.5)}" fill="none" stroke="${theme.border}"/>`;
   }
   return out;
 }
@@ -307,29 +330,102 @@ function pickLanguages(languages, count) {
   return { shown, otherPercent: otherPercent >= 0.5 ? otherPercent : 0 };
 }
 var pct = (n) => `${n.toFixed(1)}%`;
+function isSectionVisible(section, opts) {
+  if (opts.hide.has(section)) return false;
+  if (opts.layout === "compact" && COMPACT_DEFAULT_HIDE.includes(section) && !opts.show.has(section)) {
+    return false;
+  }
+  return true;
+}
+function resolveTitle(data, mode) {
+  const canonical = data.fullName;
+  const requested = data.requestedName ?? canonical;
+  const redirected = Boolean(data.redirected && requested.toLowerCase() !== canonical.toLowerCase());
+  if (mode === "requested") return { title: requested };
+  if (mode === "both") {
+    if (redirected) return { title: canonical, subtitle: `was ${requested}` };
+    return { title: canonical };
+  }
+  return { title: canonical };
+}
+function buildSparklineSeries(history, currentStars) {
+  if (!history.length) return [];
+  let run2 = 0;
+  const cumulative = history.map((w) => {
+    run2 += Math.max(0, w.total);
+    return run2;
+  });
+  const last = cumulative[cumulative.length - 1] ?? 0;
+  if (last <= 0) return cumulative.map(() => Math.max(0, currentStars));
+  const scale = currentStars > 0 ? currentStars / last : 1;
+  return cumulative.map((v) => v * scale);
+}
+function recentStarsFromHistory(history, weeks = 4) {
+  if (!history.length) return 0;
+  return history.slice(-weeks).reduce((sum, w) => sum + Math.max(0, w.total), 0);
+}
+function sparklinePath(values, x, y, w, h) {
+  if (values.length === 0) return { line: "", area: "" };
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  const pts = values.map((v, i) => {
+    const px = x + (values.length === 1 ? w / 2 : i / (values.length - 1) * w);
+    const py = y + h - (v - min) / span * h;
+    return [px, py];
+  });
+  const line = pts.map(([px, py], i) => `${i === 0 ? "M" : "L"}${px.toFixed(2)} ${py.toFixed(2)}`).join(" ");
+  const area = `M${pts[0][0].toFixed(2)} ${(y + h).toFixed(2)} ` + pts.map(([px, py]) => `L${px.toFixed(2)} ${py.toFixed(2)}`).join(" ") + ` L${pts[pts.length - 1][0].toFixed(2)} ${(y + h).toFixed(2)} Z`;
+  return { line, area };
+}
+function avatarHue(login) {
+  let h = 0;
+  for (let i = 0; i < login.length; i++) h = h * 31 + login.charCodeAt(i) >>> 0;
+  return `hsl(${h % 360} 55% 45%)`;
+}
 function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
-  const opts = { ...DEFAULT_RENDER_OPTIONS, ...options };
+  const opts = {
+    ...DEFAULT_RENDER_OPTIONS,
+    ...options,
+    hide: options.hide ?? DEFAULT_RENDER_OPTIONS.hide,
+    show: options.show ?? DEFAULT_RENDER_OPTIONS.show,
+    colors: options.colors ?? DEFAULT_RENDER_OPTIONS.colors
+  };
   const theme = resolveTheme(opts.theme, opts.colors);
-  const id = `rbc-${shortHash(`${data.fullName}|${theme.name}`)}`;
+  const compact = opts.layout === "compact";
+  const width = compact ? CARD_WIDTH_COMPACT : CARD_WIDTH_DEFAULT;
+  const PAD = compact ? 16 : 24;
+  const INNER_WIDTH = width - PAD * 2;
+  const titleSize = compact ? 15 : 19;
+  const bodySize = compact ? 12 : 14;
+  const id = `rbc-${shortHash(`${data.fullName}|${theme.name}|${opts.layout}`)}`;
   const radius = Math.max(0, Math.min(40, opts.radius));
   const langsCount = Math.max(1, Math.min(6, Math.round(opts.langsCount)));
-  const show = (s) => !opts.hide.has(s);
+  const show = (s) => isSectionVisible(s, opts);
+  const defsExtra = [];
   const parts = [];
   let y = PAD;
-  const titleX = PAD + 28;
-  const title = truncate(data.fullName, CARD_WIDTH - PAD - titleX, 19, true);
-  parts.push(icon(icons.repo, PAD, y + 1, 20, theme.icon));
+  const { title, subtitle } = resolveTitle(data, opts.titleMode);
+  const titleX = PAD + (compact ? 22 : 28);
+  const titleText = truncate(title, width - PAD - titleX, titleSize, true);
+  parts.push(icon(icons.repo, PAD, y + 1, compact ? 16 : 20, theme.icon));
   parts.push(
-    `<text x="${titleX}" y="${y + 16}" font-size="19" font-weight="700" fill="${theme.title}">${escapeXml(title)}</text>`
+    `<text x="${titleX}" y="${y + (compact ? 13 : 16)}" font-size="${titleSize}" font-weight="700" fill="${theme.title}">${escapeXml(titleText)}</text>`
   );
-  y += 20 + 12;
+  y += (compact ? 16 : 20) + (subtitle ? 4 : 10);
+  if (subtitle) {
+    parts.push(
+      `<text x="${titleX}" y="${y + 11}" font-size="11" fill="${theme.muted}">${escapeXml(truncate(subtitle, width - PAD - titleX, 11))}</text>`
+    );
+    y += 14 + 8;
+  }
   const description = data.description?.trim();
   if (show("description") && description) {
-    const lines = wrapText(description, INNER_WIDTH, 14, 2);
+    const lines = wrapText(description, INNER_WIDTH, bodySize, compact ? 1 : 2);
     lines.forEach((line, i) => {
-      parts.push(`<text x="${PAD}" y="${y + 14 + i * 20}" font-size="14" fill="${theme.text}">${escapeXml(line)}</text>`);
+      parts.push(`<text x="${PAD}" y="${y + bodySize + i * (bodySize + 6)}" font-size="${bodySize}" fill="${theme.text}">${escapeXml(line)}</text>`);
     });
-    y += lines.length * 20 + 12;
+    y += lines.length * (bodySize + 6) + 10;
   }
   const stats = [];
   if (show("stars")) stats.push({ icon: icons.star, label: formatNumber(data.stars) });
@@ -345,26 +441,54 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
       parts.push(
         `<text x="${x + 22}" y="${y + 12.5}" font-size="14" font-weight="600" fill="${theme.text}">${escapeXml(s.label)}</text>`
       );
-      x += 22 + estimateWidth(s.label, 14, true) + 22;
+      x += 22 + estimateWidth(s.label, 14, true) + 18;
     }
     if (ago) {
       const days = daysSince(data.pushedAt, now) ?? Infinity;
       const dot = days <= 30 ? ACTIVE_GREEN : days <= 180 ? RECENT_AMBER : theme.muted;
-      const label2 = `Pushed ${ago}`;
-      const w = estimateWidth(label2, 12);
-      parts.push(`<circle cx="${CARD_WIDTH - PAD - w - 12}" cy="${y + 8}" r="4" fill="${dot}"/>`);
+      const label = compact ? ago : `Pushed ${ago}`;
+      const w = estimateWidth(label, 12);
+      parts.push(`<circle cx="${width - PAD - w - 12}" cy="${y + 8}" r="4" fill="${dot}"/>`);
       parts.push(
-        `<text x="${CARD_WIDTH - PAD}" y="${y + 12}" font-size="12" text-anchor="end" fill="${theme.muted}">${escapeXml(label2)}</text>`
+        `<text x="${width - PAD}" y="${y + 12}" font-size="12" text-anchor="end" fill="${theme.muted}">${escapeXml(label)}</text>`
       );
     }
-    y += 16 + 14;
+    y += 16 + 12;
+  }
+  const chips = [];
+  if (show("license") && data.license) chips.push({ icon: icons.law, label: data.license });
+  if (show("release") && data.latestRelease) chips.push({ icon: icons.tag, label: data.latestRelease });
+  if (chips.length) {
+    let x = PAD;
+    for (const c of chips) {
+      parts.push(icon(c.icon, x, y, 14, theme.icon));
+      parts.push(
+        `<text x="${x + 18}" y="${y + 11}" font-size="12" fill="${theme.muted}">${escapeXml(c.label)}</text>`
+      );
+      x += 18 + estimateWidth(c.label, 12) + 16;
+    }
+    y += 14 + 10;
+  }
+  const history = data.starHistory ?? [];
+  if (show("sparkline") && history.length >= 2) {
+    const series = buildSparklineSeries(history, data.stars);
+    const recent = recentStarsFromHistory(history, 4);
+    const chartH = compact ? 28 : 36;
+    const label = recent > 0 ? `+${formatNumber(recent)} stars \xB7 last ~4 weeks` : "Star growth";
+    parts.push(`<text x="${PAD}" y="${y + 11}" font-size="11" fill="${theme.muted}">${escapeXml(label)}</text>`);
+    y += 14;
+    const { line, area } = sparklinePath(series, PAD, y, INNER_WIDTH, chartH);
+    parts.push(`<path d="${area}" fill="url(#${id}-spark)"/>`);
+    parts.push(`<path d="${line}" fill="none" stroke="${theme.accent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
+    defsExtra.push("spark");
+    y += chartH + 12;
   }
   if (show("languages")) {
     const { shown, otherPercent } = pickLanguages(data.languages, langsCount);
     if (shown.length > 0) {
       const slices = [...shown];
       if (otherPercent > 0) slices.push({ name: "Other", percent: otherPercent, color: OTHER_LANGUAGE_COLOR });
-      const barH = 8;
+      const barH = compact ? 6 : 8;
       parts.push(`<clipPath id="${id}-bar"><rect x="${PAD}" y="${y}" width="${INNER_WIDTH}" height="${barH}" rx="${barH / 2}"/></clipPath>`);
       parts.push(`<rect x="${PAD}" y="${y}" width="${INNER_WIDTH}" height="${barH}" rx="${barH / 2}" fill="${theme.barTrack}"/>`);
       const sum = slices.reduce((s, l) => s + l.percent, 0) || 1;
@@ -376,32 +500,57 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
         bx += w;
       }
       parts.push(`<g clip-path="url(#${id}-bar)">${segs.join("")}</g>`);
-      y += barH + 10;
+      y += barH + 8;
       let lx = PAD;
       let rowY = y;
       for (const s of shown) {
-        const label2 = `${s.name} ${pct(s.percent)}`;
-        const w = 14 + estimateWidth(label2, 12) + 16;
-        if (lx > PAD && lx + w - 16 > CARD_WIDTH - PAD) {
+        const label = `${s.name} ${pct(s.percent)}`;
+        const w = 14 + estimateWidth(label, 11) + 14;
+        if (lx > PAD && lx + w - 14 > width - PAD) {
           lx = PAD;
-          rowY += 20;
+          rowY += 18;
         }
-        parts.push(`<circle cx="${lx + 5}" cy="${rowY + 9}" r="5" fill="${s.color}"/>`);
+        parts.push(`<circle cx="${lx + 4}" cy="${rowY + 8}" r="4" fill="${s.color}"/>`);
         parts.push(
-          `<text x="${lx + 14}" y="${rowY + 13}" font-size="12" fill="${theme.muted}">${escapeXml(label2)}</text>`
+          `<text x="${lx + 12}" y="${rowY + 11}" font-size="11" fill="${theme.muted}">${escapeXml(label)}</text>`
         );
         lx += w;
       }
-      y = rowY + 14 + 12;
+      y = rowY + 12 + 10;
     }
   }
-  const height = Math.max(y - 12 + PAD, 72);
-  const label = `${data.fullName}: ${formatNumber(data.stars)} stars, ${formatNumber(data.forks)} forks`;
+  const contributors = (data.contributors ?? []).slice(0, Math.max(1, Math.min(12, opts.contributorsCount)));
+  if (show("contributors") && contributors.length > 0) {
+    parts.push(`<text x="${PAD}" y="${y + 11}" font-size="11" fill="${theme.muted}">Contributors</text>`);
+    y += 16;
+    const size = 22;
+    contributors.forEach((c, i) => {
+      const cx = PAD + i * (size - 4);
+      const clip = `${id}-av${i}`;
+      parts.push(`<clipPath id="${clip}"><circle cx="${cx + size / 2}" cy="${y + size / 2}" r="${size / 2}"/></clipPath>`);
+      if (c.avatarUrl) {
+        parts.push(
+          `<image href="${escapeXml(c.avatarUrl)}" x="${cx}" y="${y}" width="${size}" height="${size}" clip-path="url(#${clip})" preserveAspectRatio="xMidYMid slice"/>`
+        );
+      } else {
+        const initial = (c.login[0] ?? "?").toUpperCase();
+        parts.push(`<circle cx="${cx + size / 2}" cy="${y + size / 2}" r="${size / 2}" fill="${avatarHue(c.login)}"/>`);
+        parts.push(
+          `<text x="${cx + size / 2}" y="${y + size / 2 + 4}" font-size="11" font-weight="700" text-anchor="middle" fill="#fff">${escapeXml(initial)}</text>`
+        );
+      }
+      parts.push(`<circle cx="${cx + size / 2}" cy="${y + size / 2}" r="${size / 2 - 0.5}" fill="none" stroke="${theme.border}"/>`);
+    });
+    y += size + 12;
+  }
+  const height = Math.max(y - 10 + PAD, compact ? 64 : 72);
+  const a11y = `${title}: ${formatNumber(data.stars)} stars, ${formatNumber(data.forks)} forks`;
+  const sparkDef = defsExtra.includes("spark");
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${height}" viewBox="0 0 ${CARD_WIDTH} ${height}" role="img" aria-labelledby="${id}-t" font-family="${theme.fontFamily.replace(/"/g, "'")}">`,
-    `<title id="${id}-t">${escapeXml(label)}</title>`,
-    `<defs>${backgroundDefs(theme, id)}</defs>`,
-    backgroundLayers(theme, id, height, radius, opts.hideBorder),
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="${id}-t" font-family="${theme.fontFamily.replace(/"/g, "'")}">`,
+    `<title id="${id}-t">${escapeXml(a11y)}</title>`,
+    `<defs>${backgroundDefs(theme, id, sparkDef)}</defs>`,
+    backgroundLayers(theme, id, width, height, radius, opts.hideBorder),
     ...parts,
     `</svg>`
   ].join("\n");
@@ -423,29 +572,33 @@ function languagesToShares(bytes) {
   if (total === 0) return [];
   return entries.map(([name, n]) => ({ name, percent: n / total * 100 })).sort((a, b) => b.percent - a.percent);
 }
+function normaliseStarHistory(weeks, maxWeeks) {
+  const clean = weeks.filter((w) => w && Number.isFinite(w.week) && Number.isFinite(w.total)).map((w) => ({ week: w.week, total: Math.max(0, w.total) }));
+  return clean.slice(0, maxWeeks).reverse();
+}
 function describeRateLimit(resetAt) {
   if (!resetAt) return "GitHub API rate limit exceeded. Try again later.";
   const minutes = Math.max(1, Math.ceil((resetAt * 1e3 - Date.now()) / 6e4));
   return `GitHub API rate limit exceeded. Resets in about ${minutes} minute${minutes === 1 ? "" : "s"}.`;
 }
-async function getJson(url, opts) {
+async function getJson(url, opts, apiVersion = "2022-11-28") {
   const doFetch = opts.fetch ?? fetch;
   const headers = {
     Accept: "application/vnd.github+json",
     "User-Agent": "readme-badge-cards",
-    "X-GitHub-Api-Version": "2022-11-28"
+    "X-GitHub-Api-Version": apiVersion
   };
   if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
   let res;
   try {
-    res = await doFetch(url, { headers, signal: AbortSignal.timeout(opts.timeoutMs ?? 8e3) });
+    res = await doFetch(url, { headers, signal: AbortSignal.timeout(opts.timeoutMs ?? 1e4), redirect: "follow" });
   } catch (err) {
     const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
     throw new GitHubError("network", timedOut ? "Timed out while contacting the GitHub API." : "Could not reach the GitHub API.");
   }
   if (res.ok) {
     try {
-      return await res.json();
+      return { data: await res.json(), url: res.url || url };
     } catch {
       throw new GitHubError("unknown", "GitHub returned an unreadable response.", res.status);
     }
@@ -460,25 +613,89 @@ async function getJson(url, opts) {
   if (res.status === 403) throw new GitHubError("unauthorized", "Access to this repository is forbidden (403).", 403);
   throw new GitHubError("unknown", `GitHub API returned HTTP ${res.status}.`, res.status);
 }
+async function soft(promise, fallback) {
+  try {
+    return await promise;
+  } catch (err) {
+    if (err instanceof GitHubError && (err.kind === "rate_limited" || err.kind === "unauthorized")) throw err;
+    return fallback;
+  }
+}
 async function fetchRepoData(repo, opts = {}) {
   const base = (opts.apiBase ?? "https://api.github.com").replace(/\/$/, "");
-  const [owner, name] = repo.split("/");
+  const [reqOwner, reqName] = repo.split("/");
+  const requestedPath = `${base}/repos/${encodeURIComponent(reqOwner)}/${encodeURIComponent(reqName)}`;
+  const weeks = Math.max(1, Math.min(52, Math.round(opts.sparklineWeeks ?? 26)));
+  const contribN = Math.max(1, Math.min(12, Math.round(opts.contributorsCount ?? 5)));
+  const include = {
+    languages: opts.include?.languages !== false,
+    history: opts.include?.history !== false,
+    contributors: opts.include?.contributors !== false,
+    release: opts.include?.release !== false
+  };
+  const { data: info } = await getJson(requestedPath, opts);
+  const canonical = info.full_name;
+  const redirected = canonical.toLowerCase() !== repo.toLowerCase();
+  const [owner, name] = canonical.split("/");
   const path = `${base}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`;
-  const [info, languages] = await Promise.all([
-    getJson(path, opts),
-    getJson(`${path}/languages`, opts).catch((err) => {
-      if (err instanceof GitHubError && (err.kind === "rate_limited" || err.kind === "unauthorized" || err.kind === "not_found")) throw err;
-      return {};
-    })
+  const languagesP = include.languages ? soft(
+    getJson(`${path}/languages`, opts).then((r) => r.data),
+    {}
+  ) : Promise.resolve({});
+  const historyP = include.history ? soft(
+    (async () => {
+      const perPage = Math.min(30, weeks);
+      const pages = weeks <= 30 ? 1 : 2;
+      const all = [];
+      for (let page = 1; page <= pages && all.length < weeks; page++) {
+        const { data } = await getJson(
+          `${path}/stargazers/history?per_page=${perPage}&page=${page}`,
+          opts,
+          "2026-03-10"
+        );
+        if (!Array.isArray(data) || data.length === 0) break;
+        all.push(...data);
+        if (data.length < perPage) break;
+      }
+      return normaliseStarHistory(all, weeks);
+    })(),
+    []
+  ) : Promise.resolve([]);
+  const contributorsP = include.contributors ? soft(
+    getJson(`${path}/contributors?per_page=${contribN}&anon=false`, opts).then(({ data }) => {
+      if (!Array.isArray(data)) return [];
+      return data.filter((c) => c && c.login && c.type !== "Bot").slice(0, contribN).map((c) => ({ login: c.login, avatarUrl: c.avatar_url }));
+    }),
+    []
+  ) : Promise.resolve([]);
+  const releaseP = include.release ? soft(
+    getJson(`${path}/releases/latest`, opts).then(({ data }) => data.tag_name ?? null).catch((err) => {
+      if (err instanceof GitHubError && err.kind === "not_found") return null;
+      throw err;
+    }),
+    null
+  ) : Promise.resolve(null);
+  const [languages, starHistory, contributors, latestRelease] = await Promise.all([
+    languagesP,
+    historyP,
+    contributorsP,
+    releaseP
   ]);
+  const license = info.license?.spdx_id && info.license.spdx_id !== "NOASSERTION" ? info.license.spdx_id : null;
   return {
-    fullName: info.full_name,
+    fullName: canonical,
+    requestedName: `${reqOwner}/${reqName}`,
+    redirected,
     description: info.description,
     stars: info.stargazers_count,
     forks: info.forks_count,
     openIssues: info.open_issues_count,
     languages: languagesToShares(languages),
-    pushedAt: info.pushed_at
+    pushedAt: info.pushed_at,
+    license,
+    latestRelease,
+    contributors,
+    starHistory
   };
 }
 
@@ -495,6 +712,18 @@ function getter(query) {
   };
 }
 var truthy = (v) => v !== void 0 && ["1", "true", "yes", ""].includes(v.toLowerCase());
+function parseSectionList(raw, label) {
+  const out = /* @__PURE__ */ new Set();
+  for (const part of (raw ?? "").split(",")) {
+    const name = part.trim().toLowerCase();
+    if (!name) continue;
+    if (!ALL_SECTIONS.includes(name)) {
+      throw new ParamError(`Unknown value \u201C${name.slice(0, 30)}\u201D in ${label}. Allowed: ${ALL_SECTIONS.join(", ")}.`);
+    }
+    out.add(name);
+  }
+  return out;
+}
 function parseRepo(input) {
   const repo = (input ?? "").trim();
   if (!repo) throw new ParamError("Missing required parameter \u201Crepo\u201D. Use ?repo=owner/name.");
@@ -503,15 +732,8 @@ function parseRepo(input) {
 }
 function parseOptions(query) {
   const get = getter(query);
-  const hide = /* @__PURE__ */ new Set();
-  for (const raw of (get("hide") ?? "").split(",")) {
-    const name = raw.trim().toLowerCase();
-    if (!name) continue;
-    if (!ALL_SECTIONS.includes(name)) {
-      throw new ParamError(`Unknown value \u201C${name.slice(0, 30)}\u201D in hide. Allowed: ${ALL_SECTIONS.join(", ")}.`);
-    }
-    hide.add(name);
-  }
+  const hide = parseSectionList(get("hide"), "hide");
+  const show = parseSectionList(get("show"), "show");
   const num = (key, fallback, min, max) => {
     const raw = get(key);
     if (raw === void 0 || raw === "") return fallback;
@@ -537,12 +759,25 @@ function parseOptions(query) {
   assign("muted", "muted_color");
   assign("icon", "icon_color");
   assign("border", "border_color");
+  const titleRaw = (get("title_mode") ?? DEFAULT_RENDER_OPTIONS.titleMode).toLowerCase();
+  if (!["canonical", "requested", "both"].includes(titleRaw)) {
+    throw new ParamError(`\u201Ctitle_mode\u201D must be canonical, requested or both.`);
+  }
+  const layoutRaw = (get("layout") ?? DEFAULT_RENDER_OPTIONS.layout).toLowerCase();
+  if (!["default", "compact"].includes(layoutRaw)) {
+    throw new ParamError(`\u201Clayout\u201D must be default or compact.`);
+  }
   return {
     theme: (get("theme") ?? DEFAULT_RENDER_OPTIONS.theme).toLowerCase().slice(0, 30),
     hide,
+    show,
     langsCount: num("langs_count", DEFAULT_RENDER_OPTIONS.langsCount, 1, 6),
     hideBorder: truthy(get("hide_border")),
     radius: num("radius", DEFAULT_RENDER_OPTIONS.radius, 0, 40),
+    titleMode: titleRaw,
+    layout: layoutRaw,
+    sparklineWeeks: num("sparkline_weeks", DEFAULT_RENDER_OPTIONS.sparklineWeeks, 1, 52),
+    contributorsCount: num("contributors_count", DEFAULT_RENDER_OPTIONS.contributorsCount, 1, 12),
     colors
   };
 }
@@ -558,7 +793,7 @@ function readInputs(env) {
   const repos = readInput(env, "repos").split(/[\s,]+/).filter(Boolean).map((r) => parseRepo(r));
   if (repos.length === 0) throw new ParamError("Input \u201Crepos\u201D is required (comma- or newline-separated owner/name list).");
   const query = new URLSearchParams(readInput(env, "options").replace(/^\?/, ""));
-  for (const key of ["theme", "hide", "langs_count"]) {
+  for (const key of ["theme", "hide", "show", "langs_count", "layout", "title_mode", "sparkline_weeks", "contributors_count"]) {
     const v = readInput(env, key);
     if (v) query.set(key, v);
   }
@@ -582,13 +817,24 @@ async function run(env, deps = {}) {
   (0, import_node_fs.mkdirSync)(outDir, { recursive: true });
   const written = [];
   for (const repo of inputs.repos) {
-    const data = await fetchRepoData(repo, { token: inputs.token, fetch: deps.fetch });
+    const data = await fetchRepoData(repo, {
+      token: inputs.token,
+      fetch: deps.fetch,
+      sparklineWeeks: options.sparklineWeeks,
+      contributorsCount: options.contributorsCount,
+      include: {
+        history: !options.hide.has("sparkline"),
+        contributors: !options.hide.has("contributors"),
+        release: !options.hide.has("release"),
+        languages: !options.hide.has("languages")
+      }
+    });
     const svg = renderCard(data, options, deps.now?.() ?? /* @__PURE__ */ new Date());
     const file = (0, import_node_path.join)(outDir, fileNameForRepo(repo));
     (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(file), { recursive: true });
     (0, import_node_fs.writeFileSync)(file, svg + "\n");
     written.push(file);
-    log(`Rendered ${repo} \u2192 ${file}`);
+    log(`Rendered ${repo} \u2192 ${file}${data.redirected ? ` (canonical ${data.fullName})` : ""}`);
   }
   if (env.GITHUB_OUTPUT) (0, import_node_fs.appendFileSync)(env.GITHUB_OUTPUT, `files=${written.join(",")}
 `);

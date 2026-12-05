@@ -1,5 +1,5 @@
 name: "readme-badge-cards"
-description: "Render beautiful, themeable SVG repo cards for your README and commit them to your repository."
+description: "Render project story SVG cards for your README and commit them to your repository."
 author: "YJxyzxyz"
 branding:
   icon: "credit-card"
@@ -13,14 +13,34 @@ inputs:
     description: "Theme: light, dark, aurora or minimal."
     required: false
     default: "light"
+  layout:
+    description: "Layout: default (full story card) or compact (side-by-side pin)."
+    required: false
+    default: "default"
+  title_mode:
+    description: "canonical | requested | both — how to title renamed/redirected repos."
+    required: false
+    default: "canonical"
   hide:
-    description: "Comma-separated sections to hide: description, stars, forks, issues, languages, activity."
+    description: "Comma-separated sections to hide: description, stars, forks, issues, languages, activity, sparkline, contributors, license, release."
+    required: false
+    default: ""
+  show:
+    description: "Comma-separated sections to force-show (useful with layout=compact, which hides contributors/release by default)."
     required: false
     default: ""
   langs_count:
     description: "Number of languages to list (1–6)."
     required: false
     default: "4"
+  sparkline_weeks:
+    description: "Weeks of star history for the sparkline (1–52, default 26)."
+    required: false
+    default: "26"
+  contributors_count:
+    description: "Max contributor avatars (1–12)."
+    required: false
+    default: "5"
   options:
     description: "Extra rendering options as a query string, e.g. 'hide_border=true&radius=8&bg_color=0d1117'."
     required: false

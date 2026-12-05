@@ -1,28 +1,56 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="495" height="194" viewBox="0 0 495 194" role="img" aria-labelledby="rbc-11xuydv-t" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
-<title id="rbc-11xuydv-t">YJxyzxyz/readme-badge-cards: 1.3k stars, 96 forks</title>
-<defs></defs>
-<rect width="495" height="194" rx="12" fill="#0d1117"/><rect x="0.5" y="0.5" width="494" height="193" rx="11.5" fill="none" stroke="#30363d"/>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="495" height="320" viewBox="0 0 495 320" role="img" aria-labelledby="rbc-13950ac-t" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title id="rbc-13950ac-t">YJxyzxyz/readme-badge-cards: 1.3k stars, 96 forks</title>
+<defs><linearGradient id="rbc-13950ac-spark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#58a6ff" stop-opacity="0.35"/><stop offset="100%" stop-color="#58a6ff" stop-opacity="0"/></linearGradient></defs>
+<rect width="495" height="320" rx="12" fill="#0d1117"/><rect x="0.5" y="0.5" width="494" height="319" rx="11.5" fill="none" stroke="#30363d"/>
 <path transform="translate(24 25) scale(1.25)" fill="#8b949e" d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"/>
 <text x="52" y="40" font-size="19" font-weight="700" fill="#58a6ff">YJxyzxyz/readme-badge-cards</text>
-<text x="24" y="70" font-size="14" fill="#e6edf3">Beautiful, themeable SVG repo cards for your GitHub README — as a</text>
-<text x="24" y="90" font-size="14" fill="#e6edf3">hosted API or a GitHub Action.</text>
-<path transform="translate(24 108) scale(1)" fill="#8b949e" d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Zm0 2.445L6.615 5.5a.75.75 0 0 1-.564.41l-3.097.45 2.24 2.184a.75.75 0 0 1 .216.664l-.528 3.084 2.769-1.456a.75.75 0 0 1 .698 0l2.77 1.456-.53-3.084a.75.75 0 0 1 .216-.664l2.24-2.183-3.096-.45a.75.75 0 0 1-.564-.41L8 2.694Z"/>
-<text x="46" y="120.5" font-size="14" font-weight="600" fill="#e6edf3">1.3k</text>
-<path transform="translate(98.8672 108) scale(1)" fill="#8b949e" d="M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z"/>
-<text x="120.8672" y="120.5" font-size="14" font-weight="600" fill="#e6edf3">96</text>
-<path transform="translate(161.8624 108) scale(1)" fill="#8b949e" d="M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z"/>
-<text x="183.8624" y="120.5" font-size="14" font-weight="600" fill="#e6edf3">7</text>
-<circle cx="355.8" cy="116" r="4" fill="#2da44e"/>
-<text x="471" y="120" font-size="12" text-anchor="end" fill="#8b949e">Pushed 2 days ago</text>
-<clipPath id="rbc-11xuydv-bar"><rect x="24" y="138" width="447" height="8" rx="4"/></clipPath>
-<rect x="24" y="138" width="447" height="8" rx="4" fill="#21262d"/>
-<g clip-path="url(#rbc-11xuydv-bar)"><rect x="24.00" y="138" width="350.45" height="8" fill="#3178c6"/><rect x="374.45" y="138" width="50.06" height="8" fill="#e34c26"/><rect x="424.51" y="138" width="27.27" height="8" fill="#563d7c"/><rect x="451.78" y="138" width="13.41" height="8" fill="#f1e05a"/><rect x="465.19" y="138" width="5.81" height="8" fill="#6e7681"/></g>
-<circle cx="29" cy="165" r="5" fill="#3178c6"/>
-<text x="38" y="169" font-size="12" fill="#8b949e">TypeScript 78.4%</text>
-<circle cx="159.07999999999998" cy="165" r="5" fill="#e34c26"/>
-<text x="168.07999999999998" y="169" font-size="12" fill="#8b949e">HTML 11.2%</text>
-<circle cx="264.44" cy="165" r="5" fill="#563d7c"/>
-<text x="273.44" y="169" font-size="12" fill="#8b949e">CSS 6.1%</text>
-<circle cx="351.32" cy="165" r="5" fill="#f1e05a"/>
-<text x="360.32" y="169" font-size="12" fill="#8b949e">JavaScript 3.0%</text>
+<text x="24" y="68" font-size="14" fill="#e6edf3">Open-source project story cards for GitHub READMEs — language mix,</text>
+<text x="24" y="88" font-size="14" fill="#e6edf3">activity, and star growth in one SVG.</text>
+<path transform="translate(24 104) scale(1)" fill="#8b949e" d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Zm0 2.445L6.615 5.5a.75.75 0 0 1-.564.41l-3.097.45 2.24 2.184a.75.75 0 0 1 .216.664l-.528 3.084 2.769-1.456a.75.75 0 0 1 .698 0l2.77 1.456-.53-3.084a.75.75 0 0 1 .216-.664l2.24-2.183-3.096-.45a.75.75 0 0 1-.564-.41L8 2.694Z"/>
+<text x="46" y="116.5" font-size="14" font-weight="600" fill="#e6edf3">1.3k</text>
+<path transform="translate(94.8672 104) scale(1)" fill="#8b949e" d="M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z"/>
+<text x="116.8672" y="116.5" font-size="14" font-weight="600" fill="#e6edf3">96</text>
+<path transform="translate(153.8624 104) scale(1)" fill="#8b949e" d="M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z"/>
+<text x="175.8624" y="116.5" font-size="14" font-weight="600" fill="#e6edf3">7</text>
+<circle cx="355.8" cy="112" r="4" fill="#2da44e"/>
+<text x="471" y="116" font-size="12" text-anchor="end" fill="#8b949e">Pushed 2 days ago</text>
+<path transform="translate(24 132) scale(0.875)" fill="#8b949e" d="M8.75.75V2h.985c.304 0 .603.08.867.231l1.29.736c.038.022.08.033.124.033h2.234a.75.75 0 0 1 0 1.5h-.427l2.111 9.39a.75.75 0 0 1-.148.703l-.485.606a.749.749 0 0 1-.587.281H2.237a.749.749 0 0 1-.587-.281l-.485-.606a.75.75 0 0 1-.148-.703L3.128 4.5h-.427a.75.75 0 0 1 0-1.5h2.234a.249.249 0 0 0 .124-.033l1.29-.736A1.75 1.75 0 0 1 7.265 2h.985V.75a.75.75 0 0 1 1.5 0Zm2.895 12.75.74-3.292H3.615l.74 3.292ZM5.164 4.5l-.926 4.125h7.524l-.926-4.125Z"/>
+<text x="42" y="143" font-size="12" fill="#8b949e">MIT</text>
+<path transform="translate(79.84 132) scale(0.875)" fill="#8b949e" d="M1 7.775V2.75C1 1.784 1.784 1 2.75 1h5.025c.464 0 .91.184 1.238.513l6.25 6.25a1.75 1.75 0 0 1 0 2.474l-5.026 5.026a1.75 1.75 0 0 1-2.474 0l-6.25-6.25A1.752 1.752 0 0 1 1 7.775Zm1.5 0c0 .066.026.13.073.177l6.25 6.25a.25.25 0 0 0 .353 0l5.025-5.025a.25.25 0 0 0 0-.354l-6.25-6.25a.25.25 0 0 0-.177-.073H2.75a.25.25 0 0 0-.25.25ZM6 5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z"/>
+<text x="97.84" y="143" font-size="12" fill="#8b949e">v0.2.0</text>
+<text x="24" y="167" font-size="11" fill="#8b949e">+158 stars · last ~4 weeks</text>
+<path d="M24.00 206.00 L24.00 206.00 L41.88 205.05 L59.76 203.92 L77.64 202.63 L95.52 201.17 L113.40 199.54 L131.28 197.74 L149.16 196.96 L167.04 196.00 L184.92 194.88 L202.80 193.59 L220.68 192.13 L238.56 190.50 L256.44 188.70 L274.32 187.92 L292.20 186.96 L310.08 185.84 L327.96 184.55 L345.84 183.09 L363.72 181.46 L381.60 179.66 L399.48 178.87 L417.36 176.91 L435.24 174.77 L453.12 172.47 L471.00 170.00 L471.00 206.00 Z" fill="url(#rbc-13950ac-spark)"/>
+<path d="M24.00 206.00 L41.88 205.05 L59.76 203.92 L77.64 202.63 L95.52 201.17 L113.40 199.54 L131.28 197.74 L149.16 196.96 L167.04 196.00 L184.92 194.88 L202.80 193.59 L220.68 192.13 L238.56 190.50 L256.44 188.70 L274.32 187.92 L292.20 186.96 L310.08 185.84 L327.96 184.55 L345.84 183.09 L363.72 181.46 L381.60 179.66 L399.48 178.87 L417.36 176.91 L435.24 174.77 L453.12 172.47 L471.00 170.00" fill="none" stroke="#58a6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<clipPath id="rbc-13950ac-bar"><rect x="24" y="218" width="447" height="8" rx="4"/></clipPath>
+<rect x="24" y="218" width="447" height="8" rx="4" fill="#21262d"/>
+<g clip-path="url(#rbc-13950ac-bar)"><rect x="24.00" y="218" width="350.45" height="8" fill="#3178c6"/><rect x="374.45" y="218" width="50.06" height="8" fill="#e34c26"/><rect x="424.51" y="218" width="27.27" height="8" fill="#563d7c"/><rect x="451.78" y="218" width="13.41" height="8" fill="#f1e05a"/><rect x="465.19" y="218" width="5.81" height="8" fill="#6e7681"/></g>
+<circle cx="28" cy="242" r="4" fill="#3178c6"/>
+<text x="36" y="245" font-size="11" fill="#8b949e">TypeScript 78.4%</text>
+<circle cx="147.74" cy="242" r="4" fill="#e34c26"/>
+<text x="155.74" y="245" font-size="11" fill="#8b949e">HTML 11.2%</text>
+<circle cx="244.82" cy="242" r="4" fill="#563d7c"/>
+<text x="252.82" y="245" font-size="11" fill="#8b949e">CSS 6.1%</text>
+<circle cx="324.96" cy="242" r="4" fill="#f1e05a"/>
+<text x="332.96" y="245" font-size="11" fill="#8b949e">JavaScript 3.0%</text>
+<text x="24" y="267" font-size="11" fill="#8b949e">Contributors</text>
+<clipPath id="rbc-13950ac-av0"><circle cx="35" cy="283" r="11"/></clipPath>
+<circle cx="35" cy="283" r="11" fill="hsl(0 55% 45%)"/>
+<text x="35" y="287" font-size="11" font-weight="700" text-anchor="middle" fill="#fff">A</text>
+<circle cx="35" cy="283" r="10.5" fill="none" stroke="#30363d"/>
+<clipPath id="rbc-13950ac-av1"><circle cx="53" cy="283" r="11"/></clipPath>
+<circle cx="53" cy="283" r="11" fill="hsl(157 55% 45%)"/>
+<text x="53" y="287" font-size="11" font-weight="700" text-anchor="middle" fill="#fff">B</text>
+<circle cx="53" cy="283" r="10.5" fill="none" stroke="#30363d"/>
+<clipPath id="rbc-13950ac-av2"><circle cx="71" cy="283" r="11"/></clipPath>
+<circle cx="71" cy="283" r="11" fill="hsl(169 55% 45%)"/>
+<text x="71" y="287" font-size="11" font-weight="700" text-anchor="middle" fill="#fff">C</text>
+<circle cx="71" cy="283" r="10.5" fill="none" stroke="#30363d"/>
+<clipPath id="rbc-13950ac-av3"><circle cx="89" cy="283" r="11"/></clipPath>
+<circle cx="89" cy="283" r="11" fill="hsl(236 55% 45%)"/>
+<text x="89" y="287" font-size="11" font-weight="700" text-anchor="middle" fill="#fff">D</text>
+<circle cx="89" cy="283" r="10.5" fill="none" stroke="#30363d"/>
+<clipPath id="rbc-13950ac-av4"><circle cx="107" cy="283" r="11"/></clipPath>
+<circle cx="107" cy="283" r="11" fill="hsl(250 55% 45%)"/>
+<text x="107" y="287" font-size="11" font-weight="700" text-anchor="middle" fill="#fff">E</text>
+<circle cx="107" cy="283" r="10.5" fill="none" stroke="#30363d"/>
 </svg>
