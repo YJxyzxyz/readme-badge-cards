@@ -43,3 +43,16 @@ Uses the regenerated `live-*-cover.svg` files and the three landing/share motion
 /api/card.png?repo=lukeed/clsx&layout=cover-og&theme=dark
 /share?repo=debug-js/debug&layout=cover-og&theme=dark
 ```
+
+
+## Caption band (layout rule)
+
+Every cover reserves a dedicated bottom **caption band** for the verifiable sentence. Axis/year/tick labels sit in a band above it and never share a baseline with the caption — at 840, OG 1200, and other sizes (`coverBottomBands`).
+
+## Partial history timeout
+
+If the star-history crawl times out after some pages arrive, status is `timeout` (not `ok`) and the cover is short-cached with `X-RBC-Cover-Incomplete`.
+
+## Shape motion
+
+Landing, share, and `motion-preview.html` inline the SVG and animate deck/columns/field/gap classes (`.rbc-deck`, `.rbc-cols`, `.rbc-field`, `.rbc-gap`). Whole-card scale/wipe is not the performance. README SVG + OG PNG stay static frames.

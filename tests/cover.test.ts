@@ -8,7 +8,7 @@ import {
   placeReleaseXs,
   type CoverRelease,
 } from "../src/core/cover.js";
-import { renderCoverCard, isCoverLayout } from "../src/core/cover-render.js";
+import { renderCoverCard, isCoverLayout, coverBottomBands, CARD_WIDTH_COVER, CARD_HEIGHT_COVER, CARD_WIDTH_COVER_OG, CARD_HEIGHT_COVER_OG } from "../src/core/cover-render.js";
 import { renderCard } from "../src/core/render.js";
 import { parseOptions } from "../src/params.js";
 import type { RepoData, StarWeek } from "../src/core/types.js";
@@ -257,6 +257,44 @@ describe("cover render", () => {
     expect(svg).toMatch(/May 31, 2024/);
     const textTags = [...svg.matchAll(/<text [^>]*font-weight="600"/g)];
     expect(textTags.length).toBeGreaterThanOrEqual(2);
+  });
+
+
+  it("keeps caption band below axis/year baselines (no shared baseline)", () => {
+    // Layout rule at README 840, OG 1200, and a compact 495-wide frame.
+    for (const [w, h] of [
+      [CARD_WIDTH_COVER, CARD_HEIGHT_COVER],
+      [CARD_WIDTH_COVER_OG, CARD_HEIGHT_COVER_OG],
+      [495, 280],
+    ] as const) {
+      const bands = coverBottomBands(w, h, { axisLabels: true });
+      expect(bands.axisBaseline).not.toBeNull();
+      expect(bands.captionBaseline).toBeGreaterThan(bands.axisBaseline! + 20);
+      expect(bands.plotBottom).toBeLessThan(bands.captionTop);
+      expect(bands.axisBaseline!).toBeLessThan(bands.captionTop);
+    }
+
+    const data: RepoData = {
+      ...base,
+      fullName: "markedjs/marked",
+      stars: 37342,
+      coverReleases: [
+        { tag: "v0.3.7", date: "2017-12-01" },
+        { tag: "v18.0.0", date: "2026-01-15" },
+        { tag: "v18.4.0", date: "2026-11-30" },
+      ],
+      starHistory: weeksFrom(
+        "2020-01-12T00:00:00Z",
+        Array.from({ length: 100 }, () => 40),
+      ),
+    };
+    const svg = renderCoverCard(data, { layout: "cover" }, new Date("2026-12-05T00:00:00Z"));
+    const axisYs = [...svg.matchAll(/data-rbc-role="axis"[^>]*\by="([0-9.]+)"/g)].map((m) => Number(m[1]));
+    const captionYs = [...svg.matchAll(/data-rbc-role="caption"[^>]*\by="([0-9.]+)"/g)].map((m) => Number(m[1]));
+    expect(axisYs.length).toBeGreaterThan(0);
+    expect(captionYs.length).toBeGreaterThan(0);
+    expect(Math.min(...captionYs)).toBeGreaterThan(Math.max(...axisYs) + 20);
+    expect(svg).toMatch(/Still shipping/);
   });
 
 });

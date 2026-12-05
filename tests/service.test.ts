@@ -133,23 +133,25 @@ describe("handleCardPngRequest / share page", () => {
     expect(res.body.indexOf('property="og:image"')).toBeLessThan(res.body.indexOf("<body"));
   });
 
-  it("uses structure-specific cover motion on the share page (not one shared fade)", () => {
+  it("uses structure-specific cover shape motion on the share page (not whole-card wipe)", () => {
     const split = handleSharePageRequest(new URLSearchParams("repo=lukeed/clsx&layout=cover-og"));
     expect(split.body).toContain('data-structure="split"');
-    expect(split.body).toContain("split-fill");
+    expect(split.body).toContain("data-rbc-inline-svg");
     expect(split.body).toContain("prefers-reduced-motion");
-    expect(split.body).toContain('class="stage cover-stage"');
-    expect(split.body).toContain("@keyframes split-fill");
-    expect(split.body).toContain("@keyframes volume-deck");
-    expect(split.body).toContain("@keyframes severed-chain");
+    expect(split.body).toContain("field-open");
+    expect(split.body).toContain("deck-rise");
+    expect(split.body).toContain("gap-cut");
+    expect(split.body).toContain(".rbc-field");
+    expect(split.body).toContain(".rbc-deck");
+    expect(split.body).toContain(".rbc-gap");
 
     const severed = handleSharePageRequest(new URLSearchParams("repo=debug-js/debug&structure=severed"));
     expect(severed.body).toContain('data-structure="severed"');
-    expect(severed.body).toContain("severed-chain");
+    expect(severed.body).toContain("gap-cut");
 
     const volume = handleSharePageRequest(new URLSearchParams("repo=markedjs/marked&layout=cover"));
     expect(volume.body).toContain('data-structure="volume"');
-    expect(volume.body).toContain("volume-deck");
+    expect(volume.body).toContain("cols-grow");
   });
 
   it("keeps Wrapped share pages when layout=wrapped is requested", () => {

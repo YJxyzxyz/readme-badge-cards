@@ -430,6 +430,17 @@ var CARD_HEIGHT_COVER_OG = 630;
 function isCoverLayout(layout) {
   return layout === "cover" || layout === "cover-og";
 }
+function coverBottomBands(width, height, opts = {}) {
+  const og = width >= 1100 || height >= 600;
+  const padX = og ? 70 : Math.max(24, Math.round(width * 0.057));
+  const captionBandH = Math.max(56, Math.round(height * (og ? 0.12 : 0.145)));
+  const axisBandH = opts.axisLabels ? Math.max(22, Math.round(height * 0.06)) : 0;
+  const captionTop = height - captionBandH;
+  const plotBottom = captionTop - axisBandH - (opts.axisLabels ? 4 : 8);
+  const captionBaseline = captionTop + Math.max(18, Math.round(captionBandH * 0.36));
+  const axisBaseline = opts.axisLabels ? plotBottom + Math.max(14, Math.round(axisBandH * 0.65)) : null;
+  return { padX, captionTop, captionBaseline, axisBaseline, plotBottom, captionBandH, axisBandH };
+}
 function shortHash(input) {
   let h = 2166136261;
   for (let i = 0; i < input.length; i++) {
@@ -480,7 +491,7 @@ function structureLabel(s) {
 }
 function sentenceBlock(text, x, y, width, fill, fontSize = 15) {
   const lines = wrapText(text, Math.max(120, Math.floor(width * 0.92)), fontSize, 3, true);
-  return lines.map((line, i) => `  <text x="${x}" y="${y + i * (fontSize + 5)}" fill="${fill}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${fontSize}" font-weight="600">${escapeXml(line)}</text>`).join("\n");
+  return lines.map((line, i) => `  <text data-rbc-role="caption" x="${x}" y="${y + i * (fontSize + 5)}" fill="${fill}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${fontSize}" font-weight="600">${escapeXml(line)}</text>`).join("\n");
 }
 function paletteFor(structure, theme) {
   if (structure === "split") {
@@ -540,12 +551,12 @@ function paletteFor(structure, theme) {
 }
 function renderVolume(arc, fullName, width, height, theme, id) {
   const pal = paletteFor("volume", theme);
-  const padX = width === CARD_WIDTH_COVER_OG ? 70 : 48;
+  const bands = coverBottomBands(width, height, { axisLabels: true });
+  const padX = bands.padX;
   const x0 = padX;
   const x1 = width - padX;
-  const yTop = height === CARD_HEIGHT_COVER_OG ? 220 : 150;
-  const yFloor = height === CARD_HEIGHT_COVER_OG ? 520 : 360;
-  const sentenceY = height - (height === CARD_HEIGHT_COVER_OG ? 40 : 28);
+  const yTop = height >= 600 ? 220 : Math.round(height * 0.34);
+  const yFloor = bands.plotBottom;
   const hist = arc.history;
   const cum = arc.cumulative;
   if (!hist.length || !cum.length) {
@@ -556,7 +567,7 @@ function renderVolume(arc, fullName, width, height, theme, id) {
       `  <text x="${padX}" y="48" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("volume")}</text>
   <text x="${padX}" y="96" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="28" font-weight="700">${escapeXml(fullName)}</text>
   <text x="${padX}" y="160" fill="${pal.muted}" font-size="13">Not enough star history yet to draw the deck.</text>
-${sentenceBlock(arc.sentence, padX, sentenceY - 20, width - padX * 2, pal.title, 15)}`,
+${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal.title, 15)}`,
       id
     );
   }
@@ -620,7 +631,7 @@ ${sentenceBlock(arc.sentence, padX, sentenceY - 20, width - padX * 2, pal.title,
   for (let yr = y0; yr <= y1; yr++) {
     const t = Date.UTC(yr, 0, 1) / 1e3;
     if (t < t0 || t > t1) continue;
-    years += `  <text x="${xAt(t).toFixed(1)}" y="${yFloor + 28}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">${yr}</text>
+    years += `  <text data-rbc-role="axis" x="${xAt(t).toFixed(1)}" y="${(bands.axisBaseline ?? yFloor + 20).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">${yr}</text>
 `;
   }
   let cap = "";
@@ -635,22 +646,22 @@ ${sentenceBlock(arc.sentence, padX, sentenceY - 20, width - padX * 2, pal.title,
   const body = `
   <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("volume")}</text>
   <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
-  <path d="${area}" fill="${pal.mass}" opacity="0.55"/>
-  <path d="${top}" fill="none" stroke="${pal.stroke}" stroke-width="3" stroke-linecap="round"/>
-  <g id="release-mass">
+  <path class="rbc-deck rbc-deck-fill" d="${area}" fill="${pal.mass}" opacity="0.55"/>
+  <path class="rbc-deck rbc-deck-stroke" d="${top}" fill="none" stroke="${pal.stroke}" stroke-width="3" stroke-linecap="round"/>
+  <g class="rbc-cols" id="release-mass">
 ${cols}  </g>
-${years}${cap}${sentenceBlock(arc.sentence, padX, sentenceY - 24, width - padX * 2, pal.title, 15)}
+${years}${cap}${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal.title, 15)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
 }
 function renderSplit(arc, fullName, width, height, theme, id) {
   const pal = paletteFor("split", theme);
-  const padX = width === CARD_WIDTH_COVER_OG ? 70 : 48;
+  const bands = coverBottomBands(width, height, { axisLabels: true });
+  const padX = bands.padX;
   const x0 = padX;
   const x1 = width - padX;
-  const yTop = height === CARD_HEIGHT_COVER_OG ? 180 : 130;
-  const yBot = height === CARD_HEIGHT_COVER_OG ? 480 : 330;
-  const sentenceY = height - (height === CARD_HEIGHT_COVER_OG ? 40 : 28);
+  const yTop = height >= 600 ? 180 : Math.round(height * 0.295);
+  const yBot = bands.plotBottom;
   const hist = arc.history;
   const cum = arc.cumulative;
   const last = arc.lastRelease;
@@ -662,7 +673,7 @@ function renderSplit(arc, fullName, width, height, theme, id) {
       `  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}</text>
   <text x="${padX}" y="84" fill="${pal.title}" font-size="28" font-weight="700">${escapeXml(fullName)}</text>
   <text x="${padX}" y="160" fill="${pal.muted}" font-size="13">No release history yet \u2014 cannot draw the quiet field.</text>
-${sentenceBlock(arc.sentence, padX, sentenceY - 20, width - padX * 2, pal.title, 15)}`,
+${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal.title, 15)}`,
       id
     );
   }
@@ -680,14 +691,14 @@ ${sentenceBlock(arc.sentence, padX, sentenceY - 20, width - padX * 2, pal.title,
     const body2 = `
   <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}</text>
   <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize2}" font-weight="700">${escapeXml(fullName)}</text>
-  <rect x="${x0.toFixed(1)}" y="${yTop}" width="${leftW.toFixed(1)}" height="${(yBot - yTop).toFixed(1)}" fill="${pal.mass}" opacity="0.55"/>
-  <rect x="${splitX.toFixed(1)}" y="110" width="${(x1 - splitX).toFixed(1)}" height="${(yBot - 90).toFixed(1)}" fill="${pal.field}"/>
-  <line x1="${splitX.toFixed(1)}" y1="110" x2="${splitX.toFixed(1)}" y2="${yBot + 20}" stroke="${pal.cut}" stroke-width="3"/>
+  <rect class="rbc-mass" x="${x0.toFixed(1)}" y="${yTop}" width="${leftW.toFixed(1)}" height="${(yBot - yTop).toFixed(1)}" fill="${pal.mass}" opacity="0.55"/>
+  <rect class="rbc-field" x="${splitX.toFixed(1)}" y="110" width="${(x1 - splitX).toFixed(1)}" height="${(yBot - 90).toFixed(1)}" fill="${pal.field}"/>
+  <line class="rbc-cut" x1="${splitX.toFixed(1)}" y1="110" x2="${splitX.toFixed(1)}" y2="${yBot + 20}" stroke="${pal.cut}" stroke-width="3"/>
   <text x="${(x0 + splitX) / 2}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.bright}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle" letter-spacing="2">SHIPPED</text>
   <text x="${midX2.toFixed(1)}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">QUIET FIELD</text>
   <text x="${midX2.toFixed(1)}" y="${((yTop + yBot) / 2 + 24).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(quietLabel2)}</text>
   <text x="${splitX.toFixed(1)}" y="102" fill="${pal.cap}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(last.tag)} \xB7 ${escapeXml(formatCoverDate(last.date))}</text>
-${sentenceBlock(arc.sentence, padX, sentenceY - 24, width - padX * 2, pal.title, 15)}
+${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal.title, 15)}
 `;
     return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body2, id);
   }
@@ -718,7 +729,8 @@ ${sentenceBlock(arc.sentence, padX, sentenceY - 24, width - padX * 2, pal.title,
     const rt = Date.parse(`${r.date}T00:00:00Z`) / 1e3;
     if (rt < t0 || rt > lastT) continue;
     const tx = xAt(rt);
-    ticks += `  <line x1="${tx.toFixed(1)}" y1="${yBot}" x2="${tx.toFixed(1)}" y2="${yBot + 14}" stroke="${pal.bright}" stroke-width="2"/>
+    const tickEnd = bands.axisBaseline ?? yBot + 14;
+    ticks += `  <line data-rbc-role="axis" x1="${tx.toFixed(1)}" y1="${yBot}" x2="${tx.toFixed(1)}" y2="${tickEnd.toFixed(1)}" stroke="${pal.bright}" stroke-width="2"/>
 `;
   }
   const midX = (splitX + x1) / 2;
@@ -727,24 +739,24 @@ ${sentenceBlock(arc.sentence, padX, sentenceY - 24, width - padX * 2, pal.title,
   const body = `
   <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}</text>
   <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
-  <rect x="${splitX.toFixed(1)}" y="110" width="${(x1 - splitX).toFixed(1)}" height="${(yBot - 90).toFixed(1)}" fill="${pal.field}"/>
-  <line x1="${splitX.toFixed(1)}" y1="110" x2="${splitX.toFixed(1)}" y2="${yBot + 20}" stroke="${pal.cut}" stroke-width="3"/>
-  <path d="${area}" fill="${pal.mass}" opacity="0.85"/>
-  <path d="${top}" fill="none" stroke="${pal.stroke}" stroke-width="3"/>
+  <rect class="rbc-field" x="${splitX.toFixed(1)}" y="110" width="${(x1 - splitX).toFixed(1)}" height="${(yBot - 90).toFixed(1)}" fill="${pal.field}"/>
+  <line class="rbc-cut" x1="${splitX.toFixed(1)}" y1="110" x2="${splitX.toFixed(1)}" y2="${yBot + 20}" stroke="${pal.cut}" stroke-width="3"/>
+  <path class="rbc-mass" d="${area}" fill="${pal.mass}" opacity="0.85"/>
+  <path class="rbc-mass-stroke" d="${top}" fill="none" stroke="${pal.stroke}" stroke-width="3"/>
 ${ticks}  <text x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">QUIET FIELD</text>
   <text x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2 + 24).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(quietLabel)}</text>
   <text x="${splitX.toFixed(1)}" y="102" fill="${pal.cap}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(last.tag)} \xB7 ${escapeXml(formatCoverDate(last.date))}</text>
-${sentenceBlock(arc.sentence, padX, sentenceY - 24, width - padX * 2, pal.title, 15)}
+${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal.title, 15)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
 }
 function renderSevered(arc, fullName, width, height, theme, id) {
   const pal = paletteFor("severed", theme);
-  const padX = width === CARD_WIDTH_COVER_OG ? 70 : 48;
+  const bands = coverBottomBands(width, height, { axisLabels: true });
+  const padX = bands.padX;
   const x0 = padX;
   const x1 = width - padX;
-  const chainY = height === CARD_HEIGHT_COVER_OG ? 300 : 200;
-  const sentenceY = height - (height === CARD_HEIGHT_COVER_OG ? 56 : 48);
+  const chainY = Math.min(height >= 600 ? 300 : 200, bands.plotBottom - 90);
   const BLOCK_W = 8;
   const releases = arc.releases;
   const gap = findMaxReleaseGap(releases);
@@ -785,29 +797,29 @@ function renderSevered(arc, fullName, width, height, theme, id) {
   const body = `
   <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("severed")}</text>
   <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
-  <rect x="${gapLeft.toFixed(1)}" y="140" width="${cutW.toFixed(1)}" height="${chainY.toFixed(1)}" fill="${pal.field}"/>
-  <text x="${cutMid.toFixed(1)}" y="${(chainY - 10).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="13" text-anchor="middle" letter-spacing="2">${gap.days}-DAY CUT</text>
-  <text x="${cutMid.toFixed(1)}" y="${(chainY + 12).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">NO RELEASE</text>
-  <line x1="${gapLeft.toFixed(1)}" y1="140" x2="${gapLeft.toFixed(1)}" y2="${chainY + 80}" stroke="${pal.cut}" stroke-width="2" stroke-dasharray="6 6"/>
-  <line x1="${gapRight.toFixed(1)}" y1="140" x2="${gapRight.toFixed(1)}" y2="${chainY + 80}" stroke="${pal.cut}" stroke-width="2" stroke-dasharray="6 6"/>
-${blocks}  <text x="${gapLeft.toFixed(1)}" y="${chainY + 100}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">${escapeXml(gap.from.tag)} \xB7 ${escapeXml(formatCoverDate(gap.from.date))}</text>
-  <text x="${gapRight.toFixed(1)}" y="${chainY + 100}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="start">${escapeXml(gap.to.tag)} \xB7 ${escapeXml(formatCoverDate(gap.to.date))}</text>
-  <text x="${x1}" y="${chainY + 110}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">last ${escapeXml(last.tag)} \xB7 ${escapeXml(formatCoverDate(last.date))}</text>
-${sentenceBlock(arc.sentence, padX, sentenceY - 28, width - padX * 2, pal.title, 14)}
+  <rect class="rbc-gap" x="${gapLeft.toFixed(1)}" y="140" width="${cutW.toFixed(1)}" height="${chainY.toFixed(1)}" fill="${pal.field}"/>
+  <text class="rbc-gap-label" x="${cutMid.toFixed(1)}" y="${(chainY - 10).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="13" text-anchor="middle" letter-spacing="2">${gap.days}-DAY CUT</text>
+  <text class="rbc-gap-label" x="${cutMid.toFixed(1)}" y="${(chainY + 12).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">NO RELEASE</text>
+  <line class="rbc-cut" x1="${gapLeft.toFixed(1)}" y1="140" x2="${gapLeft.toFixed(1)}" y2="${chainY + 80}" stroke="${pal.cut}" stroke-width="2" stroke-dasharray="6 6"/>
+  <line class="rbc-cut" x1="${gapRight.toFixed(1)}" y1="140" x2="${gapRight.toFixed(1)}" y2="${chainY + 80}" stroke="${pal.cut}" stroke-width="2" stroke-dasharray="6 6"/>
+  <g class="rbc-chain">${blocks}  </g>  <text data-rbc-role="axis" x="${gapLeft.toFixed(1)}" y="${Math.min(chainY + 100, bands.axisBaseline ?? bands.plotBottom).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">${escapeXml(gap.from.tag)} \xB7 ${escapeXml(formatCoverDate(gap.from.date))}</text>
+  <text data-rbc-role="axis" x="${gapRight.toFixed(1)}" y="${Math.min(chainY + 100, bands.axisBaseline ?? bands.plotBottom).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="start">${escapeXml(gap.to.tag)} \xB7 ${escapeXml(formatCoverDate(gap.to.date))}</text>
+  <text data-rbc-role="axis" x="${x1}" y="${Math.min(chainY + 110, (bands.axisBaseline ?? bands.plotBottom) + 12).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">last ${escapeXml(last.tag)} \xB7 ${escapeXml(formatCoverDate(last.date))}</text>
+${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal.title, 14)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
 }
 function renderMaiden(arc, fullName, width, height, theme, id) {
   const pal = paletteFor("maiden", theme);
-  const padX = width === CARD_WIDTH_COVER_OG ? 70 : 48;
+  const bands = coverBottomBands(width, height, { axisLabels: false });
+  const padX = bands.padX;
   const x0 = padX;
   const x1 = padX + (width - padX * 2) * 0.55;
-  const yTop = height === CARD_HEIGHT_COVER_OG ? 240 : 170;
-  const yBot = height === CARD_HEIGHT_COVER_OG ? 480 : 330;
-  const sentenceY = height - (height === CARD_HEIGHT_COVER_OG ? 40 : 28);
+  const yTop = height >= 600 ? 240 : Math.round(height * 0.386);
+  const yBot = bands.plotBottom;
   const hist = arc.history;
   const cum = arc.cumulative;
-  const titleSize = width === CARD_WIDTH_COVER_OG ? 36 : 26;
+  const titleSize = width >= 1100 ? 36 : 26;
   let path = "";
   if (hist.length >= 2 && cum.length >= 2) {
     const t0 = hist[0].week;
@@ -819,17 +831,17 @@ function renderMaiden(arc, fullName, width, height, theme, id) {
     const pts = hist.map((w, i) => [xAt(w.week), yAt(cum[i])]);
     const top = catmull(pts);
     const area = `${top} L ${x1.toFixed(2)},${yBot.toFixed(2)} L ${x0.toFixed(2)},${yBot.toFixed(2)} Z`;
-    path = `  <path d="${area}" fill="${pal.mass}" opacity="0.35"/>
-  <path d="${top}" fill="none" stroke="${pal.stroke}" stroke-width="4" stroke-linecap="round"/>
+    path = `  <path class="rbc-deck rbc-deck-fill" d="${area}" fill="${pal.mass}" opacity="0.35"/>
+  <path class="rbc-deck rbc-deck-stroke" d="${top}" fill="none" stroke="${pal.stroke}" stroke-width="4" stroke-linecap="round"/>
 `;
   } else {
-    path = `  <path d="M ${x0} ${yBot} L ${x1} ${yTop}" fill="none" stroke="${pal.stroke}" stroke-width="4" stroke-linecap="round"/>
+    path = `  <path class="rbc-deck" d="M ${x0} ${yBot} L ${x1} ${yTop}" fill="none" stroke="${pal.stroke}" stroke-width="4" stroke-linecap="round"/>
 `;
   }
   const body = `
   <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("maiden")}</text>
   <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
-${path}${sentenceBlock(arc.sentence, padX, sentenceY - 24, width - padX * 2, pal.title, 15)}
+${path}${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal.title, 15)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
 }
@@ -1923,7 +1935,7 @@ async function softOptional(promise, fallback) {
     return fallback;
   }
 }
-async function fetchStarHistory(path, weeks, opts = {}) {
+async function fetchStarHistoryResult(path, weeks, opts = {}) {
   const plan = weeks > 52 || opts.include?.cover ? coverHistoryPagePlan(weeks) : historyPagePlan(weeks);
   const left = remainingDeadlineMs(opts);
   const budget = Math.min(opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS, left ?? Infinity);
@@ -1958,7 +1970,7 @@ async function fetchStarHistory(path, weeks, opts = {}) {
   if (history.length < 2 && (abortedForTime || all.length === 0)) {
     if (abortedForTime) throw new GitHubError("network", "Timed out while contacting the GitHub API.");
   }
-  return history;
+  return { weeks: history, truncated: abortedForTime };
 }
 async function fetchOpenCounts(owner, name, opts = {}) {
   const base = (opts.apiBase ?? "https://api.github.com").replace(/\/$/, "");
@@ -2215,7 +2227,8 @@ function starHistoryStatusFromError(err) {
 }
 async function loadStarHistory(path, weeks, opts) {
   try {
-    const data = await fetchStarHistory(path, weeks, opts);
+    const { weeks: data, truncated } = await fetchStarHistoryResult(path, weeks, opts);
+    if (truncated) return { weeks: data, status: "timeout" };
     return { weeks: data, status: data.length >= 2 ? "ok" : "empty" };
   } catch (err) {
     return { weeks: [], status: starHistoryStatusFromError(err) };

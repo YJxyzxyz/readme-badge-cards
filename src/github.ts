@@ -258,11 +258,18 @@ async function softOptional<T>(promise: Promise<T>, fallback: T): Promise<T> {
  * Fetches star history with hard bounds on pages and a soft deadline.
  * Returns `[]` on timeout, rate limit, or any error — callers show an unavailable placeholder.
  */
-export async function fetchStarHistory(
+/** Star-history fetch result. `truncated` means the wall clock cut the crawl mid-way. */
+export interface StarHistoryFetchResult {
+  weeks: StarWeek[];
+  /** True when pages were dropped because the timeout/deadline fired after some data arrived. */
+  truncated: boolean;
+}
+
+export async function fetchStarHistoryResult(
   path: string,
   weeks: number,
   opts: FetchRepoOptions = {},
-): Promise<StarWeek[]> {
+): Promise<StarHistoryFetchResult> {
   const plan = weeks > 52 || opts.include?.cover ? coverHistoryPagePlan(weeks) : historyPagePlan(weeks);
   const left = remainingDeadlineMs(opts);
   const budget = Math.min(opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS, left ?? Infinity);
@@ -300,6 +307,16 @@ export async function fetchStarHistory(
     // Only hard-fail when we truly have nothing usable for a sparkline/deck.
     if (abortedForTime) throw new GitHubError("network", "Timed out while contacting the GitHub API.");
   }
+  // Mid-fetch timeout with partial weeks is truncated — never pretend the crawl finished.
+  return { weeks: history, truncated: abortedForTime };
+}
+
+export async function fetchStarHistory(
+  path: string,
+  weeks: number,
+  opts: FetchRepoOptions = {},
+): Promise<StarWeek[]> {
+  const { weeks: history } = await fetchStarHistoryResult(path, weeks, opts);
   return history;
 }
 
@@ -709,7 +726,9 @@ async function loadStarHistory(
   opts: FetchRepoOptions,
 ): Promise<{ weeks: StarWeek[]; status: StarHistoryStatus }> {
   try {
-    const data = await fetchStarHistory(path, weeks, opts);
+    const { weeks: data, truncated } = await fetchStarHistoryResult(path, weeks, opts);
+    // Partial crawl after a mid-fetch timeout is incomplete — never status "ok".
+    if (truncated) return { weeks: data, status: "timeout" };
     return { weeks: data, status: data.length >= 2 ? "ok" : "empty" };
   } catch (err) {
     return { weeks: [], status: starHistoryStatusFromError(err) };
