@@ -4,6 +4,7 @@ import { colorForLanguage, OTHER_LANGUAGE_COLOR } from "./languages.js";
 import { resolveTheme } from "./themes.js";
 import { COMPACT_DEFAULT_HIDE, DEFAULT_RENDER_OPTIONS, WIDE_DEFAULT_HIDE } from "./types.js";
 import type { LanguageShare, Layout, RenderOptions, RepoData, Section, StarHistoryStatus, StarWeek, Theme } from "./types.js";
+import { isCoverLayout, renderCoverCard, CARD_WIDTH_COVER, CARD_WIDTH_COVER_OG, CARD_HEIGHT_COVER_OG } from "./cover-render.js";
 import {
   CARD_WIDTH_WRAPPED,
   CARD_WIDTH_WRAPPED_OG,
@@ -27,6 +28,7 @@ export const CARD_WIDTH_DEFAULT = 495;
 export const CARD_WIDTH_COMPACT = 380;
 export const CARD_WIDTH_WIDE = 600;
 export const CARD_WIDTH_HERO = 680;
+export { CARD_WIDTH_COVER, CARD_WIDTH_COVER_OG, CARD_HEIGHT_COVER_OG, isCoverLayout, renderCoverCard } from "./cover-render.js";
 /** @deprecated use CARD_WIDTH_DEFAULT — kept for callers that import CARD_WIDTH. */
 export const CARD_WIDTH = CARD_WIDTH_DEFAULT;
 
@@ -49,6 +51,10 @@ export function sparklineUnavailableCopy(status?: StarHistoryStatus): { title: s
 
 export function cardWidthForLayout(layout: Layout): number {
   switch (layout) {
+    case "cover":
+      return CARD_WIDTH_COVER;
+    case "cover-og":
+      return CARD_WIDTH_COVER_OG;
     case "compact":
       return CARD_WIDTH_COMPACT;
     case "wide":
@@ -265,6 +271,9 @@ export function renderCard(
   };
   if (isWrappedLayout(opts.layout)) {
     return renderWrappedCard(data, opts, now);
+  }
+  if (isCoverLayout(opts.layout)) {
+    return renderCoverCard(data, opts, now);
   }
 
   const theme = resolveTheme(opts.theme, opts.colors);

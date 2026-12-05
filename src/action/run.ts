@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { isWrappedLayout, renderCard } from "../core/render.js";
+import { isCoverLayout, isWrappedLayout, renderCard } from "../core/render.js";
 import type { Layout, RenderOptions } from "../core/types.js";
-import { fetchRepoData, GitHubError, STATS_RETRY_ACTION_BUDGET_MS, WRAPPED_ACTION_BUDGET_MS } from "../github.js";
+import { COVER_TOTAL_BUDGET_MS, fetchRepoData, GitHubError, STATS_RETRY_ACTION_BUDGET_MS, WRAPPED_ACTION_BUDGET_MS } from "../github.js";
 import { parseOptions, parseRepo, ParamError } from "../params.js";
 
 export interface ActionInputs {
@@ -29,6 +29,10 @@ export function fileNameForRepo(repo: string, options?: Pick<RenderOptions, "lay
     const year = options?.year ?? now.getUTCFullYear();
     const tag = layout === "wrapped-og" ? "wrapped-og" : "wrapped";
     return `${base}__${tag}-${year}.svg`;
+  }
+  if (isCoverLayout(layout as Layout)) {
+    const tag = layout === "cover-og" ? "cover-og" : "cover";
+    return `${base}__${tag}.svg`;
   }
   return `${base}.svg`;
 }
@@ -83,25 +87,36 @@ export async function run(env: NodeJS.ProcessEnv, deps: RunDeps = {}): Promise<s
   const written: string[] = [];
   const now = deps.now?.() ?? new Date();
   const wrapped = isWrappedLayout(options.layout);
+  const cover = isCoverLayout(options.layout);
   const year = options.year ?? now.getUTCFullYear();
   // One Wrapped Action run emits both README + OG SVGs (distinct filenames).
-  const layouts: Layout[] = wrapped ? ["wrapped", "wrapped-og"] : [options.layout];
+  // Cover likewise emits README + OG frames.
+  const layouts: Layout[] = wrapped
+    ? ["wrapped", "wrapped-og"]
+    : cover
+      ? ["cover", "cover-og"]
+      : [options.layout];
   for (const repo of inputs.repos) {
     const data = await fetchRepoData(repo, {
       token: inputs.token,
       fetch: deps.fetch,
-      sparklineWeeks: wrapped ? Math.max(options.sparklineWeeks, 52) : options.sparklineWeeks,
+      sparklineWeeks: cover ? 360 : wrapped ? Math.max(options.sparklineWeeks, 52) : options.sparklineWeeks,
       contributorsCount: options.contributorsCount,
       year,
-      deadlineMs: wrapped ? Date.now() + WRAPPED_ACTION_BUDGET_MS : undefined,
+      deadlineMs: cover
+        ? Date.now() + Math.max(COVER_TOTAL_BUDGET_MS, WRAPPED_ACTION_BUDGET_MS)
+        : wrapped
+          ? Date.now() + WRAPPED_ACTION_BUDGET_MS
+          : undefined,
       statsRetryBudgetMs: wrapped ? STATS_RETRY_ACTION_BUDGET_MS : undefined,
       include: {
-        history: wrapped || !options.hide.has("sparkline"),
-        contributors: wrapped || !options.hide.has("contributors"),
-        release: !wrapped && !options.hide.has("release"),
-        languages: !wrapped && !options.hide.has("languages"),
-        counts: !wrapped && (!options.hide.has("issues") || !options.hide.has("prs")),
+        history: cover || wrapped || !options.hide.has("sparkline"),
+        contributors: !cover && (wrapped || !options.hide.has("contributors")),
+        release: cover || (!wrapped && !options.hide.has("release")),
+        languages: !cover && !wrapped && !options.hide.has("languages"),
+        counts: !cover && !wrapped && (!options.hide.has("issues") || !options.hide.has("prs")),
         wrapped,
+        cover,
       },
     });
     for (const layout of layouts) {

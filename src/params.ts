@@ -7,7 +7,7 @@ export class ParamError extends Error {
 }
 
 export const REPO_PATTERN = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
-export const LAYOUTS: readonly Layout[] = ["default", "compact", "hero", "wide", "wrapped", "wrapped-og"] as const;
+export const LAYOUTS: readonly Layout[] = ["default", "compact", "hero", "wide", "wrapped", "wrapped-og", "cover", "cover-og"] as const;
 
 export interface CardRequest {
   repo: string;

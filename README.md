@@ -2,7 +2,7 @@
 
 # readme-badge-cards
 
-**Open-source project story cards for GitHub READMEs — language mix, activity, star growth, year-end Repo Wrapped, and shareable PNG/OG.**
+**Open-source project covers for GitHub READMEs — each repo’s own arc shape, plus story cards, year-end Repo Wrapped, and shareable PNG/OG.**
 
 [![CI](https://github.com/YJxyzxyz/readme-badge-cards/actions/workflows/ci.yml/badge.svg)](https://github.com/YJxyzxyz/readme-badge-cards/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -10,15 +10,36 @@
 
 English · [简体中文](README.zh-CN.md)
 
-<img src="assets/card-aurora.svg" alt="Project story card, aurora theme" width="495" />
+<img src="assets/card-cover-marked.svg" alt="Project cover for markedjs/marked — volume / high deck" width="720" />
 
 </div>
 
-One Markdown image URL gives you a **project** card: stars, forks, issues, language mix, last push, **star-growth sparkline**, license, latest release, and top contributors — or a screenshot-friendly **Repo Wrapped** year story. Hosted API or GitHub Action, zero JS on the viewer side.
+One Markdown image URL gives you a **project cover**: the repository’s own arc shape (still-shipping volume, quiet field after the last release, or a release chain cut by silence) — plus classic story cards and screenshot-friendly **Repo Wrapped**. Hosted API or GitHub Action, zero JS on the viewer side.
 
 > This is **not** a personal GitHub stats / streak / trophy clone (see [github-readme-stats](https://github.com/anuraghazra/github-readme-stats) and friends for that). We focus on **repositories** you want to showcase in a project README or docs site.
 
 The images in this README are real fixture renders in [`assets/`](assets), so they work without a deployment.
+
+## Project cover (`layout=cover`)
+
+The main deliverable. Shape is the protagonist — not a stars/forks stats row. Three structures (examples):
+
+| Volume (still shipping) | Split (quiet after last release) | Severed chain (cut by silence) |
+| --- | --- | --- |
+| <img src="assets/card-cover-marked.svg" width="280" alt="marked cover" /> | <img src="assets/card-cover-clsx.svg" width="280" alt="clsx cover" /> | <img src="assets/card-cover-debug.svg" width="280" alt="debug cover" /> |
+
+```markdown
+[![Project cover](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&layout=cover&theme=dark)](https://github.com/owner/name)
+```
+
+Share / OG (PNG):
+
+```text
+https://readme-badge-cards.vercel.app/share?repo=owner/name&theme=dark&layout=cover-og
+https://readme-badge-cards.vercel.app/api/card.png?repo=owner/name&layout=cover-og&theme=dark
+```
+
+Cover SVG and OG PNG are **complete static frames** (safe for GitHub README / crawlers). The landing page adds structure-specific motion; `prefers-reduced-motion` shows the static frame.
 
 ## Story card vs compact pin
 

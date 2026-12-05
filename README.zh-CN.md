@@ -20,6 +20,22 @@
 | --- | --- |
 | <img src="assets/card-story-vs-pin-story.svg" width="420" alt="故事卡" /> | <img src="assets/card-story-vs-pin-compact.svg" width="320" alt="紧凑卡" /> |
 
+## 项目封面（`layout=cover`）
+
+主交付：用仓库自己的弧线形状当主角（持续发版的高台、上次发版后的安静留白、被空档切开的发版链），不是 stars/forks 统计行。
+
+```markdown
+[![Project cover](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&layout=cover&theme=dark)](https://github.com/owner/name)
+```
+
+示例：
+
+| 高台 · marked | 左实右空 · clsx | 被空档切开 · debug |
+| --- | --- | --- |
+| <img src="assets/card-cover-marked.svg" width="280" alt="marked cover" /> | <img src="assets/card-cover-clsx.svg" width="280" alt="clsx cover" /> | <img src="assets/card-cover-debug.svg" width="280" alt="debug cover" /> |
+
+封面 SVG / OG PNG 是**完整静态帧**；落地页有结构相关的动效，并遵守 `prefers-reduced-motion`。
+
 ## Repo Wrapped
 
 一张可分享的「仓库这一年」故事卡——讲的是**项目**，不是个人年报。主标题是固定优先级的**年度结论句**（涨星倍数 → 首次发版 → 社区涌入 → 跨过 N star → 发布 N 次 → 安静维护年），不是裸的 `+N stars`。

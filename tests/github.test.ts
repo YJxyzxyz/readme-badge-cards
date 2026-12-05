@@ -3,6 +3,7 @@ import {
   fetchRepoData,
   fetchReleasesInYear,
   fetchStarHistory,
+  fetchStarHistoryResult,
   fetchStatsJson,
   historyPagePlan,
   requestTimeoutMs,
@@ -116,6 +117,70 @@ describe("fetchStarHistory", () => {
       kind: "network",
     });
   });
+
+  it("keeps partial pages on mid-fetch timeout and marks them truncated (not ok)", async () => {
+    let pages = 0;
+    const fetchMock = routedFetch({
+      "/repos/octo/cat/stargazers/history": () => {
+        pages += 1;
+        if (pages > 2) {
+          const err = new Error("Aborted");
+          err.name = "TimeoutError";
+          throw err;
+        }
+        // Newest-first pages of 30 weeks each.
+        return json(Array.from({ length: 30 }, (_, i) => ({ week: 2_000_000_000 - ((pages - 1) * 30 + i) * 604800, total: 3 })));
+      },
+    });
+    const result = await fetchStarHistoryResult("https://api.github.com/repos/octo/cat", 360, {
+      fetch: fetchMock,
+      include: { cover: true },
+      historyTimeoutMs: 60_000,
+    });
+    expect(pages).toBeGreaterThanOrEqual(3);
+    expect(result.truncated).toBe(true);
+    expect(result.weeks.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("fetchRepoData reports timeout (not ok) when star history crawl is truncated", async () => {
+    let pages = 0;
+    const fetchMock = routedFetch({
+      "/repos/octo/cat": () => json(repoBody),
+      "/repos/octo/cat/languages": () => json({ TypeScript: 1 }),
+      "/repos/octo/cat/stargazers/history": () => {
+        pages += 1;
+        if (pages > 1) {
+          const err = new Error("Aborted");
+          err.name = "TimeoutError";
+          throw err;
+        }
+        return json(Array.from({ length: 30 }, (_, i) => ({ week: 1_700_000_000 - i * 604800, total: 2 })));
+      },
+      "/repos/octo/cat/contributors": () => json([]),
+      "/repos/octo/cat/releases/latest": () => json({ tag_name: "v1.0.0" }),
+      "/repos/octo/cat/releases": () => json([{ tag_name: "v1.0.0", published_at: "2026-01-01T00:00:00Z", draft: false }]),
+      "/graphql": () => graphqlCounts(0, 0),
+    });
+    const data = await fetchRepoData("octo/cat", {
+      fetch: fetchMock,
+      sparklineWeeks: 360,
+      include: {
+        history: true,
+        contributors: false,
+        release: true,
+        languages: false,
+        counts: false,
+        wrapped: false,
+        cover: true,
+      },
+      historyTimeoutMs: 60_000,
+      deadlineMs: Date.now() + 60_000,
+    });
+    expect(data.starHistory?.length).toBeGreaterThanOrEqual(2);
+    expect(data.starHistoryStatus).toBe("timeout");
+    expect(data.starHistoryStatus).not.toBe("ok");
+  });
+
 });
 
 describe("fetchRepoData", () => {

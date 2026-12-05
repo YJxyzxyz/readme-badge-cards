@@ -122,6 +122,11 @@ export interface RepoData {
   starHistoryStatus?: StarHistoryStatus;
   /** Year-scoped Wrapped payload (only populated for `layout=wrapped`). */
   wrapped?: WrappedYearData;
+  /**
+   * Published releases for project cover (`layout=cover`), oldest → newest.
+   * Each date is a UTC calendar day (`YYYY-MM-DD`).
+   */
+  coverReleases?: { tag: string; date: string }[];
 }
 
 export type Section =
@@ -158,7 +163,7 @@ export const COMPACT_DEFAULT_HIDE: readonly Section[] = ["contributors", "releas
 export const WIDE_DEFAULT_HIDE: readonly Section[] = ["contributors"] as const;
 
 export type TitleMode = "canonical" | "requested" | "both";
-export type Layout = "default" | "compact" | "hero" | "wide" | "wrapped" | "wrapped-og";
+export type Layout = "default" | "compact" | "hero" | "wide" | "wrapped" | "wrapped-og" | "cover" | "cover-og";
 
 export interface ThemeColors {
   title: string;

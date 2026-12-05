@@ -36,6 +36,8 @@ describe("action", () => {
     expect(fileNameForRepo("octo/cat")).toBe("octo__cat.svg");
     expect(fileNameForRepo("octo/cat", { layout: "wrapped", year: 2026 })).toBe("octo__cat__wrapped-2026.svg");
     expect(fileNameForRepo("octo/cat", { layout: "wrapped-og", year: 2026 })).toBe("octo__cat__wrapped-og-2026.svg");
+    expect(fileNameForRepo("octo/cat", { layout: "cover" })).toBe("octo__cat__cover.svg");
+    expect(fileNameForRepo("octo/cat", { layout: "cover-og" })).toBe("octo__cat__cover-og.svg");
   });
 
   it("reads inputs from INPUT_* variables including story options", () => {
