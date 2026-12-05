@@ -107,16 +107,18 @@ def render_marked(annotated: bool) -> str:
     t0, t1 = s["weeks"][0], s["weeks"][-1]
     x0, x1 = 70, 1130
     # Plateau sits high: map cumulative so the top surface is a high flat-ish deck
-    y_deck = 200  # top of mass near end
+    # y-axis includes pre-2020 lifetime stars (base ≈ 20,010). The deck
+    # already starts high and only rises gently — not a climb from zero.
+    y_top = 220   # top of mass at current stars
     y_floor = 520
-    c0, c1 = s["cum"][0], s["cum"][-1]
+    c_max = s["cum"][-1]  # current stars (window + baseline)
 
     def x_at(t):
         return x0 + (t - t0) / (t1 - t0) * (x1 - x0)
 
     def y_cum(c):
-        # higher stars → higher on canvas (smaller y)
-        return y_floor - (c - c0) / (c1 - c0) * (y_floor - y_deck)
+        # scale from 0, not from the 2020 window start
+        return y_floor - (c / c_max) * (y_floor - y_top)
 
     pts = [(x_at(t), y_cum(c)) for t, c in zip(s["weeks"], s["cum"])]
     top = catmull(pts)
@@ -141,11 +143,20 @@ def render_marked(annotated: bool) -> str:
             y += 1
     max_m = max(n for _, n in months) or 1
 
-    # Columns drawn as a dense "shipping volume" band across the upper surface
-    col_y0 = 250
-    col_h_max = 200
+    # Columns SIT ON the deck (base = cumulative surface at that month), not the floor.
+    col_h_max = 72
     n = len(months)
     col_w = (x1 - x0) / n
+
+    def cum_at_time(t):
+        # stepwise cumulative (history is weekly)
+        val = s["cum"][0]
+        for tw, c in zip(s["weeks"], s["cum"]):
+            if tw <= t:
+                val = c
+            else:
+                break
+        return val
 
     last = s["releases"][-1]
     sentence = "Still shipping: v18.4.0 landed Nov 30, 2026 — five days before this sketch."
@@ -170,12 +181,14 @@ def render_marked(annotated: bool) -> str:
         if nrel <= 0:
             continue
         cx = x0 + i * col_w
-        h = max(6, (nrel / max_m) * col_h_max)
-        # columns grow upward from a mid shelf so the mass reads as a 高台 of shipping
-        y = y_floor - 40 - h
-        # 2026 columns brighter — still shipping is in the ink
+        h = max(8, (nrel / max_m) * col_h_max)
+        yy, mm = int(key[:4]), int(key[5:7])
+        mid = datetime(yy, mm, 15, tzinfo=timezone.utc).timestamp()
+        deck_y = y_cum(cum_at_time(mid))
+        # sit on the deck: column grows upward from the surface
+        y = deck_y - h
         fill = "#67e8f9" if key.startswith("2026") else "#38bdf8"
-        op = 0.95 if key.startswith("2026") else 0.55
+        op = 0.95 if key.startswith("2026") else 0.7
         body += f'    <rect x="{cx:.2f}" y="{y:.2f}" width="{max(2.2, col_w - 1):.2f}" height="{h:.2f}" fill="{fill}" opacity="{op}"/>\n'
 
     body += "  </g>\n"
@@ -198,16 +211,15 @@ def render_marked(annotated: bool) -> str:
     if annotated:
         body += f'''
   <g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
-    <rect x="620" y="40" width="520" height="200" rx="10" fill="#020617" stroke="#334155" stroke-width="1"/>
-    <text x="640" y="70" fill="#93c5fd" font-size="14" font-weight="700">DATA MAP</text>
-    <text x="640" y="98" fill="#e2e8f0" font-size="13">Blue MASS = cumulative stars in-window (always rising; base ≈ {int(s['base']):,} before 2020-01).</text>
-    <text x="640" y="120" fill="#e2e8f0" font-size="13">Cyan/blue COLUMNS = releases per month (shipping volume).</text>
-    <text x="640" y="142" fill="#e2e8f0" font-size="13">Bright cyan columns = 2026 releases ({rel_2026} this year) — still shipping.</text>
-    <text x="640" y="164" fill="#e2e8f0" font-size="13">Pink cap on the deck = latest release {last['tag']} ({fmt_date(last['date'])}).</text>
-    <text x="640" y="186" fill="#94a3b8" font-size="12">Not weekly new-star velocity (that series dips in 2026 and would fight this conclusion).</text>
-    <text x="640" y="208" fill="#94a3b8" font-size="12">Star history incomplete before Jan 2020 (repo created Jul 24, 2011).</text>
+    <rect x="70" y="112" width="530" height="128" rx="10" fill="#020617" stroke="#334155" stroke-width="1"/>
+    <text x="88" y="134" fill="#93c5fd" font-size="13" font-weight="700">DATA MAP</text>
+    <text x="88" y="154" fill="#e2e8f0" font-size="12">Blue MASS = cumulative stars; y-axis includes the pre-2020 baseline.</text>
+    <text x="88" y="172" fill="#e2e8f0" font-size="12">Deck starts at ≈ {int(s['base']):,} stars (Jan 2020) and rises gently to {int(s['cum'][-1]):,}.</text>
+    <text x="88" y="190" fill="#e2e8f0" font-size="12">COLUMNS sit on the deck = releases per month (not from the floor).</text>
+    <text x="88" y="208" fill="#e2e8f0" font-size="12">Bright cyan = 2026 ({rel_2026} releases). Pink cap = {last['tag']} ({fmt_date(last['date'])}).</text>
+    <text x="88" y="226" fill="#94a3b8" font-size="11">Weekly history starts Jan 2020 (created Jul 24, 2011).</text>
   </g>
-  <text x="{lx:.1f}" y="{ly - 22:.1f}" fill="#f0abfc" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, monospace">{last['tag']}</text>
+  <text x="1130" y="168" fill="#f0abfc" font-size="12" text-anchor="end" font-family="ui-monospace, Menlo, monospace">{last['tag']}</text>
 '''
 
     return svg(body, bg)
@@ -317,110 +329,110 @@ def render_clsx(annotated: bool) -> str:
 
 
 # ---------------------------------------------------------------------------
-# DEBUG — 被空档切开: a release-chain / bar cut open by the 806-day gap
-# Not a green line chart.
+# DEBUG — 被空档切开: a release-chain cut open by the 806-day gap
+# Same event encoding before and after: each release is a fixed-width unit.
+# The silent gap is whitespace proportional to days (time axis), not stretched blocks.
 # ---------------------------------------------------------------------------
 def render_debug(annotated: bool) -> str:
     s = series("debug-js/debug")
-    # Focus on release chain as primary form; gap is a literal void that cuts it
-    rels = [r for r in s["releases"] if r["date"] >= "2016-01-01"]
-    # Use full release list sorted
     rels = sorted(s["releases"], key=lambda r: r["date"])
 
-    # Find the famous gap 4.3.4 → 4.3.5
     gap_a = next(r for r in rels if r["tag"] == "4.3.4")
     gap_b = next(r for r in rels if r["tag"] == "4.3.5")
     gap_days = (date.fromisoformat(gap_b["date"]) - date.fromisoformat(gap_a["date"])).days
 
     last = rels[-1]
-    days_since = (TODAY - date.fromisoformat(last["date"])).days
-
-    # Composition: horizontal BEAD/CHAIN of releases across the middle.
-    # Each release = a block; the gap is a wide empty cut — the shape is severed.
-    # Block height encodes yearly vitality (new stars that year) so late blocks are thinner
-    # = quiet maintenance without being a polyline chart.
 
     by_year_stars = defaultdict(float)
     for h, tot in zip(s["hist_dates"], s["totals"]):
         by_year_stars[h[:4]] += tot
-    # For years before history window, use a nominal mid height from early release era
-    # (honest: no star-history) — mark as unknown with medium stub
 
-    # Layout: title top-left; chain across center; sentence bottom.
-    # Left segment (releases before gap), VOID cut, right segment (after gap).
+    # Linear time axis from first release to last release.
+    t_first = ts(rels[0]["date"])
+    t_last = ts(rels[-1]["date"])
+    x0, x1 = 70, 1130
+    chain_y = 330
+    BLOCK_W = 8  # same width for every release, both sides of the cut
+    PACK_GAP = 1  # only used to un-overlap same-day / dense clusters
 
-    before = [r for r in rels if r["date"] <= gap_a["date"]]
-    after = [r for r in rels if r["date"] >= gap_b["date"]]
-
-    chain_y = 320
-    x_left0, x_left1 = 70, 520   # before-gap segment
-    x_right0, x_right1 = 780, 1130  # after-gap segment
-    # void between 520 and 780
+    def x_time(t):
+        return x0 + (t - t_first) / (t_last - t_first) * (x1 - x0)
 
     def block_height(rdate: str) -> float:
         year = rdate[:4]
         if year in by_year_stars and by_year_stars[year] > 0:
-            # scale: 2020 had 890 → tall; 2026 had 130 → short
             v = by_year_stars[year]
             return 36 + (v / 890.0) * 110
-        # pre-2020 releases: no weekly history — fixed mid stub, labeled in annotated
+        # pre-2020: no weekly history — mid stub, same rule on both sides
         return 70
 
-    def place_blocks(items, x0, x1):
-        if not items:
-            return []
-        slot = (x1 - x0) / len(items)
+    # Place on the time axis, then pack only when equal-width units would overlap.
+    # Packing never changes block width and does not stretch a segment to fill space.
+    xs = [x_time(ts(r["date"])) for r in rels]
+    for i in range(1, len(xs)):
+        min_x = xs[i - 1] + BLOCK_W + PACK_GAP
+        if xs[i] < min_x:
+            xs[i] = min_x
+
+    # If packing overflowed past x1, shift the whole chain left just enough
+    # (preserves relative gaps including the day-proportional silent cut).
+    overflow = xs[-1] + BLOCK_W - x1
+    if overflow > 0:
+        xs = [x - overflow for x in xs]
+
+    i_a = next(i for i, r in enumerate(rels) if r["tag"] == "4.3.4")
+    i_b = next(i for i, r in enumerate(rels) if r["tag"] == "4.3.5")
+    gap_left = xs[i_a] + BLOCK_W
+    gap_right = xs[i_b]
+
+    def blocks_for(indices):
         out = []
-        for i, r in enumerate(items):
-            cx = x0 + i * slot + slot * 0.1
-            bw = max(4, slot * 0.8)
-            bh = block_height(r["date"])
-            out.append((cx, bw, bh, r))
+        for i in indices:
+            out.append((xs[i], BLOCK_W, block_height(rels[i]["date"]), rels[i]))
         return out
 
-    left_blocks = place_blocks(before, x_left0, x_left1)
-    right_blocks = place_blocks(after, x_right0, x_right1)
+    before_idx = [i for i, r in enumerate(rels) if r["date"] <= gap_a["date"]]
+    after_idx = [i for i, r in enumerate(rels) if r["date"] >= gap_b["date"]]
+    left_blocks = blocks_for(before_idx)
+    right_blocks = blocks_for(after_idx)
 
-    sentence = f"Cut by silence: 806 days with no release between 4.3.4 (Mar 17, 2022) and 4.3.5 (May 31, 2024)."
+    # Verify encoding: one width everywhere
+    assert all(b[1] == BLOCK_W for b in left_blocks + right_blocks)
 
-    # Secondary: yearly star totals as a faint step under the void only? Skip — keep form pure.
-    # Show declining year labels as thin floor marks under the whole width for honesty on quieting
+    sentence = "Cut by silence: 806 days with no release between 4.3.4 (Mar 17, 2022) and 4.3.5 (May 31, 2024)."
+
     years_floor = [("2020", 890), ("2021", 692), ("2022", 653), ("2023", 449), ("2024", 353), ("2025", 290), ("2026", 130)]
 
     bg = f'  <rect width="{W}" height="{H}" fill="#071510"/>'
+
+    cut_w = gap_right - gap_left
+    cut_mid = (gap_left + gap_right) / 2
 
     body = f'''
   <text x="70" y="48" fill="#3f7866" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="13" letter-spacing="3">PROJECT COVER · SEVERED CHAIN</text>
   <text x="70" y="96" fill="#a7f3d0" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="40" font-weight="700">debug-js/debug</text>
 
-  <!-- THE CUT (empty gap is structural) -->
-  <rect x="520" y="160" width="260" height="320" fill="#04110c"/>
-  <text x="650" y="300" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">806-DAY CUT</text>
-  <text x="650" y="324" fill="#4b7c6b" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">NO RELEASE</text>
-  <line x1="520" y1="160" x2="520" y2="480" stroke="#34d399" stroke-width="2" stroke-dasharray="6 6"/>
-  <line x1="780" y1="160" x2="780" y2="480" stroke="#34d399" stroke-width="2" stroke-dasharray="6 6"/>
+  <!-- THE CUT: whitespace proportional to the 806-day gap on the time axis -->
+  <rect x="{gap_left:.1f}" y="160" width="{cut_w:.1f}" height="320" fill="#04110c"/>
+  <text x="{cut_mid:.1f}" y="300" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">806-DAY CUT</text>
+  <text x="{cut_mid:.1f}" y="324" fill="#4b7c6b" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">NO RELEASE</text>
+  <line x1="{gap_left:.1f}" y1="160" x2="{gap_left:.1f}" y2="480" stroke="#34d399" stroke-width="2" stroke-dasharray="6 6"/>
+  <line x1="{gap_right:.1f}" y1="160" x2="{gap_right:.1f}" y2="480" stroke="#34d399" stroke-width="2" stroke-dasharray="6 6"/>
 '''
 
-    # Draw left chain (taller earlier blocks)
-    for cx, bw, bh, r in left_blocks:
+    # Same fill + same width on both sides — only position (time) and height (year stars) vary.
+    for cx, bw, bh, r in left_blocks + right_blocks:
         y = chain_y - bh / 2
-        body += f'  <rect x="{cx:.1f}" y="{y:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="2" fill="#10b981" opacity="0.85"/>\n'
-    for cx, bw, bh, r in right_blocks:
-        y = chain_y - bh / 2
-        # later blocks shorter = quieter years
-        body += f'  <rect x="{cx:.1f}" y="{y:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="2" fill="#6ee7b7" opacity="0.75"/>\n'
+        body += f'  <rect x="{cx:.1f}" y="{y:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="1" fill="#34d399" opacity="0.9"/>\n'
 
-    # Tag the gap edges
     body += f'''
-  <text x="510" y="500" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="end">4.3.4 · Mar 17, 2022</text>
-  <text x="790" y="500" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="start">4.3.5 · May 31, 2024</text>
-  <text x="1130" y="500" fill="#4b7c6b" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="end">last {last['tag']} · {fmt_date(last['date'])}</text>
+  <text x="{gap_left:.1f}" y="500" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="end">4.3.4 · Mar 17, 2022</text>
+  <text x="{gap_right - 6:.1f}" y="500" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="end">4.3.5 · May 31, 2024</text>
+  <text x="{xs[-1] + BLOCK_W:.1f}" y="518" fill="#4b7c6b" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="end">last {last['tag']} · {fmt_date(last['date'])}</text>
 
   <text x="70" y="590" fill="#ecfdf5" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="18" font-weight="600">{escape(sentence)}</text>
 '''
 
-    # Tiny declining vitality legend along bottom edge as secondary labeled texture (optional thin bars)
-    # Place under title area as a row of year stubs — secondary, labeled in annotated only
     if annotated:
         vx0 = 70
         for i, (year, stars) in enumerate(years_floor):
@@ -430,20 +442,18 @@ def render_debug(annotated: bool) -> str:
 
         body += f'''
   <g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
-    <rect x="620" y="40" width="520" height="175" rx="10" fill="#020c09" stroke="#115e59" stroke-width="1"/>
-    <text x="640" y="68" fill="#6ee7b7" font-size="14" font-weight="700">DATA MAP</text>
-    <text x="640" y="94" fill="#d1fae5" font-size="13">BLOCKS = individual GitHub Releases (chain of shipping events).</text>
-    <text x="640" y="116" fill="#d1fae5" font-size="13">Block height = that year’s new stars when known (2020–2026 history).</text>
-    <text x="640" y="138" fill="#d1fae5" font-size="13">Pre-2020 blocks use a mid stub (no weekly star history for those years).</text>
-    <text x="640" y="160" fill="#d1fae5" font-size="13">CENTER VOID = the 806-day cut between {gap_a['tag']} and {gap_b['tag']}.</text>
-    <text x="640" y="182" fill="#6ee7b7" font-size="12">Top mini-bars (annotated only) = yearly new stars 2020–2026 (890→130). Not the primary form.</text>
+    <rect x="620" y="28" width="520" height="168" rx="10" fill="#020c09" stroke="#115e59" stroke-width="1"/>
+    <text x="640" y="54" fill="#6ee7b7" font-size="14" font-weight="700">DATA MAP</text>
+    <text x="640" y="78" fill="#d1fae5" font-size="13">Each BLOCK is one Release, same {BLOCK_W}px width before and after the cut.</text>
+    <text x="640" y="100" fill="#d1fae5" font-size="13">X follows calendar time ({fmt_date(rels[0]['date'])} → {fmt_date(last['date'])}).</text>
+    <text x="640" y="122" fill="#d1fae5" font-size="13">VOID width = {gap_days} days on that scale — whitespace, not bigger blocks.</text>
+    <text x="640" y="144" fill="#d1fae5" font-size="13">Height = that year’s new stars (2020–2026). Pre-2020 = mid stub.</text>
+    <text x="640" y="166" fill="#6ee7b7" font-size="12">Dense days pack sideways at the same width; later releases are not inflated.</text>
   </g>
 '''
-    else:
-        # On clean cover, still show a subtle height legend? Skip — keep the severed chain pure.
-        pass
 
     return svg(body, bg)
+
 
 
 def write(name: str, content: str):
