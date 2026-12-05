@@ -71,20 +71,20 @@ function truncate(text, maxWidth, fontSize, bold = false) {
   }
   return chars.join("").trimEnd() + "\u2026";
 }
-function wrapText(text, maxWidth, fontSize, maxLines) {
+function wrapText(text, maxWidth, fontSize, maxLines, bold = false) {
   const words = text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
   const lines = [];
   let current = "";
   for (const word of words) {
     const candidate = current ? `${current} ${word}` : word;
-    if (estimateWidth(candidate, fontSize) <= maxWidth) {
+    if (estimateWidth(candidate, fontSize, bold) <= maxWidth) {
       current = candidate;
       continue;
     }
     if (current) lines.push(current);
     current = "";
     for (const ch of word) {
-      if (current && estimateWidth(current + ch, fontSize) > maxWidth) {
+      if (current && estimateWidth(current + ch, fontSize, bold) > maxWidth) {
         lines.push(current);
         current = "";
       }
@@ -94,7 +94,7 @@ function wrapText(text, maxWidth, fontSize, maxLines) {
   if (current) lines.push(current);
   if (lines.length <= maxLines) return lines;
   const kept = lines.slice(0, maxLines);
-  kept[maxLines - 1] = truncate(kept[maxLines - 1] + "\u2026", maxWidth, fontSize);
+  kept[maxLines - 1] = truncate(kept[maxLines - 1] + "\u2026", maxWidth, fontSize, bold);
   return kept;
 }
 
@@ -343,7 +343,7 @@ function placeReleaseXs(dates, x0, x1, t0, t1, blockW) {
 function utcToday(now) {
   return now.toISOString().slice(0, 10);
 }
-function classifyCoverStructure(releases, history, currentStars, now) {
+function classifyCoverStructure(releases, history, currentStars, now, opts = {}) {
   const today = utcToday(now);
   const last = releases[releases.length - 1];
   const trailing = last ? daysBetween(last.date, today) : 0;
@@ -354,11 +354,21 @@ function classifyCoverStructure(releases, history, currentStars, now) {
   if (last && trailing >= 365 && releases.length >= 3) {
     return "split";
   }
-  const ageDays = history.length ? history.length * 7 : 0;
-  if (currentStars < 500 || releases.length > 0 && releases.length <= 3 && ageDays < 400) {
+  const first = releases[0];
+  const releaseAgeDays = first ? daysBetween(first.date, today) : void 0;
+  const historyTrustworthy = !opts.historyIncomplete && history.length >= 8;
+  const historyAgeDays = historyTrustworthy ? history.length * 7 : void 0;
+  const ageDays = releaseAgeDays ?? historyAgeDays;
+  if (currentStars < 500) {
+    if (ageDays !== void 0 && ageDays < 500) return "maiden";
+    if (ageDays === void 0 && !opts.historyIncomplete) return "maiden";
+  }
+  if (releases.length > 0 && releases.length <= 3 && ageDays !== void 0 && ageDays < 400) {
     return "maiden";
   }
-  if (releases.length <= 2 && history.length < 26) return "maiden";
+  if (releases.length <= 2 && historyTrustworthy && history.length < 26 && currentStars < 2e3) {
+    return "maiden";
+  }
   return "volume";
 }
 function buildCoverSentence(structure, releases, currentStars, history, now) {
@@ -386,19 +396,26 @@ function buildCoverArc(input) {
   const now = input.now ?? /* @__PURE__ */ new Date();
   const releases = [...input.releases].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.tag.localeCompare(b.tag));
   const { baseline, cumulative } = buildCumulative(input.history, input.currentStars);
-  const structure = classifyCoverStructure(releases, input.history, input.currentStars, now);
+  const historyIncomplete = Boolean(input.historyIncomplete) || input.history.length < 2;
+  const structure = classifyCoverStructure(releases, input.history, input.currentStars, now, {
+    historyIncomplete
+  });
   const gap = findMaxReleaseGap(releases);
   const last = releases[releases.length - 1];
   const daysSinceLastRelease = last ? daysBetween(last.date, utcToday(now)) : void 0;
+  let sentence = buildCoverSentence(structure, releases, input.currentStars, input.history, now);
+  if (historyIncomplete && input.history.length < 52) {
+    sentence = `${sentence} Star history incomplete.`;
+  }
   return {
     structure,
-    sentence: buildCoverSentence(structure, releases, input.currentStars, input.history, now),
+    sentence,
     baselineStars: baseline,
     cumulative,
     currentStars: input.currentStars,
     releases,
     history: input.history,
-    historyPartial: input.history.length < 52,
+    historyPartial: historyIncomplete || input.history.length < 52,
     maxGapDays: gap.days || void 0,
     daysSinceLastRelease,
     lastRelease: last
@@ -460,6 +477,10 @@ function structureLabel(s) {
     case "maiden":
       return "PROJECT COVER \xB7 MAIDEN VOYAGE";
   }
+}
+function sentenceBlock(text, x, y, width, fill, fontSize = 15) {
+  const lines = wrapText(text, Math.max(120, Math.floor(width * 0.92)), fontSize, 3, true);
+  return lines.map((line, i) => `  <text x="${x}" y="${y + i * (fontSize + 5)}" fill="${fill}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${fontSize}" font-weight="600">${escapeXml(line)}</text>`).join("\n");
 }
 function paletteFor(structure, theme) {
   if (structure === "split") {
@@ -534,8 +555,8 @@ function renderVolume(arc, fullName, width, height, theme, id) {
       `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`,
       `  <text x="${padX}" y="48" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("volume")}</text>
   <text x="${padX}" y="96" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="28" font-weight="700">${escapeXml(fullName)}</text>
-  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>
-  <text x="${padX}" y="160" fill="${pal.muted}" font-size="13">Not enough star history yet to draw the deck.</text>`,
+  <text x="${padX}" y="160" fill="${pal.muted}" font-size="13">Not enough star history yet to draw the deck.</text>
+${sentenceBlock(arc.sentence, padX, sentenceY - 20, width - padX * 2, pal.title, 15)}`,
       id
     );
   }
@@ -618,7 +639,7 @@ function renderVolume(arc, fullName, width, height, theme, id) {
   <path d="${top}" fill="none" stroke="${pal.stroke}" stroke-width="3" stroke-linecap="round"/>
   <g id="release-mass">
 ${cols}  </g>
-${years}${cap}  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>
+${years}${cap}${sentenceBlock(arc.sentence, padX, sentenceY - 24, width - padX * 2, pal.title, 15)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
 }
@@ -633,22 +654,43 @@ function renderSplit(arc, fullName, width, height, theme, id) {
   const hist = arc.history;
   const cum = arc.cumulative;
   const last = arc.lastRelease;
-  if (!last || !hist.length) {
+  if (!last) {
     return shell(
       width,
       height,
       `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`,
       `  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}</text>
   <text x="${padX}" y="84" fill="${pal.title}" font-size="28" font-weight="700">${escapeXml(fullName)}</text>
-  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>`,
+  <text x="${padX}" y="160" fill="${pal.muted}" font-size="13">No release history yet \u2014 cannot draw the quiet field.</text>
+${sentenceBlock(arc.sentence, padX, sentenceY - 20, width - padX * 2, pal.title, 15)}`,
       id
     );
   }
-  const t0 = hist[0].week;
-  const t1 = hist[hist.length - 1].week;
+  const firstRelease = arc.releases[0] ?? last;
   const lastT = Date.parse(`${last.date}T00:00:00Z`) / 1e3;
+  const t0 = hist.length ? hist[0].week : Date.parse(`${firstRelease.date}T00:00:00Z`) / 1e3;
+  const t1 = hist.length ? hist[hist.length - 1].week : lastT + Math.max(7 * 86400, (arc.daysSinceLastRelease ?? 365) * 86400);
   const xAt = (t) => x0 + (t - t0) / Math.max(1, t1 - t0) * (x1 - x0);
   const splitX = xAt(Math.min(t1, Math.max(t0, lastT)));
+  if (!hist.length) {
+    const midX2 = (splitX + x1) / 2;
+    const quietLabel2 = arc.daysSinceLastRelease !== void 0 ? `${arc.daysSinceLastRelease} DAYS \xB7 NO RELEASE` : "NO RELEASE";
+    const titleSize2 = width === CARD_WIDTH_COVER_OG ? 36 : 26;
+    const leftW = Math.max(8, splitX - x0);
+    const body2 = `
+  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}</text>
+  <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize2}" font-weight="700">${escapeXml(fullName)}</text>
+  <rect x="${x0.toFixed(1)}" y="${yTop}" width="${leftW.toFixed(1)}" height="${(yBot - yTop).toFixed(1)}" fill="${pal.mass}" opacity="0.55"/>
+  <rect x="${splitX.toFixed(1)}" y="110" width="${(x1 - splitX).toFixed(1)}" height="${(yBot - 90).toFixed(1)}" fill="${pal.field}"/>
+  <line x1="${splitX.toFixed(1)}" y1="110" x2="${splitX.toFixed(1)}" y2="${yBot + 20}" stroke="${pal.cut}" stroke-width="3"/>
+  <text x="${(x0 + splitX) / 2}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.bright}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle" letter-spacing="2">SHIPPED</text>
+  <text x="${midX2.toFixed(1)}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">QUIET FIELD</text>
+  <text x="${midX2.toFixed(1)}" y="${((yTop + yBot) / 2 + 24).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(quietLabel2)}</text>
+  <text x="${splitX.toFixed(1)}" y="102" fill="${pal.cap}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(last.tag)} \xB7 ${escapeXml(formatCoverDate(last.date))}</text>
+${sentenceBlock(arc.sentence, padX, sentenceY - 24, width - padX * 2, pal.title, 15)}
+`;
+    return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body2, id);
+  }
   const pts = [];
   let c0 = cum[0] ?? arc.baselineStars;
   let c1 = c0;
@@ -692,7 +734,7 @@ function renderSplit(arc, fullName, width, height, theme, id) {
 ${ticks}  <text x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">QUIET FIELD</text>
   <text x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2 + 24).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(quietLabel)}</text>
   <text x="${splitX.toFixed(1)}" y="102" fill="${pal.cap}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(last.tag)} \xB7 ${escapeXml(formatCoverDate(last.date))}</text>
-  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>
+${sentenceBlock(arc.sentence, padX, sentenceY - 24, width - padX * 2, pal.title, 15)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
 }
@@ -701,8 +743,8 @@ function renderSevered(arc, fullName, width, height, theme, id) {
   const padX = width === CARD_WIDTH_COVER_OG ? 70 : 48;
   const x0 = padX;
   const x1 = width - padX;
-  const chainY = height === CARD_HEIGHT_COVER_OG ? 330 : 230;
-  const sentenceY = height - (height === CARD_HEIGHT_COVER_OG ? 40 : 28);
+  const chainY = height === CARD_HEIGHT_COVER_OG ? 300 : 200;
+  const sentenceY = height - (height === CARD_HEIGHT_COVER_OG ? 56 : 48);
   const BLOCK_W = 8;
   const releases = arc.releases;
   const gap = findMaxReleaseGap(releases);
@@ -750,8 +792,8 @@ function renderSevered(arc, fullName, width, height, theme, id) {
   <line x1="${gapRight.toFixed(1)}" y1="140" x2="${gapRight.toFixed(1)}" y2="${chainY + 80}" stroke="${pal.cut}" stroke-width="2" stroke-dasharray="6 6"/>
 ${blocks}  <text x="${gapLeft.toFixed(1)}" y="${chainY + 100}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">${escapeXml(gap.from.tag)} \xB7 ${escapeXml(formatCoverDate(gap.from.date))}</text>
   <text x="${gapRight.toFixed(1)}" y="${chainY + 100}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="start">${escapeXml(gap.to.tag)} \xB7 ${escapeXml(formatCoverDate(gap.to.date))}</text>
-  <text x="${x1}" y="${chainY + 118}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">last ${escapeXml(last.tag)} \xB7 ${escapeXml(formatCoverDate(last.date))}</text>
-  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="15" font-weight="600">${escapeXml(arc.sentence)}</text>
+  <text x="${x1}" y="${chainY + 110}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">last ${escapeXml(last.tag)} \xB7 ${escapeXml(formatCoverDate(last.date))}</text>
+${sentenceBlock(arc.sentence, padX, sentenceY - 28, width - padX * 2, pal.title, 14)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
 }
@@ -787,7 +829,7 @@ function renderMaiden(arc, fullName, width, height, theme, id) {
   const body = `
   <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("maiden")}</text>
   <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
-${path}  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>
+${path}${sentenceBlock(arc.sentence, padX, sentenceY - 24, width - padX * 2, pal.title, 15)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
 }
@@ -809,11 +851,14 @@ function renderCoverCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
     const day = data.pushedAt ? data.pushedAt.slice(0, 10) : now.toISOString().slice(0, 10);
     releases.push({ tag: data.latestRelease, date: day });
   }
+  const history = data.starHistory ?? [];
+  const historyIncomplete = data.starHistoryStatus !== void 0 ? data.starHistoryStatus !== "ok" : history.length < 2;
   const arc = buildCoverArc({
-    history: data.starHistory ?? [],
+    history,
     releases,
     currentStars: data.stars,
-    now
+    now,
+    historyIncomplete
   });
   switch (arc.structure) {
     case "split":
@@ -1778,8 +1823,8 @@ var GitHubError = class extends Error {
 var MAX_HISTORY_PAGES = 2;
 var COVER_HISTORY_PAGES_MAX = 12;
 var COVER_HISTORY_WEEKS_MAX = 360;
-var COVER_HISTORY_TIMEOUT_MS = 6e3;
-var COVER_TOTAL_BUDGET_MS = 8e3;
+var COVER_HISTORY_TIMEOUT_MS = 8500;
+var COVER_TOTAL_BUDGET_MS = 9500;
 var HISTORY_PER_PAGE_MAX = 30;
 var HISTORY_TIMEOUT_MS = 4e3;
 var DEFAULT_TIMEOUT_MS = 1e4;
@@ -1887,23 +1932,31 @@ async function fetchStarHistory(path, weeks, opts = {}) {
   let abortedForTime = false;
   for (let page = 1; page <= plan.pages; page++) {
     const remaining = budget - (Date.now() - started);
-    if (remaining <= 50) {
+    if (remaining <= 80) {
       abortedForTime = true;
       break;
     }
-    const { data } = await getJson(
-      `${path}/stargazers/history?per_page=${plan.perPage}&page=${page}`,
-      opts,
-      "2026-03-10",
-      Math.min(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS, remaining)
-    );
-    if (!Array.isArray(data) || data.length === 0) break;
-    all.push(...data);
-    if (data.length < plan.perPage) break;
+    try {
+      const { data } = await getJson(
+        `${path}/stargazers/history?per_page=${plan.perPage}&page=${page}`,
+        opts,
+        "2026-03-10",
+        Math.min(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS, remaining)
+      );
+      if (!Array.isArray(data) || data.length === 0) break;
+      all.push(...data);
+      if (data.length < plan.perPage) break;
+    } catch (err) {
+      if (all.length > 0) {
+        abortedForTime = true;
+        break;
+      }
+      throw err;
+    }
   }
   const history = normaliseStarHistory(all, plan.weeks);
-  if (abortedForTime && history.length < 2) {
-    throw new GitHubError("network", "Timed out while contacting the GitHub API.");
+  if (history.length < 2 && (abortedForTime || all.length === 0)) {
+    if (abortedForTime) throw new GitHubError("network", "Timed out while contacting the GitHub API.");
   }
   return history;
 }
@@ -2258,17 +2311,16 @@ async function fetchRepoData(repo, opts = {}) {
     null
   ) : Promise.resolve(null);
   const countsP = include.counts && !include.wrapped ? softOptional(fetchOpenCounts(owner, name, opts), null) : Promise.resolve(null);
-  const coverReleasesP = include.cover ? softOptional(fetchCoverReleases(path, historyOpts), []) : Promise.resolve([]);
-  const [languages, historyResult, contributors, latestRelease, counts, coverReleases] = await Promise.all([
+  const [languages, historyResult, contributors, latestRelease, counts] = await Promise.all([
     languagesP,
     historyP,
     contributorsP,
     releaseP,
-    countsP,
-    coverReleasesP
+    countsP
   ]);
   const starHistory = historyResult.weeks;
   const starHistoryStatus = historyResult.status;
+  const coverReleases = include.cover ? await softOptional(fetchCoverReleases(path, historyOpts), []) : [];
   const wrapped = include.wrapped ? await softOptional(
     fetchWrappedYearData(path, owner, name, year, info.stargazers_count, starHistory, opts),
     { year }

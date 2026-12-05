@@ -138,6 +138,7 @@ export function classifyCoverStructure(
   history: StarWeek[],
   currentStars: number,
   now: Date,
+  opts: { historyIncomplete?: boolean } = {},
 ): CoverStructure {
   const today = utcToday(now);
   const last = releases[releases.length - 1];
@@ -154,12 +155,23 @@ export function classifyCoverStructure(
     return "split";
   }
 
-  // Maiden: young / short cumulative window with little history.
-  const ageDays = history.length ? history.length * 7 : 0;
-  if (currentStars < 500 || (releases.length > 0 && releases.length <= 3 && ageDays < 400)) {
+  // Maiden: young project — never because star history was truncated/empty.
+  const first = releases[0];
+  const releaseAgeDays = first ? daysBetween(first.date, today) : undefined;
+  const historyTrustworthy = !opts.historyIncomplete && history.length >= 8;
+  const historyAgeDays = historyTrustworthy ? history.length * 7 : undefined;
+  const ageDays = releaseAgeDays ?? historyAgeDays;
+
+  if (currentStars < 500) {
+    if (ageDays !== undefined && ageDays < 500) return "maiden";
+    if (ageDays === undefined && !opts.historyIncomplete) return "maiden";
+  }
+  if (releases.length > 0 && releases.length <= 3 && ageDays !== undefined && ageDays < 400) {
     return "maiden";
   }
-  if (releases.length <= 2 && history.length < 26) return "maiden";
+  if (releases.length <= 2 && historyTrustworthy && history.length < 26 && currentStars < 2_000) {
+    return "maiden";
+  }
 
   return "volume";
 }
@@ -200,24 +212,33 @@ export function buildCoverArc(input: {
   releases: CoverRelease[];
   currentStars: number;
   now?: Date;
+  /** True when star history was truncated, timed out, or otherwise incomplete. */
+  historyIncomplete?: boolean;
 }): CoverArc {
   const now = input.now ?? new Date();
   const releases = [...input.releases].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.tag.localeCompare(b.tag)));
   const { baseline, cumulative } = buildCumulative(input.history, input.currentStars);
-  const structure = classifyCoverStructure(releases, input.history, input.currentStars, now);
+  const historyIncomplete = Boolean(input.historyIncomplete) || input.history.length < 2;
+  const structure = classifyCoverStructure(releases, input.history, input.currentStars, now, {
+    historyIncomplete,
+  });
   const gap = findMaxReleaseGap(releases);
   const last = releases[releases.length - 1];
   const daysSinceLastRelease = last ? daysBetween(last.date, utcToday(now)) : undefined;
+  let sentence = buildCoverSentence(structure, releases, input.currentStars, input.history, now);
+  if (historyIncomplete && input.history.length < 52) {
+    sentence = `${sentence} Star history incomplete.`;
+  }
 
   return {
     structure,
-    sentence: buildCoverSentence(structure, releases, input.currentStars, input.history, now),
+    sentence,
     baselineStars: baseline,
     cumulative,
     currentStars: input.currentStars,
     releases,
     history: input.history,
-    historyPartial: input.history.length < 52,
+    historyPartial: historyIncomplete || input.history.length < 52,
     maxGapDays: gap.days || undefined,
     daysSinceLastRelease,
     lastRelease: last,

@@ -2,7 +2,7 @@
 
 ## Live product renders (this PR)
 
-Generated via `layout=cover` / `cover-og` TypeScript pipeline on 2026-12-05:
+Regenerated via `layout=cover` / `cover-og` TypeScript pipeline with **complete** star history (`hist=360`, `status=ok`) on 2026-12-05 (Asia/Shanghai):
 
 | Repo | Structure | Files |
 |------|-----------|-------|
@@ -12,12 +12,29 @@ Generated via `layout=cover` / `cover-og` TypeScript pipeline on 2026-12-05:
 
 Approved review sketches (reference): `marked-cover.*`, `clsx-cover.*`, `debug-cover.*`, annotated PNGs, `contact-sheet-clean.png`.
 
+## Review fixes in this round
+
+- Incomplete star history no longer freezes a blank cover in CDN (`X-RBC-Cover-Incomplete` + short TTL).
+- Split still draws the last-release **cutoff + quiet field** even when star history is empty (honest incomplete label allowed; shape is required).
+- Truncated/incomplete history does **not** reclassify a repo as maiden — keep release-based structure.
+- Debug long absolute-date sentence wraps (bold-aware) instead of clipping the card edge.
+- Share page uses the same three structure-specific keyframe sets as the landing (not one shared fade), with `prefers-reduced-motion`.
+
+## No-login motion preview
+
+Open locally (no Vercel auth):
+
+```text
+previews/v0.5-cover/motion-preview.html
+```
+
+Uses the regenerated `live-*-cover.svg` files and the three landing/share motion performances (Replay button included).
+
 ## Landing / share motion
 
-- `public/index.html` hero uses the three approved covers with **structure-specific** CSS performances (volume deck rise, split left-fill, severed chain cut). Not one shared fade.
-- `prefers-reduced-motion: reduce` → static frames, no looping motion.
+- `public/index.html` hero: structure-specific CSS (volume deck rise, split left-fill, severed chain cut).
+- `src/share-page.ts`: cover share stages use `data-structure` + the same keyframes; optional `structure=` query (samples mapped for marked/clsx/debug).
 - README SVG + OG PNG remain complete static frames (no SMIL / CSS animation inside the card SVG).
-- `src/share-page.ts` defaults to cover-og PNG for `og:image` (still server-rendered meta). Wrapped share still works with `layout=wrapped`.
 
 ## How to try
 

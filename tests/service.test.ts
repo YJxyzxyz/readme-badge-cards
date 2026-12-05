@@ -133,6 +133,25 @@ describe("handleCardPngRequest / share page", () => {
     expect(res.body.indexOf('property="og:image"')).toBeLessThan(res.body.indexOf("<body"));
   });
 
+  it("uses structure-specific cover motion on the share page (not one shared fade)", () => {
+    const split = handleSharePageRequest(new URLSearchParams("repo=lukeed/clsx&layout=cover-og"));
+    expect(split.body).toContain('data-structure="split"');
+    expect(split.body).toContain("split-fill");
+    expect(split.body).toContain("prefers-reduced-motion");
+    expect(split.body).toContain('class="stage cover-stage"');
+    expect(split.body).toContain("@keyframes split-fill");
+    expect(split.body).toContain("@keyframes volume-deck");
+    expect(split.body).toContain("@keyframes severed-chain");
+
+    const severed = handleSharePageRequest(new URLSearchParams("repo=debug-js/debug&structure=severed"));
+    expect(severed.body).toContain('data-structure="severed"');
+    expect(severed.body).toContain("severed-chain");
+
+    const volume = handleSharePageRequest(new URLSearchParams("repo=markedjs/marked&layout=cover"));
+    expect(volume.body).toContain('data-structure="volume"');
+    expect(volume.body).toContain("volume-deck");
+  });
+
   it("keeps Wrapped share pages when layout=wrapped is requested", () => {
     const res = handleSharePageRequest(new URLSearchParams("repo=octo/cat&theme=aurora&year=2026&layout=wrapped"));
     expect(res.body).toContain("layout=wrapped-og");

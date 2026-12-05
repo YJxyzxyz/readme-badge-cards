@@ -114,14 +114,14 @@ export function truncate(text: string, maxWidth: number, fontSize: number, bold 
 }
 
 /** Greedy word wrap into at most `maxLines` lines; the last line is ellipsised if text remains. */
-export function wrapText(text: string, maxWidth: number, fontSize: number, maxLines: number): string[] {
+export function wrapText(text: string, maxWidth: number, fontSize: number, maxLines: number, bold = false): string[] {
   const words = text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
   const lines: string[] = [];
   let current = "";
 
   for (const word of words) {
     const candidate = current ? `${current} ${word}` : word;
-    if (estimateWidth(candidate, fontSize) <= maxWidth) {
+    if (estimateWidth(candidate, fontSize, bold) <= maxWidth) {
       current = candidate;
       continue;
     }
@@ -129,7 +129,7 @@ export function wrapText(text: string, maxWidth: number, fontSize: number, maxLi
     current = "";
     // Break very long tokens (URLs, CJK text without spaces) character by character.
     for (const ch of word) {
-      if (current && estimateWidth(current + ch, fontSize) > maxWidth) {
+      if (current && estimateWidth(current + ch, fontSize, bold) > maxWidth) {
         lines.push(current);
         current = "";
       }
@@ -140,6 +140,6 @@ export function wrapText(text: string, maxWidth: number, fontSize: number, maxLi
 
   if (lines.length <= maxLines) return lines;
   const kept = lines.slice(0, maxLines);
-  kept[maxLines - 1] = truncate(kept[maxLines - 1]! + "…", maxWidth, fontSize);
+  kept[maxLines - 1] = truncate(kept[maxLines - 1]! + "…", maxWidth, fontSize, bold);
   return kept;
 }

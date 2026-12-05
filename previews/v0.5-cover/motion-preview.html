@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>v0.5 cover motion preview (no login)</title>
+  <style>
+    :root { color-scheme: dark; --bg:#070b14; --fg:#e6edf3; --muted:#8b949e; --line:#243044; --card:#0e1524; }
+    body { margin:0; font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:var(--bg); color:var(--fg); }
+    main { max-width: 1100px; margin: 0 auto; padding: 36px 20px 80px; }
+    h1 { font-size: 24px; margin: 0 0 8px; }
+    p { color: var(--muted); max-width: 60ch; }
+    .note { font: 12px/1.4 ui-monospace, Menlo, monospace; color: var(--muted); margin: 0 0 24px; }
+    .covers { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .cover-card {
+      position: relative; margin: 0; border-radius: 14px; overflow: hidden;
+      border: 1px solid var(--line); background: var(--card); aspect-ratio: 1200 / 630;
+      transform: translateY(18px); opacity: 0;
+    }
+    .cover-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cover-card .tag {
+      position: absolute; left: 12px; top: 12px; z-index: 2;
+      font: 11px/1 ui-monospace, Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase;
+      padding: 6px 8px; border-radius: 999px; background: rgba(0,0,0,.55); color: #e2e8f0; border: 1px solid rgba(255,255,255,.12);
+    }
+    .cover-card[data-structure="volume"] { animation: volume-rise 1.15s cubic-bezier(.2,.8,.2,1) .05s forwards; }
+    .cover-card[data-structure="split"] { animation: split-reveal 1.2s cubic-bezier(.2,.8,.2,1) .18s forwards; }
+    .cover-card[data-structure="severed"] { animation: severed-cut 1.35s cubic-bezier(.2,.8,.2,1) .3s forwards; }
+    .cover-card[data-structure="volume"] img { transform-origin: 50% 100%; animation: volume-deck 1.3s cubic-bezier(.2,.8,.2,1) .05s both; }
+    .cover-card[data-structure="split"] img { clip-path: inset(0 55% 0 0); animation: split-fill 1.25s cubic-bezier(.2,.8,.2,1) .18s forwards; }
+    .cover-card[data-structure="severed"] img { animation: severed-chain 1.4s cubic-bezier(.2,.8,.2,1) .3s both; }
+    @keyframes volume-rise { to { opacity:1; transform:none; } }
+    @keyframes volume-deck { from { transform: scaleY(.86); filter: brightness(.85); } to { transform:none; filter:none; } }
+    @keyframes split-reveal { to { opacity:1; transform:none; } }
+    @keyframes split-fill { to { clip-path: inset(0 0 0 0); } }
+    @keyframes severed-cut { 0% { opacity:0; transform: translateY(18px); } 60% { opacity:1; transform:none; } 100% { opacity:1; transform:none; } }
+    @keyframes severed-chain {
+      0% { filter: brightness(.7); transform: scaleX(.97); }
+      55% { filter: brightness(1); transform: scaleX(1); }
+      70% { filter: contrast(1.05); }
+      100% { filter: none; transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cover-card, .cover-card img { animation: none !important; opacity: 1 !important; transform: none !important; clip-path: none !important; filter: none !important; }
+    }
+    button { margin-top: 20px; font:inherit; font-weight:600; border:0; border-radius:8px; padding:8px 14px; background:#67e8f9; color:#041018; cursor:pointer; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Landing / share motion preview</h1>
+  <p>Same three structure-specific keyframe sets as the product landing and cover share page. Open this file locally — no Vercel login wall.</p>
+  <p class="note">Sources: live-*-cover.svg in this folder (regenerated with complete history). Replay with the button or hard-refresh.</p>
+  <div class="covers" id="covers" aria-label="Structure-specific cover motion">
+    <figure class="cover-card" data-structure="volume">
+      <span class="tag">Volume · marked</span>
+      <img src="./live-marked-cover.svg" width="1200" height="630" alt="markedjs/marked volume cover" />
+    </figure>
+    <figure class="cover-card" data-structure="split">
+      <span class="tag">Split · clsx</span>
+      <img src="./live-clsx-cover.svg" width="1200" height="630" alt="lukeed/clsx split cover" />
+    </figure>
+    <figure class="cover-card" data-structure="severed">
+      <span class="tag">Severed · debug</span>
+      <img src="./live-debug-cover.svg" width="1200" height="630" alt="debug-js/debug severed cover" />
+    </figure>
+  </div>
+  <button type="button" id="replay">Replay motion</button>
+</main>
+<script>
+  document.getElementById("replay").addEventListener("click", () => {
+    for (const el of document.querySelectorAll(".cover-card")) {
+      el.style.animation = "none";
+      const img = el.querySelector("img");
+      if (img) img.style.animation = "none";
+      void el.offsetWidth;
+      el.style.animation = "";
+      if (img) img.style.animation = "";
+    }
+  });
+</script>
+</body>
+</html>

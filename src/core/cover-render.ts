@@ -1,4 +1,4 @@
-import { escapeXml } from "./format.js";
+import { escapeXml, wrapText } from "./format.js";
 import { resolveTheme } from "./themes.js";
 import type { RenderOptions, RepoData, Theme } from "./types.js";
 import { DEFAULT_RENDER_OPTIONS } from "./types.js";
@@ -72,6 +72,15 @@ function structureLabel(s: CoverStructure): string {
     case "maiden":
       return "PROJECT COVER · MAIDEN VOYAGE";
   }
+}
+
+
+function sentenceBlock(text: string, x: number, y: number, width: number, fill: string, fontSize = 15): string {
+  // Measure as bold + keep a small width margin — system UI @ 600 runs wider than the estimate.
+  const lines = wrapText(text, Math.max(120, Math.floor(width * 0.92)), fontSize, 3, true);
+  return lines
+    .map((line, i) => `  <text x="${x}" y="${y + i * (fontSize + 5)}" fill="${fill}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${fontSize}" font-weight="600">${escapeXml(line)}</text>`)
+    .join("\n");
 }
 
 function paletteFor(structure: CoverStructure, theme: Theme): {
@@ -160,8 +169,8 @@ function renderVolume(arc: CoverArc, fullName: string, width: number, height: nu
       `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`,
       `  <text x="${padX}" y="48" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("volume")}</text>
   <text x="${padX}" y="96" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="28" font-weight="700">${escapeXml(fullName)}</text>
-  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>
-  <text x="${padX}" y="160" fill="${pal.muted}" font-size="13">Not enough star history yet to draw the deck.</text>`,
+  <text x="${padX}" y="160" fill="${pal.muted}" font-size="13">Not enough star history yet to draw the deck.</text>
+${sentenceBlock(arc.sentence, padX, sentenceY - 20, width - padX * 2, pal.title, 15)}`,
       id,
     );
   }
@@ -250,7 +259,7 @@ function renderVolume(arc: CoverArc, fullName: string, width: number, height: nu
   <path d="${top}" fill="none" stroke="${pal.stroke}" stroke-width="3" stroke-linecap="round"/>
   <g id="release-mass">
 ${cols}  </g>
-${years}${cap}  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>
+${years}${cap}${sentenceBlock(arc.sentence, padX, sentenceY - 24, width - padX * 2, pal.title, 15)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
 }
@@ -267,23 +276,49 @@ function renderSplit(arc: CoverArc, fullName: string, width: number, height: num
   const cum = arc.cumulative;
   const last = arc.lastRelease;
 
-  if (!last || !hist.length) {
+  if (!last) {
     return shell(
       width,
       height,
       `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`,
       `  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}</text>
   <text x="${padX}" y="84" fill="${pal.title}" font-size="28" font-weight="700">${escapeXml(fullName)}</text>
-  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>`,
+  <text x="${padX}" y="160" fill="${pal.muted}" font-size="13">No release history yet — cannot draw the quiet field.</text>
+${sentenceBlock(arc.sentence, padX, sentenceY - 20, width - padX * 2, pal.title, 15)}`,
       id,
     );
   }
-
-  const t0 = hist[0]!.week;
-  const t1 = hist[hist.length - 1]!.week;
+  // Axis from earliest evidence → now. Even without star history we still draw the cutoff + quiet field.
+  const firstRelease = arc.releases[0] ?? last;
   const lastT = Date.parse(`${last.date}T00:00:00Z`) / 1000;
+  const t0 = hist.length
+    ? hist[0]!.week
+    : Date.parse(`${firstRelease.date}T00:00:00Z`) / 1000;
+  const t1 = hist.length
+    ? hist[hist.length - 1]!.week
+    : lastT + Math.max(7 * 86400, (arc.daysSinceLastRelease ?? 365) * 86400);
   const xAt = (t: number) => x0 + ((t - t0) / Math.max(1, t1 - t0)) * (x1 - x0);
   const splitX = xAt(Math.min(t1, Math.max(t0, lastT)));
+
+  if (!hist.length) {
+    const midX = (splitX + x1) / 2;
+    const quietLabel = arc.daysSinceLastRelease !== undefined ? `${arc.daysSinceLastRelease} DAYS · NO RELEASE` : "NO RELEASE";
+    const titleSize = width === CARD_WIDTH_COVER_OG ? 36 : 26;
+    const leftW = Math.max(8, splitX - x0);
+    const body = `
+  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}</text>
+  <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
+  <rect x="${x0.toFixed(1)}" y="${yTop}" width="${leftW.toFixed(1)}" height="${(yBot - yTop).toFixed(1)}" fill="${pal.mass}" opacity="0.55"/>
+  <rect x="${splitX.toFixed(1)}" y="110" width="${(x1 - splitX).toFixed(1)}" height="${(yBot - 90).toFixed(1)}" fill="${pal.field}"/>
+  <line x1="${splitX.toFixed(1)}" y1="110" x2="${splitX.toFixed(1)}" y2="${yBot + 20}" stroke="${pal.cut}" stroke-width="3"/>
+  <text x="${(x0 + splitX) / 2}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.bright}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle" letter-spacing="2">SHIPPED</text>
+  <text x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">QUIET FIELD</text>
+  <text x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2 + 24).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(quietLabel)}</text>
+  <text x="${splitX.toFixed(1)}" y="102" fill="${pal.cap}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(last.tag)} · ${escapeXml(formatCoverDate(last.date))}</text>
+${sentenceBlock(arc.sentence, padX, sentenceY - 24, width - padX * 2, pal.title, 15)}
+`;
+    return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
+  }
 
   // Cumulative only until last release.
   const pts: [number, number][] = [];
@@ -330,7 +365,7 @@ function renderSplit(arc: CoverArc, fullName: string, width: number, height: num
 ${ticks}  <text x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">QUIET FIELD</text>
   <text x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2 + 24).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(quietLabel)}</text>
   <text x="${splitX.toFixed(1)}" y="102" fill="${pal.cap}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(last.tag)} · ${escapeXml(formatCoverDate(last.date))}</text>
-  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>
+${sentenceBlock(arc.sentence, padX, sentenceY - 24, width - padX * 2, pal.title, 15)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
 }
@@ -340,8 +375,8 @@ function renderSevered(arc: CoverArc, fullName: string, width: number, height: n
   const padX = width === CARD_WIDTH_COVER_OG ? 70 : 48;
   const x0 = padX;
   const x1 = width - padX;
-  const chainY = height === CARD_HEIGHT_COVER_OG ? 330 : 230;
-  const sentenceY = height - (height === CARD_HEIGHT_COVER_OG ? 40 : 28);
+  const chainY = height === CARD_HEIGHT_COVER_OG ? 300 : 200;
+  const sentenceY = height - (height === CARD_HEIGHT_COVER_OG ? 56 : 48);
   const BLOCK_W = 8;
   const releases = arc.releases;
   const gap = findMaxReleaseGap(releases);
@@ -395,8 +430,8 @@ function renderSevered(arc: CoverArc, fullName: string, width: number, height: n
   <line x1="${gapRight.toFixed(1)}" y1="140" x2="${gapRight.toFixed(1)}" y2="${chainY + 80}" stroke="${pal.cut}" stroke-width="2" stroke-dasharray="6 6"/>
 ${blocks}  <text x="${gapLeft.toFixed(1)}" y="${chainY + 100}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">${escapeXml(gap.from.tag)} · ${escapeXml(formatCoverDate(gap.from.date))}</text>
   <text x="${gapRight.toFixed(1)}" y="${chainY + 100}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="start">${escapeXml(gap.to.tag)} · ${escapeXml(formatCoverDate(gap.to.date))}</text>
-  <text x="${x1}" y="${chainY + 118}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">last ${escapeXml(last.tag)} · ${escapeXml(formatCoverDate(last.date))}</text>
-  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="15" font-weight="600">${escapeXml(arc.sentence)}</text>
+  <text x="${x1}" y="${chainY + 110}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">last ${escapeXml(last.tag)} · ${escapeXml(formatCoverDate(last.date))}</text>
+${sentenceBlock(arc.sentence, padX, sentenceY - 28, width - padX * 2, pal.title, 14)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
 }
@@ -432,7 +467,7 @@ function renderMaiden(arc: CoverArc, fullName: string, width: number, height: nu
   const body = `
   <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("maiden")}</text>
   <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
-${path}  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>
+${path}${sentenceBlock(arc.sentence, padX, sentenceY - 24, width - padX * 2, pal.title, 15)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
 }
@@ -463,11 +498,17 @@ export function renderCoverCard(
     releases.push({ tag: data.latestRelease, date: day });
   }
 
+  const history = data.starHistory ?? [];
+  const historyIncomplete =
+    data.starHistoryStatus !== undefined
+      ? data.starHistoryStatus !== "ok"
+      : history.length < 2;
   const arc = buildCoverArc({
-    history: data.starHistory ?? [],
+    history,
     releases,
     currentStars: data.stars,
     now,
+    historyIncomplete,
   });
 
   switch (arc.structure) {

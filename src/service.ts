@@ -83,14 +83,22 @@ export async function handleCardRequest(
     };
     const data = await fetchRepoData(request.repo, fetchOptions);
     const svg = renderCard(data, { ...request.options, year }, now);
+    // Never freeze a blank/incomplete cover in the CDN: short TTL + no long SWR.
+    const coverIncomplete =
+      cover &&
+      (data.starHistoryStatus !== "ok" || !data.starHistory || data.starHistory.length < 2);
+    const maxAge = coverIncomplete ? 60 : request.cacheSeconds;
+    const sMaxAge = coverIncomplete ? 60 : request.cacheSeconds;
+    const swr = coverIncomplete ? 0 : 86_400;
     return {
       status: 200,
       headers: {
         ...BASE_HEADERS,
-        "Cache-Control": cacheHeader(request.cacheSeconds, request.cacheSeconds, 86_400),
+        "Cache-Control": cacheHeader(maxAge, sMaxAge, swr),
         "X-RBC-Requested": data.requestedName ?? request.repo,
         "X-RBC-Canonical": data.fullName,
         "X-RBC-Redirected": data.redirected ? "true" : "false",
+        ...(coverIncomplete ? { "X-RBC-Cover-Incomplete": "true" } : {}),
       },
       body: svg,
     };

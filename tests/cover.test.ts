@@ -185,4 +185,78 @@ describe("cover render", () => {
     const widths = [...svg.matchAll(/width="8"/g)];
     expect(widths.length).toBeGreaterThanOrEqual(7);
   });
+
+  it("split still draws cutoff + quiet field when star history is empty", () => {
+    const data: RepoData = {
+      ...base,
+      fullName: "lukeed/clsx",
+      stars: 9852,
+      starHistory: [],
+      starHistoryStatus: "empty",
+      coverReleases: [
+        { tag: "v1.0.1", date: "2019-01-11" },
+        { tag: "v2.0.0", date: "2023-07-16" },
+        { tag: "v2.1.1", date: "2024-04-23" },
+      ],
+    };
+    const svg = renderCoverCard(data, { layout: "cover" }, new Date("2026-12-05T00:00:00Z"));
+    expect(svg).toContain("QUIET FIELD");
+    expect(svg).toContain("SPLIT");
+    expect(svg).not.toContain("Not enough star history");
+  });
+
+  it("does not reclassify truncated history as maiden when releases say volume", () => {
+    // Frequent shipping — no year-long hole — so structure is volume even with empty history.
+    const releases: CoverRelease[] = [
+      { tag: "v10.0.0", date: "2025-01-01" },
+      { tag: "v11.0.0", date: "2025-03-01" },
+      { tag: "v12.0.0", date: "2025-05-01" },
+      { tag: "v13.0.0", date: "2025-07-01" },
+      { tag: "v14.0.0", date: "2025-09-01" },
+      { tag: "v15.0.0", date: "2026-01-15" },
+      { tag: "v16.0.0", date: "2026-11-15" },
+    ];
+    const s = classifyCoverStructure(releases, [], 30000, new Date("2026-12-05T00:00:00Z"), {
+      historyIncomplete: true,
+    });
+    expect(s).toBe("volume");
+    expect(s).not.toBe("maiden");
+  });
+
+  it("keeps split when history is empty/incomplete (does not fall to maiden)", () => {
+    const releases: CoverRelease[] = [
+      { tag: "v1.0.1", date: "2019-01-11" },
+      { tag: "v2.0.0", date: "2023-07-16" },
+      { tag: "v2.1.1", date: "2024-04-23" },
+    ];
+    const s = classifyCoverStructure(releases, [], 9000, new Date("2026-12-05T00:00:00Z"), {
+      historyIncomplete: true,
+    });
+    expect(s).toBe("split");
+  });
+
+  it("wraps long severed sentences instead of clipping", () => {
+    const data: RepoData = {
+      ...base,
+      fullName: "debug-js/debug",
+      stars: 11470,
+      coverReleases: [
+        { tag: "2.3.0", date: "2016-11-07" },
+        { tag: "3.1.0", date: "2017-09-26" },
+        { tag: "4.1.1", date: "2018-12-22" },
+        { tag: "4.3.0", date: "2020-09-22" },
+        { tag: "4.3.4", date: "2022-03-17" },
+        { tag: "4.3.5", date: "2024-05-31" },
+        { tag: "4.4.3", date: "2025-09-13" },
+      ],
+      starHistory: weeksFrom("2020-01-12T00:00:00Z", Array(120).fill(8)),
+    };
+    const svg = renderCoverCard(data, { layout: "cover" }, new Date("2026-12-05T00:00:00Z"));
+    // Multi-line wrap via sentenceBlock — long absolute-date sentence stays fully present.
+    expect(svg).toMatch(/Mar 17, 2022/);
+    expect(svg).toMatch(/May 31, 2024/);
+    const textTags = [...svg.matchAll(/<text [^>]*font-weight="600"/g)];
+    expect(textTags.length).toBeGreaterThanOrEqual(2);
+  });
+
 });

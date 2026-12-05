@@ -32,9 +32,9 @@ export const COVER_HISTORY_PAGES_MAX = 12;
 /** Max weeks of star history for project cover. */
 export const COVER_HISTORY_WEEKS_MAX = 360;
 /** Soft deadline for cover history fetch. */
-export const COVER_HISTORY_TIMEOUT_MS = 6_000;
+export const COVER_HISTORY_TIMEOUT_MS = 8_500;
 /** Shared wall-clock budget for one cover card on the hosted API. */
-export const COVER_TOTAL_BUDGET_MS = 8_000;
+export const COVER_TOTAL_BUDGET_MS = 9_500;
 /** GitHub history endpoint max per_page. */
 export const HISTORY_PER_PAGE_MAX = 30;
 /** Soft deadline for the whole history fetch; on timeout we omit the sparkline. */
@@ -272,23 +272,33 @@ export async function fetchStarHistory(
 
   for (let page = 1; page <= plan.pages; page++) {
     const remaining = budget - (Date.now() - started);
-    if (remaining <= 50) {
+    if (remaining <= 80) {
       abortedForTime = true;
       break;
     }
-    const { data } = await getJson<ApiHistoryWeek[]>(
-      `${path}/stargazers/history?per_page=${plan.perPage}&page=${page}`,
-      opts,
-      "2026-03-10",
-      Math.min(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS, remaining),
-    );
-    if (!Array.isArray(data) || data.length === 0) break;
-    all.push(...data);
-    if (data.length < plan.perPage) break;
+    try {
+      const { data } = await getJson<ApiHistoryWeek[]>(
+        `${path}/stargazers/history?per_page=${plan.perPage}&page=${page}`,
+        opts,
+        "2026-03-10",
+        Math.min(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS, remaining),
+      );
+      if (!Array.isArray(data) || data.length === 0) break;
+      all.push(...data);
+      if (data.length < plan.perPage) break;
+    } catch (err) {
+      // Keep any pages already collected so a late timeout does not erase the deck.
+      if (all.length > 0) {
+        abortedForTime = true;
+        break;
+      }
+      throw err;
+    }
   }
   const history = normaliseStarHistory(all, plan.weeks);
-  if (abortedForTime && history.length < 2) {
-    throw new GitHubError("network", "Timed out while contacting the GitHub API.");
+  if (history.length < 2 && (abortedForTime || all.length === 0)) {
+    // Only hard-fail when we truly have nothing usable for a sparkline/deck.
+    if (abortedForTime) throw new GitHubError("network", "Timed out while contacting the GitHub API.");
   }
   return history;
 }
@@ -830,20 +840,20 @@ export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): 
     ? softOptional(fetchOpenCounts(owner, name, opts), null as OpenCounts | null)
     : Promise.resolve(null as OpenCounts | null);
 
-  const coverReleasesP = include.cover
-    ? softOptional(fetchCoverReleases(path, historyOpts), [] as { tag: string; date: string }[])
-    : Promise.resolve([] as { tag: string; date: string }[]);
-
-  const [languages, historyResult, contributors, latestRelease, counts, coverReleases] = await Promise.all([
+  const [languages, historyResult, contributors, latestRelease, counts] = await Promise.all([
     languagesP,
     historyP,
     contributorsP,
     releaseP,
     countsP,
-    coverReleasesP,
   ]);
   const starHistory = historyResult.weeks;
   const starHistoryStatus = historyResult.status;
+
+  // Cover releases after history so the deck/shape gets first claim on the wall clock.
+  const coverReleases = include.cover
+    ? await softOptional(fetchCoverReleases(path, historyOpts), [] as { tag: string; date: string }[])
+    : [];
 
   const wrapped = include.wrapped
     ? await softOptional(
