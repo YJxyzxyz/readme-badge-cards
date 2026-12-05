@@ -1,5 +1,5 @@
 import { ALL_SECTIONS, DEFAULT_RENDER_OPTIONS } from "./core/types.js";
-import type { RenderOptions, Section } from "./core/types.js";
+import type { Layout, RenderOptions, Section, TitleMode } from "./core/types.js";
 import { normalizeHex } from "./core/themes.js";
 
 export class ParamError extends Error {
@@ -31,6 +31,19 @@ function getter(query: Query): (key: string) => string | undefined {
 
 const truthy = (v: string | undefined) => v !== undefined && ["1", "true", "yes", ""].includes(v.toLowerCase());
 
+function parseSectionList(raw: string | undefined, label: string): Set<Section> {
+  const out = new Set<Section>();
+  for (const part of (raw ?? "").split(",")) {
+    const name = part.trim().toLowerCase();
+    if (!name) continue;
+    if (!(ALL_SECTIONS as readonly string[]).includes(name)) {
+      throw new ParamError(`Unknown value “${name.slice(0, 30)}” in ${label}. Allowed: ${ALL_SECTIONS.join(", ")}.`);
+    }
+    out.add(name as Section);
+  }
+  return out;
+}
+
 /** Validates an `owner/name` string. Throws `ParamError` when it is malformed. */
 export function parseRepo(input: string | undefined): string {
   const repo = (input ?? "").trim();
@@ -41,20 +54,13 @@ export function parseRepo(input: string | undefined): string {
 
 /**
  * Parses the options shared by the hosted API and the GitHub Action:
- * `theme`, `hide`, `langs_count`, `hide_border`, `radius`, `bg_color`, `title_color`,
- * `text_color`, `muted_color`, `icon_color`, `border_color`.
+ * `theme`, `layout`, `title_mode`, `hide`, `show`, `langs_count`, `sparkline_weeks`,
+ * `contributors_count`, `hide_border`, `radius`, colour overrides…
  */
 export function parseOptions(query: Query): RenderOptions {
   const get = getter(query);
-  const hide = new Set<Section>();
-  for (const raw of (get("hide") ?? "").split(",")) {
-    const name = raw.trim().toLowerCase();
-    if (!name) continue;
-    if (!(ALL_SECTIONS as readonly string[]).includes(name)) {
-      throw new ParamError(`Unknown value “${name.slice(0, 30)}” in hide. Allowed: ${ALL_SECTIONS.join(", ")}.`);
-    }
-    hide.add(name as Section);
-  }
+  const hide = parseSectionList(get("hide"), "hide");
+  const show = parseSectionList(get("show"), "show");
 
   const num = (key: string, fallback: number, min: number, max: number) => {
     const raw = get(key);
@@ -84,12 +90,26 @@ export function parseOptions(query: Query): RenderOptions {
   assign("icon", "icon_color");
   assign("border", "border_color");
 
+  const titleRaw = (get("title_mode") ?? DEFAULT_RENDER_OPTIONS.titleMode).toLowerCase();
+  if (!["canonical", "requested", "both"].includes(titleRaw)) {
+    throw new ParamError(`“title_mode” must be canonical, requested or both.`);
+  }
+  const layoutRaw = (get("layout") ?? DEFAULT_RENDER_OPTIONS.layout).toLowerCase();
+  if (!["default", "compact"].includes(layoutRaw)) {
+    throw new ParamError(`“layout” must be default or compact.`);
+  }
+
   return {
     theme: (get("theme") ?? DEFAULT_RENDER_OPTIONS.theme).toLowerCase().slice(0, 30),
     hide,
+    show,
     langsCount: num("langs_count", DEFAULT_RENDER_OPTIONS.langsCount, 1, 6),
     hideBorder: truthy(get("hide_border")),
     radius: num("radius", DEFAULT_RENDER_OPTIONS.radius, 0, 40),
+    titleMode: titleRaw as TitleMode,
+    layout: layoutRaw as Layout,
+    sparklineWeeks: num("sparkline_weeks", DEFAULT_RENDER_OPTIONS.sparklineWeeks, 1, 52),
+    contributorsCount: num("contributors_count", DEFAULT_RENDER_OPTIONS.contributorsCount, 1, 12),
     colors,
   };
 }

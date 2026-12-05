@@ -2,92 +2,69 @@
 
 # readme-badge-cards
 
-**为你的 GitHub README 生成好看、可换主题的 SVG 仓库卡片 —— 支持在线 API 和 GitHub Action 两种用法。**
+**开源的「项目故事卡」：语言构成、活跃度、涨星曲线，一行 Markdown 贴进 README。**
 
 [English](README.md) · 简体中文
 
-<img src="assets/card-aurora.svg" alt="aurora 主题示例" width="495" />
+<img src="assets/card-aurora.svg" alt="aurora 主题项目故事卡" width="495" />
 
 </div>
 
-一行 Markdown，就能得到一张带有 star、fork、issue、语言占比和“最近推送”状态的卡片。内置四套主题，本质只是一张 SVG，看的人不需要装任何东西。
+这不是个人 GitHub stats / streak / 奖杯工具的又一个克隆（那类需求请看 [github-readme-stats](https://github.com/anuraghazra/github-readme-stats) 等）。我们专注 **仓库/项目 README** 里好看、可自托管的 SVG 卡片。
 
-> 本页图片是用示例数据真实渲染并提交在 [`assets/`](assets) 里的，不需要部署也能显示。
+本 README 里的图都是 [`assets/`](assets) 里提交的 fixture 渲染结果，不依赖线上部署也能显示。
+
+## 故事卡 vs 紧凑 pin
+
+| 完整故事卡 (`layout=default`) | 紧凑 pin (`layout=compact`) |
+| --- | --- |
+| <img src="assets/card-story-vs-pin-story.svg" width="420" alt="故事卡" /> | <img src="assets/card-story-vs-pin-compact.svg" width="320" alt="紧凑卡" /> |
 
 ## 两种用法
 
-### 1 · 在线 API（Vercel）
+### 1 · 托管 API（Vercel）
 
-公共实例已经部署在 [readme-badge-cards.vercel.app](https://readme-badge-cards.vercel.app/)，可以直接使用：
+公开实例：[readme-badge-cards.vercel.app](https://readme-badge-cards.vercel.app/)
 
 ```markdown
-[![my repo](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&theme=dark)](https://github.com/owner/name)
+[![my repo](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&theme=aurora)](https://github.com/owner/name)
 ```
 
-打开 [`https://readme-badge-cards.vercel.app/`](https://readme-badge-cards.vercel.app/) 可以在预览页里输入仓库、选主题并复制 Markdown。
+预览页可选主题、layout、`title_mode`、各区块显隐，并在仓库发生重定向/改名时给出提示。本地：`npm run dev` → http://localhost:3000。
 
-如果想自己部署一份，点击 [Deploy with Vercel](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FYJxyzxyz%2Freadme-badge-cards&env=GITHUB_TOKEN) 一键部署。（推荐）在 Vercel 项目里设置环境变量 `GITHUB_TOKEN`，公开数据不需要勾选任何权限。不设置的话，GitHub 对匿名请求每小时只允许 60 次。
+建议在 Vercel 配置无权限的 `GITHUB_TOKEN`，否则共享出口 IP 很容易碰到匿名 60 次/小时限制。涨星曲线默认回溯 26 周（`sparkline_weeks`，最大 52），控制分页请求数。
 
 ### 2 · GitHub Action
 
-在你的仓库里新建 `.github/workflows/update-cards.yml`（见 [`examples/update-cards.yml`](examples/update-cards.yml)）：
+见 [`examples/update-cards.yml`](examples/update-cards.yml) 与 [`action.yml`](action.yml)。支持与 API 相同的 `theme` / `layout` / `title_mode` / `hide` / `show` / `sparkline_weeks` 等参数。
 
-```yaml
-name: Update README cards
-on:
-  schedule:
-    - cron: "17 3 * * *"
-  workflow_dispatch:
-permissions:
-  contents: write
-jobs:
-  cards:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: YJxyzxyz/readme-badge-cards@v0
-        with:
-          repos: |
-            owner/name
-          theme: aurora
-```
+## 主要参数
 
-生成的文件在 `cards/<owner>__<name>.svg`，在 README 里 `![](cards/owner__name.svg)` 即可。
+| 参数 | 说明 |
+| --- | --- |
+| `repo` | `owner/name`（会跟随重定向/改名） |
+| `theme` | `light` / `dark` / `aurora` / `minimal` |
+| `layout` | `default` 或 `compact`（紧凑默认隐藏 contributors/release，可用 `show=` 打开） |
+| `title_mode` | `canonical`（默认）/ `requested` / `both`（canonical + 小字 `was …`） |
+| `hide` / `show` | 区块：`description,stars,forks,issues,languages,activity,sparkline,contributors,license,release` |
+| `sparkline_weeks` | 涨星曲线周数 1–52，默认 26；使用官方隐私安全的 `stargazers/history`，**不抓 stargazer 身份列表** |
+| `contributors_count` | 贡献者头像数量 1–12 |
+| `cache_seconds` | 仅 API，默认 14400（约 4 小时） |
 
-## 参数
-
-| 参数 | 示例 | 说明 |
-| --- | --- | --- |
-| `repo` | `facebook/react` | 必填（仅 API），`owner/name` |
-| `theme` | `dark` | `light`（默认）、`dark`、`aurora`、`minimal` |
-| `hide` | `issues,activity` | 可选 `description`、`stars`、`forks`、`issues`、`languages`、`activity` |
-| `langs_count` | `5` | 图例里显示的语言数，1–6 |
-| `hide_border` | `true` | 隐藏边框 |
-| `radius` | `8` | 圆角，0–40 |
-| `bg_color` / `title_color` / `text_color` … | `bg_color=0d1117` | 不带 `#` 的十六进制颜色 |
-| `cache_seconds` | `7200` | 仅 API，缓存时间，1800–172800 |
-
-出错（仓库不存在、触发限流、参数错误）时会渲染成同主题的小卡片，而不是一张裂图。
+成功响应带有 `X-RBC-Requested` / `X-RBC-Canonical` / `X-RBC-Redirected` 头，供预览页提示改名。
 
 ## 主题
 
-| | |
-| --- | --- |
-| **`light`** <br> <img src="assets/card-light.svg" width="400" alt="light" /> | **`dark`** <br> <img src="assets/card-dark.svg" width="400" alt="dark" /> |
-| **`aurora`** <br> <img src="assets/card-aurora.svg" width="400" alt="aurora" /> | **`minimal`** <br> <img src="assets/card-minimal.svg" width="400" alt="minimal" /> |
+见英文 README 的 Theme gallery；`assets/` 下另有改名示例与 compact 样例。
 
-## 本地开发
+## 开发
 
 ```bash
-npm install
-npm run dev      # http://localhost:3000
-npm run check    # 类型检查 + 测试 + 构建
+npm install && npm test && npm run typecheck && npm run build
+npm run samples
+npm run dev
 ```
 
-## 参与贡献
+## License
 
-欢迎提 Issue 和 PR，详见 [CONTRIBUTING.md](CONTRIBUTING.md)。新增一个主题只需要十几行代码。
-
-## 许可证
-
-[MIT](LICENSE) © 2026 Yizhe Xiao（[@YJxyzxyz](https://github.com/YJxyzxyz)）
+MIT

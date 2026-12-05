@@ -1,6 +1,16 @@
 import { Resvg } from "@resvg/resvg-js";
 import { describe, expect, it } from "vitest";
-import { renderCard, renderErrorCard, themeNames, resolveTheme, normalizeHex } from "../src/core/index.js";
+import {
+  renderCard,
+  renderErrorCard,
+  themeNames,
+  resolveTheme,
+  normalizeHex,
+  resolveTitle,
+  buildSparklineSeries,
+  recentStarsFromHistory,
+  CARD_WIDTH_COMPACT,
+} from "../src/core/index.js";
 import type { RepoData } from "../src/core/index.js";
 import { fixtureBigRepo, fixtureQuietRepo, fixtureRepo, FIXTURE_NOW } from "../scripts/fixtures.js";
 
@@ -11,14 +21,17 @@ describe("renderCard", () => {
     expect(renderCard(fixtureRepo, { theme: "dark" }, FIXTURE_NOW)).toBe(renderCard(fixtureRepo, { theme: "dark" }, FIXTURE_NOW));
   });
 
-  it("contains the repo data", () => {
+  it("contains the repo data and story blocks", () => {
     const svg = renderCard(fixtureRepo, {}, FIXTURE_NOW);
     expect(svg).toContain("YJxyzxyz/readme-badge-cards");
     expect(svg).toContain("1.3k");
     expect(svg).toContain(">96<");
     expect(svg).toContain("TypeScript 78.4%");
     expect(svg).toContain("Pushed 2 days ago");
-    expect(svg).toContain("Beautiful, themeable SVG repo cards");
+    expect(svg).toContain("MIT");
+    expect(svg).toContain("v0.2.0");
+    expect(svg).toContain("stars · last ~4 weeks");
+    expect(svg).toContain("Contributors");
   });
 
   it.each(themeNames)("renders a valid, rasterisable SVG with the %s theme", (theme) => {
@@ -29,35 +42,70 @@ describe("renderCard", () => {
     expect(img.height).toBeGreaterThan(100);
   });
 
+  it("renders a narrower compact layout", () => {
+    const svg = renderCard(fixtureRepo, { layout: "compact", theme: "dark" }, FIXTURE_NOW);
+    expect(svg).toContain(`width="${CARD_WIDTH_COMPACT}"`);
+    expect(rasterise(svg).width).toBe(CARD_WIDTH_COMPACT);
+  });
+
+  it("honours title_mode for redirected repos", () => {
+    expect(renderCard(fixtureBigRepo, { titleMode: "canonical" }, FIXTURE_NOW)).toContain("react/react");
+    expect(renderCard(fixtureBigRepo, { titleMode: "requested" }, FIXTURE_NOW)).toContain("facebook/react");
+    const both = renderCard(fixtureBigRepo, { titleMode: "both" }, FIXTURE_NOW);
+    expect(both).toContain("react/react");
+    expect(both).toContain("was facebook/react");
+  });
+
   it("escapes hostile input", () => {
     const evil: RepoData = {
       ...fixtureRepo,
       fullName: `a/<img onerror="x">`,
       description: `</text><script>alert(1)</script>`,
       languages: [{ name: `"><script>`, percent: 100 }],
+      license: `MIT<script>`,
+      latestRelease: `v1"</text>`,
+      contributors: [{ login: `x<svg>` }],
     };
     const svg = renderCard(evil, {}, FIXTURE_NOW);
     expect(svg).not.toContain("<script>");
-    expect(svg).not.toContain("<img");
+    expect(svg).not.toContain("<img ");
+    expect(svg).toContain("onerror=&quot;"); // attribute text is escaped, not executable
     rasterise(svg);
   });
 
-  it("honours `hide`", () => {
-    const svg = renderCard(fixtureRepo, { hide: new Set(["description", "languages", "issues", "activity"]) }, FIXTURE_NOW);
-    expect(svg).not.toContain("Beautiful");
+  it("honours `hide` for story blocks", () => {
+    const svg = renderCard(
+      fixtureRepo,
+      { hide: new Set(["description", "languages", "issues", "activity", "sparkline", "contributors", "license", "release"]) },
+      FIXTURE_NOW,
+    );
+    expect(svg).not.toContain("Open-source project story");
     expect(svg).not.toContain("TypeScript");
     expect(svg).not.toContain("Pushed");
+    expect(svg).not.toContain("stars · last");
+    expect(svg).not.toContain("Contributors");
+    expect(svg).not.toContain("MIT");
+    expect(svg).not.toContain("v0.2.0");
     expect(svg).toContain("1.3k");
+  });
+
+  it("hides contributors/release in compact unless show= re-enables them", () => {
+    const hidden = renderCard(fixtureRepo, { layout: "compact" }, FIXTURE_NOW);
+    expect(hidden).not.toContain("Contributors");
+    expect(hidden).not.toContain("v0.2.0");
+    const shown = renderCard(fixtureRepo, { layout: "compact", show: new Set(["contributors", "release"]) }, FIXTURE_NOW);
+    expect(shown).toContain("Contributors");
+    expect(shown).toContain("v0.2.0");
   });
 
   it("makes the card shorter when sections are hidden", () => {
     const height = (svg: string) => Number(/height="(\d+)"/.exec(svg)![1]);
     const full = height(renderCard(fixtureRepo, {}, FIXTURE_NOW));
-    const slim = height(renderCard(fixtureRepo, { hide: new Set(["description", "languages"]) }, FIXTURE_NOW));
+    const slim = height(renderCard(fixtureRepo, { hide: new Set(["description", "languages", "sparkline", "contributors"]) }, FIXTURE_NOW));
     expect(slim).toBeLessThan(full);
   });
 
-  it("copes with empty repos (no languages, no description, no activity)", () => {
+  it("copes with empty repos (no languages, no description, no activity, no history)", () => {
     const svg = renderCard({ fullName: "a/b", stars: 0, forks: 0, languages: [] }, {}, FIXTURE_NOW);
     expect(rasterise(svg).width).toBe(495);
   });
@@ -67,18 +115,21 @@ describe("renderCard", () => {
     expect(svg).toContain("JavaScript");
     expect(svg).toContain("TypeScript");
     expect(svg).not.toContain("HTML 5.2%");
-    expect(svg).toContain("#6e7681"); // “Other” segment
+    expect(svg).toContain("#6e7681");
   });
 
   it("applies colour overrides and hide-border", () => {
     const svg = renderCard(fixtureRepo, { colors: { background: "#123456", title: "ff00ff" }, hideBorder: true }, FIXTURE_NOW);
     expect(svg).toContain("#123456");
     expect(svg).toContain("#ff00ff");
-    expect(svg).not.toContain('fill="none" stroke');
+    // Card chrome border omitted (sparkline / avatar rings may still stroke).
+    expect(svg).not.toMatch(/width="494" height="\d+"[^>]*fill="none" stroke=/);
   });
 
-  it("uses a gradient for the aurora theme", () => {
-    expect(renderCard(fixtureRepo, { theme: "aurora" }, FIXTURE_NOW)).toContain("linearGradient");
+  it("uses a gradient for the aurora theme and draws a sparkline", () => {
+    const svg = renderCard(fixtureRepo, { theme: "aurora" }, FIXTURE_NOW);
+    expect(svg).toContain("linearGradient");
+    expect(svg).toContain("stroke-linecap=\"round\"");
   });
 
   it("falls back to the light theme for unknown names", () => {
@@ -88,6 +139,22 @@ describe("renderCard", () => {
   it("renders the quiet fixture (null description, no languages)", () => {
     const svg = renderCard(fixtureQuietRepo, { theme: "minimal" }, FIXTURE_NOW);
     expect(svg).toContain("Pushed 2 years ago");
+  });
+});
+
+describe("resolveTitle / sparkline helpers", () => {
+  it("resolves title modes", () => {
+    expect(resolveTitle(fixtureBigRepo, "canonical")).toEqual({ title: "react/react" });
+    expect(resolveTitle(fixtureBigRepo, "requested")).toEqual({ title: "facebook/react" });
+    expect(resolveTitle(fixtureBigRepo, "both")).toEqual({ title: "react/react", subtitle: "was facebook/react" });
+    expect(resolveTitle(fixtureRepo, "both")).toEqual({ title: "YJxyzxyz/readme-badge-cards" });
+  });
+
+  it("builds a scaled sparkline series and recent stars", () => {
+    const series = buildSparklineSeries(fixtureRepo.starHistory!, fixtureRepo.stars);
+    expect(series.length).toBe(fixtureRepo.starHistory!.length);
+    expect(series[series.length - 1]).toBeCloseTo(fixtureRepo.stars, 5);
+    expect(recentStarsFromHistory(fixtureRepo.starHistory!, 4)).toBeGreaterThan(0);
   });
 });
 

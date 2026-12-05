@@ -33,7 +33,7 @@ export function readInputs(env: NodeJS.ProcessEnv): ActionInputs {
   if (repos.length === 0) throw new ParamError("Input “repos” is required (comma- or newline-separated owner/name list).");
 
   const query = new URLSearchParams(readInput(env, "options").replace(/^\?/, ""));
-  for (const key of ["theme", "hide", "langs_count"]) {
+  for (const key of ["theme", "hide", "show", "langs_count", "layout", "title_mode", "sparkline_weeks", "contributors_count"]) {
     const v = readInput(env, key);
     if (v) query.set(key, v);
   }
@@ -69,13 +69,24 @@ export async function run(env: NodeJS.ProcessEnv, deps: RunDeps = {}): Promise<s
 
   const written: string[] = [];
   for (const repo of inputs.repos) {
-    const data = await fetchRepoData(repo, { token: inputs.token, fetch: deps.fetch });
+    const data = await fetchRepoData(repo, {
+      token: inputs.token,
+      fetch: deps.fetch,
+      sparklineWeeks: options.sparklineWeeks,
+      contributorsCount: options.contributorsCount,
+      include: {
+        history: !options.hide.has("sparkline"),
+        contributors: !options.hide.has("contributors"),
+        release: !options.hide.has("release"),
+        languages: !options.hide.has("languages"),
+      },
+    });
     const svg = renderCard(data, options, deps.now?.() ?? new Date());
     const file = join(outDir, fileNameForRepo(repo));
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, svg + "\n");
     written.push(file);
-    log(`Rendered ${repo} → ${file}`);
+    log(`Rendered ${repo} → ${file}${data.redirected ? ` (canonical ${data.fullName})` : ""}`);
   }
 
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `files=${written.join(",")}\n`);

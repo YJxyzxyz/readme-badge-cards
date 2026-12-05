@@ -19,15 +19,47 @@ const outputs: Record<string, string> = {};
 for (const theme of themeNames) {
   outputs[`card-${theme}`] = renderCard(fixtureRepo, { theme }, FIXTURE_NOW);
 }
-outputs["card-big-dark"] = renderCard(fixtureBigRepo, { theme: "dark", langsCount: 5 }, FIXTURE_NOW);
-outputs["card-big-aurora"] = renderCard(fixtureBigRepo, { theme: "aurora", hide: new Set(["issues"]) }, FIXTURE_NOW);
+outputs["card-big-dark"] = renderCard(fixtureBigRepo, { theme: "dark", langsCount: 5, titleMode: "both" }, FIXTURE_NOW);
+outputs["card-big-aurora"] = renderCard(
+  fixtureBigRepo,
+  { theme: "aurora", hide: new Set(["issues"]), titleMode: "both" },
+  FIXTURE_NOW,
+);
 outputs["card-quiet-minimal"] = renderCard(fixtureQuietRepo, { theme: "minimal" }, FIXTURE_NOW);
-outputs["card-error"] = renderErrorCard("Repository not found", "Could not find “someone/does-not-exist”. Check the spelling, or make sure the repository is public.");
+outputs["card-compact-dark"] = renderCard(
+  fixtureRepo,
+  { theme: "dark", layout: "compact", hide: new Set(["sparkline", "contributors", "license", "release"]) },
+  FIXTURE_NOW,
+);
+outputs["card-story-vs-pin-story"] = renderCard(fixtureRepo, { theme: "aurora" }, FIXTURE_NOW);
+outputs["card-story-vs-pin-compact"] = renderCard(
+  fixtureRepo,
+  {
+    theme: "dark",
+    layout: "compact",
+    hide: new Set(["sparkline", "contributors", "license", "release", "languages", "activity"]),
+  },
+  FIXTURE_NOW,
+);
+outputs["card-error"] = renderErrorCard(
+  "Repository not found",
+  "Could not find “someone/does-not-exist”. Check the spelling, or make sure the repository is public.",
+);
 
 for (const [name, svg] of Object.entries(outputs)) {
   writeFileSync(join(assetsDir, `${name}.svg`), svg + "\n");
   if (pngDir) {
-    const png = new Resvg(svg, { fitTo: { mode: "zoom", value: 2 }, font: { loadSystemFonts: true, defaultFontFamily: "Liberation Sans", sansSerifFamily: "Liberation Sans", monospaceFamily: "Liberation Mono" } }).render().asPng();
+    const png = new Resvg(svg, {
+      fitTo: { mode: "zoom", value: 2 },
+      font: {
+        loadSystemFonts: true,
+        defaultFontFamily: "Liberation Sans",
+        sansSerifFamily: "Liberation Sans",
+        monospaceFamily: "Liberation Mono",
+      },
+    })
+      .render()
+      .asPng();
     writeFileSync(join(pngDir, `${name}.png`), png);
   }
 }
