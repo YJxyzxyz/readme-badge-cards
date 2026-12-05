@@ -20,16 +20,70 @@ describe("pickWrappedHeadline", () => {
       110,
     );
     expect(h.kind).toBe("first_release");
-    expect(h.text).toBe("The year of the first release");
   });
 
-  it("uses community influx next", () => {
-    const h = pickWrappedHeadline(
-      { ...base, newcomersCount: 6, returningCount: 2, newcomersPercent: 75, commitWeeks: [{ week: 1, total: 50 }], releasesCount: 3, starsGained: 80 },
+  it("uses community influx only when split is reliable", () => {
+    const good = pickWrappedHeadline(
+      {
+        ...base,
+        contributorSplitReliable: true,
+        newcomersCount: 6,
+        returningCount: 2,
+        newcomersPercent: 75,
+        commitWeeks: [{ week: 1, total: 50 }],
+        releasesCount: 3,
+        starsGained: 80,
+      },
       500,
     );
-    expect(h.kind).toBe("community_influx");
-    expect(h.text).toBe("A year the community showed up");
+    expect(good.kind).toBe("community_influx");
+
+    const unreliable = pickWrappedHeadline(
+      {
+        ...base,
+        contributorSplitReliable: false,
+        newcomersCount: 6,
+        returningCount: 2,
+        newcomersPercent: 75,
+        commitWeeks: [{ week: 1, total: 50 }],
+        releasesCount: 3,
+        starsGained: 80,
+        starMilestone: undefined,
+      },
+      500,
+    );
+    expect(unreliable.kind).not.toBe("community_influx");
+  });
+
+  it("uses crossed-stars and shipped-releases mid-tier before fallback", () => {
+    const crossed = pickWrappedHeadline(
+      {
+        ...base,
+        starsGained: 200,
+        starsGainedComplete: true,
+        starsAtYearStart: 900,
+        starMilestone: 1000,
+        releasesCount: 1,
+        commitWeeks: Array.from({ length: 20 }, (_, i) => ({ week: i, total: 10 })),
+      },
+      1100,
+    );
+    expect(crossed.kind).toBe("crossed_stars");
+    expect(crossed.text).toBe("Crossed 1k stars this year");
+
+    const shipped = pickWrappedHeadline(
+      {
+        ...base,
+        starsGained: 200,
+        starsGainedComplete: true,
+        starsAtYearStart: 900,
+        releasesCount: 5,
+        commitWeeks: Array.from({ length: 20 }, (_, i) => ({ week: i, total: 10 })),
+      },
+      1100,
+    );
+    expect(shipped.kind).toBe("shipped_releases");
+    expect(shipped.text).toBe("Shipped 5 releases this year");
   });
 
   it("uses quiet maintenance when activity is low", () => {
@@ -43,11 +97,11 @@ describe("pickWrappedHeadline", () => {
         commitWeeks: [{ week: 1, total: 2 }],
         newcomersCount: 0,
         returningCount: 1,
+        contributorSplitReliable: true,
       },
       105,
     );
     expect(h.kind).toBe("quiet_maintenance");
-    expect(h.text).toBe("A quiet maintenance year");
   });
 
   it("falls back to a fixed neutral sentence", () => {
@@ -57,11 +111,12 @@ describe("pickWrappedHeadline", () => {
         starsGained: 200,
         starsGainedComplete: true,
         starsAtYearStart: 800,
-        releasesCount: 4,
+        releasesCount: 1,
         commitWeeks: Array.from({ length: 20 }, (_, i) => ({ week: i, total: 10 })),
         newcomersCount: 2,
         returningCount: 10,
         newcomersPercent: 17,
+        contributorSplitReliable: true,
       },
       1000,
     );

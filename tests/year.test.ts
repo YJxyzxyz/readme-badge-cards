@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   analyseContributorsForYear,
+  isNewcomerContributor,
   clampYear,
   crossedStarMilestone,
   filterWeeksForYear,
@@ -69,22 +70,54 @@ describe("year helpers", () => {
     expect(busy?.commits).toBe(12);
   });
 
-  it("splits newcomers vs returning without double-counting boundary weeks", () => {
+  it("splits newcomers vs returning using lifetime total (not truncated weeks alone)", () => {
     const jan = firstSundayOfYear(2026);
     const prev = Date.UTC(2025, 11, 28) / 1000;
     const breakdown = analyseContributorsForYear(
       [
-        { login: "new", weeks: [{ w: jan, c: 5 }] },
-        { login: "old", weeks: [{ w: prev, c: 10 }, { w: jan, c: 2 }] },
-        { login: "gone", weeks: [{ w: prev, c: 100 }] },
+        { login: "new", total: 5, weeks: [{ w: jan, c: 5 }] },
+        { login: "old", total: 12, weeks: [{ w: prev, c: 10 }, { w: jan, c: 2 }] },
+        { login: "gone", total: 100, weeks: [{ w: prev, c: 100 }] },
       ],
       2026,
       5,
     );
+    expect(breakdown.reliable).toBe(true);
     expect(breakdown.newcomers).toBe(1);
     expect(breakdown.returning).toBe(1);
     expect(breakdown.newcomersPercent).toBe(50);
     expect(breakdown.ranked.map((c) => c.login)).toEqual(["new", "old"]);
+  });
+
+  it("marks split unreliable when total shows prior work but weeks are truncated", () => {
+    const jan = firstSundayOfYear(2026);
+    const breakdown = analyseContributorsForYear(
+      [
+        // Looks like a newcomer from weeks alone, but lifetime total proves otherwise
+        { login: "veteran", total: 500, weeks: [{ w: jan, c: 5 }] },
+        { login: "new", total: 3, weeks: [{ w: jan, c: 3 }] },
+      ],
+      2026,
+      5,
+    );
+    // veteran is returning (total >> in-year); new is newcomer — still reliable
+    expect(breakdown.reliable).toBe(true);
+    expect(breakdown.newcomers).toBe(1);
+    expect(breakdown.returning).toBe(1);
+
+    const unknown = analyseContributorsForYear(
+      [{ login: "mystery", weeks: [{ w: jan, c: 5 }] }], // no total
+      2026,
+      5,
+    );
+    expect(unknown.reliable).toBe(false);
+  });
+
+  it("classifies newcomers from total vs in-year commits", () => {
+    expect(isNewcomerContributor(10, 10)).toBe(true);
+    expect(isNewcomerContributor(10, 12)).toBe(true);
+    expect(isNewcomerContributor(10, 50)).toBe(false);
+    expect(isNewcomerContributor(10, undefined)).toBe("unknown");
   });
 
   it("detects crossed star milestones", () => {

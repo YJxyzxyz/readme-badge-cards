@@ -49,7 +49,7 @@ Share / OG image (1200×630) uses a **separate** layout so Action filenames neve
 
 What it highlights (soft-fail individually if an API is slow or rate-limited):
 
-- Year conclusion headline (prioritized fixed sentences)
+- Year conclusion headline (fixed priority: × growth → first release → community influx → crossed N stars → shipped N releases → quiet year)
 - Stars gained · releases · issues opened · PRs opened (year-scoped — **not** current open counts)
 - Commit activity rhythm with release markers + busiest week
 - First-time vs returning contributors (**counts / % only**, no leaderboard)

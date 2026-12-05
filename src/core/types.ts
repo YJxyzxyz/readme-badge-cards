@@ -65,6 +65,11 @@ export interface WrappedYearData {
   returningCount?: number;
   /** Newcomers as percent of year-active contributors, 0–100. */
   newcomersPercent?: number;
+  /**
+   * False/undefined → do not show the newcomers/returning block and do not
+   * pick the community-influx headline (classification unreliable or missing).
+   */
+  contributorSplitReliable?: boolean;
   /** Star milestone crossed this year (e.g. 1000), when known. */
   starMilestone?: number;
   /**

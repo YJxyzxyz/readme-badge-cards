@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="440" height="378" viewBox="0 0 440 378" role="img" aria-labelledby="rbc-w-57bgqq-t" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">
-<title id="rbc-w-57bgqq-t">octocat/Hello-World Repo Wrapped 2026: A quiet maintenance year</title>
-<defs><linearGradient id="rbc-w-57bgqq-bar" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#111111" stop-opacity="0.15"/><stop offset="100%" stop-color="#111111" stop-opacity="0.95"/></linearGradient></defs>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="440" height="378" viewBox="0 0 440 378" role="img" aria-labelledby="rbc-w-1ixx7jg-t" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">
+<title id="rbc-w-1ixx7jg-t">octocat/Hello-World Repo Wrapped 2026: A quiet maintenance year</title>
+<defs><linearGradient id="rbc-w-1ixx7jg-bar" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#111111" stop-opacity="0.15"/><stop offset="100%" stop-color="#111111" stop-opacity="0.95"/></linearGradient></defs>
 <rect width="440" height="378" rx="12" fill="#fafafa"/><rect x="0.5" y="0.5" width="439" height="377" rx="11.5" fill="none" stroke="#e5e5e5"/>
 <text x="26" y="37" font-size="11" font-weight="700" letter-spacing="1.6" fill="#111111">REPO WRAPPED</text>
 <text x="414" y="37" font-size="11" font-weight="700" text-anchor="end" fill="#8a8a8a">2026</text>
@@ -8,28 +8,28 @@
 <text x="52" y="64" font-size="18" font-weight="700" fill="#111111">octocat/Hello-World</text>
 <text x="26" y="110" font-size="28" font-weight="800" fill="#333333">A quiet maintenance year</text>
 <text x="26" y="137" font-size="13" fill="#8a8a8a">2.9k stars now</text>
-<text x="26" y="158" font-size="11" font-weight="600" fill="#8a8a8a">ACTIVITY RHYTHM</text>
-<rect x="26.00" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-57bgqq-bar)"/>
-<rect x="74.75" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-57bgqq-bar)"/>
-<rect x="123.50" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-57bgqq-bar)"/>
-<rect x="172.25" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-57bgqq-bar)"/>
-<rect x="221.00" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-57bgqq-bar)"/>
-<rect x="269.75" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-57bgqq-bar)"/>
-<rect x="318.50" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-57bgqq-bar)"/>
-<rect x="367.25" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-57bgqq-bar)"/>
+<text x="26" y="157" font-size="11" font-weight="600" fill="#8a8a8a">ACTIVITY RHYTHM</text>
+<rect x="26.00" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-1ixx7jg-bar)"/>
+<rect x="74.75" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-1ixx7jg-bar)"/>
+<rect x="123.50" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-1ixx7jg-bar)"/>
+<rect x="172.25" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-1ixx7jg-bar)"/>
+<rect x="221.00" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-1ixx7jg-bar)"/>
+<rect x="269.75" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-1ixx7jg-bar)"/>
+<rect x="318.50" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-1ixx7jg-bar)"/>
+<rect x="367.25" y="164.00" width="46.75" height="48.00" rx="1.5" fill="url(#rbc-w-1ixx7jg-bar)"/>
 <rect x="26" y="226" width="89.5" height="58" rx="10" fill="#ececec" opacity="0.85"/>
-<text x="70.75" y="252" font-size="18" font-weight="700" text-anchor="middle" fill="#333333">0</text>
-<text x="70.75" y="270" font-size="10" text-anchor="middle" fill="#8a8a8a">Releases</text>
+<text x="70.75" y="252.1" font-size="18" font-weight="700" text-anchor="middle" fill="#333333">0</text>
+<text x="70.75" y="267.76" font-size="10" text-anchor="middle" fill="#8a8a8a">Releases</text>
 <rect x="125.5" y="226" width="89.5" height="58" rx="10" fill="#ececec" opacity="0.85"/>
-<text x="170.25" y="252" font-size="18" font-weight="700" text-anchor="middle" fill="#333333">1</text>
-<text x="170.25" y="270" font-size="10" text-anchor="middle" fill="#8a8a8a">Issues opened</text>
+<text x="170.25" y="252.1" font-size="18" font-weight="700" text-anchor="middle" fill="#333333">1</text>
+<text x="170.25" y="267.76" font-size="10" text-anchor="middle" fill="#8a8a8a">Issues opened</text>
 <rect x="225" y="226" width="89.5" height="58" rx="10" fill="#ececec" opacity="0.85"/>
-<text x="269.75" y="252" font-size="18" font-weight="700" text-anchor="middle" fill="#333333">0</text>
-<text x="269.75" y="270" font-size="10" text-anchor="middle" fill="#8a8a8a">PRs opened</text>
+<text x="269.75" y="252.1" font-size="18" font-weight="700" text-anchor="middle" fill="#333333">0</text>
+<text x="269.75" y="267.76" font-size="10" text-anchor="middle" fill="#8a8a8a">PRs opened</text>
 <rect x="324.5" y="226" width="89.5" height="58" rx="10" fill="#ececec" opacity="0.85"/>
-<text x="369.25" y="252" font-size="18" font-weight="700" text-anchor="middle" fill="#333333">+12</text>
-<text x="369.25" y="270" font-size="10" text-anchor="middle" fill="#8a8a8a">Stars gained</text>
-<text x="26" y="310" font-size="11" font-weight="600" fill="#8a8a8a">CONTRIBUTORS · 2026</text>
-<text x="26" y="332" font-size="15" font-weight="700" fill="#333333">0 first-time (0%) · 1 returning</text>
+<text x="369.25" y="252.1" font-size="18" font-weight="700" text-anchor="middle" fill="#333333">+12</text>
+<text x="369.25" y="267.76" font-size="10" text-anchor="middle" fill="#8a8a8a">Stars gained</text>
+<text x="26" y="309" font-size="11" font-weight="600" fill="#8a8a8a">CONTRIBUTORS · 2026</text>
+<text x="26" y="331" font-size="15" font-weight="700" fill="#333333">0 first-time (0%) · 1 returning</text>
 <text x="26" y="352" font-size="10" fill="#8a8a8a">readme-badge-cards · project year story</text>
 </svg>

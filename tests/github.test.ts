@@ -278,10 +278,12 @@ describe("wrapped year fetch", () => {
         json([
           {
             author: { login: "alice", avatar_url: "https://example.com/a.png", type: "User" },
+            total: 120, // 40*3
             weeks: history.map((w) => ({ w: w.week, c: 3 })),
           },
           {
             author: { login: "bob", avatar_url: "https://example.com/b.png", type: "User" },
+            total: 5,
             weeks: [
               { w: Date.UTC(2025, 5, 1) / 1000, c: 4 },
               { w: history[0]!.week, c: 1 },
@@ -289,6 +291,7 @@ describe("wrapped year fetch", () => {
           },
           {
             author: { login: "bot", type: "Bot" },
+            total: 99,
             weeks: history.map((w) => ({ w: w.week, c: 99 })),
           },
         ]),
@@ -307,6 +310,7 @@ describe("wrapped year fetch", () => {
     expect(data.wrapped?.issuesOpened).toBe(11);
     expect(data.wrapped?.pullsOpened).toBe(7);
     expect(data.wrapped?.busiestWeek?.commits).toBe(30);
+    expect(data.wrapped?.contributorSplitReliable).toBe(true);
     expect(data.wrapped?.newcomersCount).toBe(1);
     expect(data.wrapped?.returningCount).toBe(1);
   });
@@ -333,8 +337,10 @@ describe("wrapped year fetch", () => {
     expect(data.wrapped?.year).toBe(2026);
     expect(data.wrapped?.starsGained).toBeUndefined();
     expect(data.starHistory).toEqual([]);
-    // 202 retries for both stats endpoints
-    expect(sleeps.length).toBeGreaterThan(0);
+    expect(data.wrapped?.newcomersCount).toBeUndefined();
+    expect(data.wrapped?.contributorSplitReliable).toBeUndefined();
+    // 202 retries may sleep, but stay within budget (can be 0 if deadline already tight)
+    expect(sleeps.every((ms) => ms > 0)).toBe(true);
   });
 
   it("retries stats 202 then returns data", async () => {
@@ -357,6 +363,27 @@ describe("wrapped year fetch", () => {
     });
     expect(data).toEqual([{ week: Date.UTC(2026, 5, 7) / 1000, total: 4 }]);
     expect(hits).toBe(3);
-    expect(sleeps).toEqual([400, 900]);
+    expect(sleeps.length).toBe(2);
+    expect(sleeps[0]).toBeLessThanOrEqual(350);
+    expect(sleeps[1]).toBeLessThanOrEqual(700);
+  });
+
+  it("stops stats retries when the shared deadline is exhausted", async () => {
+    let hits = 0;
+    const fetchMock = vi.fn(async () => {
+      hits += 1;
+      return new Response("{}", { status: 202 });
+    }) as unknown as typeof fetch;
+    const sleeps: number[] = [];
+    const data = await fetchStatsJson("https://api.github.com/repos/o/n/stats/commit_activity", {
+      fetch: fetchMock,
+      deadlineMs: Date.now() + 200,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+    expect(data).toBeNull();
+    expect(hits).toBeGreaterThanOrEqual(1);
+    expect(sleeps.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(2200);
   });
 });

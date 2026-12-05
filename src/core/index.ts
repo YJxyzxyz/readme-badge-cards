@@ -19,6 +19,7 @@ export {
   releaseBucketMarks,
   isWrappedLayout,
   pickWrappedHeadline,
+  estimateWrappedContentBottom,
 } from "./render.js";
 export {
   yearUnixRange,
@@ -31,6 +32,7 @@ export {
   weekLabel,
   pickBusiestWeek,
   analyseContributorsForYear,
+  isNewcomerContributor,
   rankContributorsForYear,
   clampYear,
   crossedStarMilestone,

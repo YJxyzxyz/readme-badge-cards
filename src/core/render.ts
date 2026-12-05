@@ -18,6 +18,7 @@ export {
   renderWrappedCard,
   bucketActivity,
   releaseBucketMarks,
+  estimateWrappedContentBottom,
 } from "./wrapped-render.js";
 export { pickWrappedHeadline } from "./headline.js";
 

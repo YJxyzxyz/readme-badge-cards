@@ -33,6 +33,13 @@ export const HISTORY_PER_PAGE_MAX = 30;
 export const HISTORY_TIMEOUT_MS = 4_000;
 /** Default timeout for non-history requests. */
 export const DEFAULT_TIMEOUT_MS = 10_000;
+/**
+ * Shared wall-clock budget for one Wrapped card on the hosted API.
+ * Leaves headroom under Vercel's ~10s function limit for cold start + SVG render.
+ */
+export const WRAPPED_TOTAL_BUDGET_MS = 8_000;
+/** Cap for all stats 202 backoff sleeps combined (both endpoints share this). */
+export const STATS_RETRY_BUDGET_MS = 2_200;
 
 export interface FetchRepoOptions {
   /** GitHub token. Optional, but without one the API allows only 60 requests/hour per IP. */
@@ -66,6 +73,11 @@ export interface FetchRepoOptions {
   year?: number;
   /** Test injection for stats 202 backoff sleeps. */
   sleep?: (ms: number) => Promise<void>;
+  /**
+   * Absolute deadline (epoch ms). Stats retries and history respect remaining time.
+   * Hosted Wrapped sets this from WRAPPED_TOTAL_BUDGET_MS.
+   */
+  deadlineMs?: number;
 }
 
 interface ApiRepo {
@@ -294,42 +306,56 @@ interface SearchCountBody {
   total_count?: number;
 }
 
-export const STATS_RETRY_DELAYS_MS = [400, 900, 1600] as const;
-
-type FetchOptsWithSleep = FetchRepoOptions & { sleep?: (ms: number) => Promise<void> };
+/** Base 202 backoff steps — actual sleeps are clipped by remaining budget. */
+export const STATS_RETRY_DELAYS_MS = [350, 700, 1200] as const;
 
 async function sleep(ms: number, opts: FetchRepoOptions): Promise<void> {
-  const custom = (opts as FetchOptsWithSleep).sleep;
-  if (custom) {
-    await custom(ms);
+  if (ms <= 0) return;
+  if (opts.sleep) {
+    await opts.sleep(ms);
     return;
   }
   await new Promise<void>((r) => setTimeout(r, ms));
 }
 
+function remainingMs(opts: FetchRepoOptions, startedAt: number, spentSleep = 0): number {
+  if (opts.deadlineMs !== undefined) return opts.deadlineMs - Date.now();
+  return STATS_RETRY_BUDGET_MS - spentSleep - (Date.now() - startedAt);
+}
+
 /**
- * GET a GitHub stats endpoint with short retries on 202 (computing).
- * Returns null if still not ready — callers soft-fail; never hangs the card.
+ * GET a GitHub stats endpoint with budget-aware retries on 202 (computing).
+ * Returns null if still not ready or time is up — never hangs the card.
  */
 export async function fetchStatsJson<T>(
   url: string,
   opts: FetchRepoOptions = {},
+  /** Shared mutable sleep ledger so multiple stats calls share one retry budget. */
+  sleepLedger?: { spent: number },
 ): Promise<T | null> {
   const doFetch = opts.fetch ?? fetch;
   const headers = authHeaders(opts, "2022-11-28");
-  const ms = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const started = Date.now();
+  const ledger = sleepLedger ?? { spent: 0 };
   const delays = STATS_RETRY_DELAYS_MS;
   for (let attempt = 0; attempt <= delays.length; attempt++) {
+    const left = remainingMs(opts, started, ledger.spent);
+    if (left < 80) return null;
+    const reqTimeout = Math.min(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS, Math.max(80, left));
     let res: Response;
     try {
-      res = await doFetch(url, { headers, signal: AbortSignal.timeout(ms), redirect: "follow" });
+      res = await doFetch(url, { headers, signal: AbortSignal.timeout(reqTimeout), redirect: "follow" });
     } catch (err) {
       const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
       throw new GitHubError("network", timedOut ? "Timed out while contacting the GitHub API." : "Could not reach the GitHub API.");
     }
     if (res.status === 202) {
       if (attempt >= delays.length) return null;
-      await sleep(delays[attempt]!, opts);
+      const want = delays[attempt]!;
+      const room = Math.min(want, remainingMs(opts, started, ledger.spent) - 50, STATS_RETRY_BUDGET_MS - ledger.spent);
+      if (room < 50) return null;
+      ledger.spent += room;
+      await sleep(room, opts);
       continue;
     }
     if (!res.ok) {
@@ -432,29 +458,35 @@ export async function fetchOpenedCount(
 export async function fetchCommitActivity(
   path: string,
   opts: FetchRepoOptions = {},
+  sleepLedger?: { spent: number },
 ): Promise<ActivityWeek[]> {
-  const data = await fetchStatsJson<ApiCommitActivityWeek[]>(`${path}/stats/commit_activity`, opts);
+  const data = await fetchStatsJson<ApiCommitActivityWeek[]>(`${path}/stats/commit_activity`, opts, sleepLedger);
   if (!Array.isArray(data)) return [];
   return data
     .filter((w) => w && Number.isFinite(w.week) && Number.isFinite(w.total))
     .map((w) => ({ week: w.week, total: Math.max(0, w.total) }));
 }
 
-/** Year contributor breakdown from `stats/contributors` (202 → retry → soft empty). */
+/**
+ * Year contributor breakdown from `stats/contributors`.
+ * Returns `null` when the endpoint is unavailable (202 after budget, errors) —
+ * never a fake 0/0 split.
+ */
 export async function fetchYearContributors(
   path: string,
   year: number,
   limit: number,
   opts: FetchRepoOptions = {},
-): Promise<ReturnType<typeof analyseContributorsForYear>> {
-  const empty = { ranked: [], newcomers: 0, returning: 0, newcomersPercent: 0 };
-  const data = await fetchStatsJson<ApiStatsContributor[]>(`${path}/stats/contributors`, opts);
-  if (!Array.isArray(data)) return empty;
+  sleepLedger?: { spent: number },
+): Promise<ReturnType<typeof analyseContributorsForYear> | null> {
+  const data = await fetchStatsJson<ApiStatsContributor[]>(`${path}/stats/contributors`, opts, sleepLedger);
+  if (!Array.isArray(data)) return null;
   const rows = data
     .filter((row) => row?.author?.login && row.author.type !== "Bot")
     .map((row) => ({
       login: row.author!.login!,
       avatarUrl: row.author!.avatar_url ?? undefined,
+      total: Number.isFinite(row.total) ? Math.max(0, row.total!) : undefined,
       weeks: (row.weeks ?? [])
         .filter((w) => w && Number.isFinite(w.w))
         .map((w) => ({ w: w.w!, c: Math.max(0, w.c ?? 0) })),
@@ -475,11 +507,12 @@ export async function fetchWrappedYearData(
   const y = clampYear(year);
   const contribN = Math.max(1, Math.min(12, Math.round(opts.contributorsCount ?? 5)));
 
+  const sleepLedger = { spent: 0 };
   const releasesP = softOptional(fetchReleasesInYear(path, y, opts), null as ReleasesYearResult | null);
   const issuesP = softOptional(fetchOpenedCount(owner, name, y, "issue", opts), undefined as number | undefined);
   const pullsP = softOptional(fetchOpenedCount(owner, name, y, "pr", opts), undefined as number | undefined);
-  const activityP = softOptional(fetchCommitActivity(path, opts), [] as ActivityWeek[]);
-  const yearContribP = softOptional(fetchYearContributors(path, y, contribN, opts), null as Awaited<ReturnType<typeof fetchYearContributors>> | null);
+  const activityP = softOptional(fetchCommitActivity(path, opts, sleepLedger), [] as ActivityWeek[]);
+  const yearContribP = softOptional(fetchYearContributors(path, y, contribN, opts, sleepLedger), null);
 
   const [releases, issuesOpened, pullsOpened, commitActivity, contribBreak] = await Promise.all([
     releasesP,
@@ -504,11 +537,15 @@ export async function fetchWrappedYearData(
   if (pullsOpened !== undefined) wrapped.pullsOpened = pullsOpened;
   if (commitWeeks.length) wrapped.commitWeeks = commitWeeks;
   if (busiestWeek) wrapped.busiestWeek = busiestWeek;
-  if (contribBreak) {
+  if (contribBreak?.reliable) {
+    wrapped.contributorSplitReliable = true;
     wrapped.newcomersCount = contribBreak.newcomers;
     wrapped.returningCount = contribBreak.returning;
     wrapped.newcomersPercent = contribBreak.newcomersPercent;
     if (contribBreak.ranked.length) wrapped.topContributors = contribBreak.ranked;
+  } else if (contribBreak) {
+    // Got data but classification unreliable — omit counts, keep optional ranked privately unused.
+    wrapped.contributorSplitReliable = false;
   }
   if (starMilestone !== undefined) wrapped.starMilestone = starMilestone;
   return wrapped;
@@ -545,8 +582,18 @@ export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): 
     ? softOptional(getJson<Record<string, number>>(`${path}/languages`, opts).then((r) => r.data), {} as Record<string, number>)
     : Promise.resolve({} as Record<string, number>);
 
+  const historyOpts: FetchRepoOptions =
+    include.wrapped && opts.deadlineMs
+      ? {
+          ...opts,
+          historyTimeoutMs: Math.max(
+            500,
+            Math.min(opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS, opts.deadlineMs - Date.now() - 2_500),
+          ),
+        }
+      : opts;
   const historyP = include.history
-    ? softOptional(fetchStarHistory(path, weeks, opts), [] as StarWeek[])
+    ? softOptional(fetchStarHistory(path, weeks, historyOpts), [] as StarWeek[])
     : Promise.resolve([] as StarWeek[]);
 
   const contributorsP = include.contributors && !include.wrapped

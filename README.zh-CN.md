@@ -22,7 +22,7 @@
 
 ## Repo Wrapped（v0.3）
 
-一张可分享的「仓库这一年」故事卡——讲的是**项目**，不是个人年报。主标题是固定优先级的**年度结论句**（涨星倍数 / 首次发版 / 社区涌入 / 安静维护年），不是裸的 `+N stars`。
+一张可分享的「仓库这一年」故事卡——讲的是**项目**，不是个人年报。主标题是固定优先级的**年度结论句**（涨星倍数 → 首次发版 → 社区涌入 → 跨过 N star → 发布 N 次 → 安静维护年），不是裸的 `+N stars`。
 
 ```markdown
 [![Repo Wrapped 2026](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&layout=wrapped&theme=aurora&year=2026)](https://github.com/owner/name)

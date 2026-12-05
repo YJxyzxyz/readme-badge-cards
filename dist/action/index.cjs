@@ -312,11 +312,26 @@ function pickWrappedHeadline(w, endStars) {
   }
   const newcomers = w.newcomersCount ?? 0;
   const yearActive = newcomers + (w.returningCount ?? 0);
-  if (newcomers >= 2 && yearActive > 0 && newcomers / yearActive >= 0.5) {
+  if (w.contributorSplitReliable === true && w.newcomersCount !== void 0 && newcomers >= 2 && yearActive > 0 && newcomers / yearActive >= 0.5) {
     return {
       kind: "community_influx",
       text: "A year the community showed up",
       detail: `${newcomers} first-time \xB7 ${w.newcomersPercent ?? 0}% of contributors`
+    };
+  }
+  if (w.starMilestone) {
+    const label = w.starMilestone >= 1e3 ? formatNumber(w.starMilestone) : String(w.starMilestone);
+    return {
+      kind: "crossed_stars",
+      text: `Crossed ${label} stars this year`,
+      detail: w.starsGained !== void 0 ? `+${formatNumber(w.starsGained)} stars${w.starsGainedComplete === false ? " \xB7 partial history" : ""}` : `${formatNumber(endStars)} stars now`
+    };
+  }
+  if (w.releasesCount !== void 0 && w.releasesCount >= 2) {
+    return {
+      kind: "shipped_releases",
+      text: `Shipped ${w.releasesCount} releases this year`,
+      detail: w.starsGained !== void 0 ? `+${formatNumber(w.starsGained)} stars${w.starsGainedComplete === false ? " \xB7 partial history" : ""}` : void 0
     };
   }
   if (isQuiet(w)) {
@@ -423,6 +438,107 @@ function releaseBucketMarks(commitWeeks, releaseWeeks, bars) {
 function milestoneLabel(n) {
   return n >= 1e3 ? `${formatNumber(n)} stars` : `${n} stars`;
 }
+function densityFor(og, compact) {
+  if (!og) {
+    return {
+      pad: 26,
+      eye: 11,
+      title: 18,
+      hero: 28,
+      heroGap: 8,
+      detail: 13,
+      section: 11,
+      chartH: 48,
+      tileH: 58,
+      tileGap: 10,
+      body: 15,
+      small: 10,
+      contrib: 15,
+      footer: 10,
+      barCount: 28,
+      afterTitle: 6,
+      afterHero: 6,
+      maxHeroLines: 3
+    };
+  }
+  if (compact) {
+    return {
+      pad: 40,
+      eye: 12,
+      title: 22,
+      hero: 30,
+      heroGap: 4,
+      detail: 13,
+      section: 11,
+      chartH: 56,
+      tileH: 64,
+      tileGap: 10,
+      body: 13,
+      small: 10,
+      contrib: 16,
+      footer: 10,
+      barCount: 36,
+      afterTitle: 4,
+      afterHero: 4,
+      maxHeroLines: 2
+    };
+  }
+  return {
+    pad: 56,
+    eye: 14,
+    title: 28,
+    hero: 42,
+    heroGap: 8,
+    detail: 16,
+    section: 13,
+    chartH: 90,
+    tileH: 88,
+    tileGap: 16,
+    body: 14,
+    small: 12,
+    contrib: 22,
+    footer: 12,
+    barCount: 40,
+    afterTitle: 8,
+    afterHero: 10,
+    maxHeroLines: 3
+  };
+}
+function estimateWrappedContentBottom(data, options, now, og, compact) {
+  const d = densityFor(og, compact);
+  const wrapped = data.wrapped;
+  const headline = pickWrappedHeadline(wrapped, data.stars);
+  const { subtitle } = resolveTitle(data, options.titleMode ?? "canonical");
+  const width = og ? CARD_WIDTH_WRAPPED_OG : CARD_WIDTH_WRAPPED;
+  const INNER = width - d.pad * 2;
+  let y = d.pad;
+  y += og ? compact ? 22 : 28 : 22;
+  y += og ? compact ? 28 : 36 : 28;
+  if (subtitle) y += og ? compact ? 16 : 22 : 16;
+  else y += d.afterTitle;
+  const heroLines = wrapText(headline.text, INNER, d.hero, d.maxHeroLines);
+  y += heroLines.length * (d.hero + d.heroGap) + d.afterHero;
+  if (headline.detail) y += og ? compact ? 20 : 28 : 22;
+  if (wrapped?.starMilestone && headline.kind !== "crossed_stars") y += og ? compact ? 18 : 26 : 20;
+  const commitWeeks = wrapped?.commitWeeks ?? [];
+  if (commitWeeks.length >= 2) {
+    y += og ? compact ? 18 : 22 : 18;
+    y += d.chartH + (og ? compact ? 10 : 14 : 8);
+    y += wrapped?.busiestWeek ? og ? compact ? 20 : 28 : 22 : og ? 6 : 6;
+  }
+  const tileCount = (wrapped?.releasesCount !== void 0 ? 1 : 0) + (wrapped?.issuesOpened !== void 0 ? 1 : 0) + (wrapped?.pullsOpened !== void 0 ? 1 : 0) + 1;
+  const cols = Math.min(4, Math.max(1, tileCount));
+  const rows = Math.ceil(tileCount / cols);
+  y += rows * (d.tileH + (og ? compact ? 10 : 14 : 10)) + (og ? 4 : 4);
+  if (wrapped?.contributorSplitReliable && wrapped.newcomersCount !== void 0) {
+    y += og ? compact ? 40 : 58 : 44;
+  }
+  if (wrapped?.starsGainedComplete === false && wrapped.starsGained !== void 0) {
+    y += og ? compact ? 16 : 22 : 16;
+  }
+  y += og ? compact ? 16 : 20 : 18;
+  return y + d.pad;
+}
 function renderWrappedCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
   const layout = options.layout === "wrapped-og" ? "wrapped-og" : "wrapped";
   const og = layout === "wrapped-og";
@@ -436,100 +552,99 @@ function renderWrappedCard(data, options = {}, now = /* @__PURE__ */ new Date())
   };
   const theme = resolveTheme(opts.theme, opts.colors);
   const width = og ? CARD_WIDTH_WRAPPED_OG : CARD_WIDTH_WRAPPED;
-  const PAD = og ? 56 : 26;
+  const compact = og && estimateWrappedContentBottom(data, opts, now, true, false) > CARD_HEIGHT_WRAPPED_OG - 20;
+  const d = densityFor(og, compact);
+  const PAD = d.pad;
   const INNER = width - PAD * 2;
   const wrapped = data.wrapped;
   const year = wrapped?.year ?? opts.year ?? now.getUTCFullYear();
-  const id = `rbc-w-${shortHash(`${data.fullName}|${theme.name}|${year}|${layout}`)}`;
+  const id = `rbc-w-${shortHash(`${data.fullName}|${theme.name}|${year}|${layout}|${compact ? "c" : "n"}`)}`;
   const radius = Math.max(0, Math.min(40, opts.radius));
   const { title, subtitle } = resolveTitle(data, opts.titleMode);
   const headline = pickWrappedHeadline(wrapped, data.stars);
   const parts = [];
   let y = PAD;
-  const eyeSize = og ? 14 : 11;
   parts.push(
-    `<text x="${PAD}" y="${y + eyeSize}" font-size="${eyeSize}" font-weight="700" letter-spacing="1.6" fill="${theme.accent}">REPO WRAPPED</text>`
+    `<text x="${PAD}" y="${y + d.eye}" font-size="${d.eye}" font-weight="700" letter-spacing="1.6" fill="${theme.accent}">REPO WRAPPED</text>`
   );
   parts.push(
-    `<text x="${width - PAD}" y="${y + eyeSize}" font-size="${eyeSize}" font-weight="700" text-anchor="end" fill="${theme.muted}">${year}</text>`
+    `<text x="${width - PAD}" y="${y + d.eye}" font-size="${d.eye}" font-weight="700" text-anchor="end" fill="${theme.muted}">${year}</text>`
   );
-  y += og ? 28 : 22;
-  const titleSize = og ? 28 : 18;
-  const titleText = truncate(title, INNER - (og ? 40 : 26), titleSize, true);
-  parts.push(icon(icons.repo, PAD, y + (og ? 4 : 2), og ? 26 : 18, theme.icon));
+  y += og ? compact ? 22 : 28 : 22;
+  const titleText = truncate(title, INNER - (og ? 40 : 26), d.title, true);
+  const iconSize = og ? compact ? 20 : 26 : 18;
+  parts.push(icon(icons.repo, PAD, y + (og ? 2 : 2), iconSize, theme.icon));
   parts.push(
-    `<text x="${PAD + (og ? 36 : 26)}" y="${y + (og ? 24 : 16)}" font-size="${titleSize}" font-weight="700" fill="${theme.title}">${escapeXml(titleText)}</text>`
+    `<text x="${PAD + iconSize + 8}" y="${y + d.title - 2}" font-size="${d.title}" font-weight="700" fill="${theme.title}">${escapeXml(titleText)}</text>`
   );
-  y += og ? 36 : 28;
+  y += og ? compact ? 28 : 36 : 28;
   if (subtitle) {
+    const subSize = og ? compact ? 12 : 14 : 11;
     parts.push(
-      `<text x="${PAD + (og ? 36 : 26)}" y="${y + (og ? 14 : 11)}" font-size="${og ? 14 : 11}" fill="${theme.muted}">${escapeXml(truncate(subtitle, INNER - 36, og ? 14 : 11))}</text>`
+      `<text x="${PAD + iconSize + 8}" y="${y + subSize}" font-size="${subSize}" fill="${theme.muted}">${escapeXml(truncate(subtitle, INNER - 40, subSize))}</text>`
     );
-    y += og ? 22 : 16;
+    y += og ? compact ? 16 : 22 : 16;
   } else {
-    y += og ? 8 : 6;
+    y += d.afterTitle;
   }
-  const heroSize = og ? 42 : 28;
-  const heroLines = wrapText(headline.text, INNER, heroSize, og ? 3 : 3);
+  const heroLines = wrapText(headline.text, INNER, d.hero, d.maxHeroLines);
   heroLines.forEach((line, i) => {
     parts.push(
-      `<text x="${PAD}" y="${y + heroSize + i * (heroSize + 8)}" font-size="${heroSize}" font-weight="800" fill="${theme.text}">${escapeXml(line)}</text>`
+      `<text x="${PAD}" y="${y + d.hero + i * (d.hero + d.heroGap)}" font-size="${d.hero}" font-weight="800" fill="${theme.text}">${escapeXml(line)}</text>`
     );
   });
-  y += heroLines.length * (heroSize + 8) + (og ? 10 : 6);
+  y += heroLines.length * (d.hero + d.heroGap) + d.afterHero;
   if (headline.detail) {
     parts.push(
-      `<text x="${PAD}" y="${y + (og ? 18 : 13)}" font-size="${og ? 16 : 13}" fill="${theme.muted}">${escapeXml(truncate(headline.detail, INNER, og ? 16 : 13))}</text>`
+      `<text x="${PAD}" y="${y + d.detail}" font-size="${d.detail}" fill="${theme.muted}">${escapeXml(truncate(headline.detail, INNER, d.detail))}</text>`
     );
-    y += og ? 28 : 22;
+    y += og ? compact ? 20 : 28 : 22;
   }
-  if (wrapped?.starMilestone) {
+  if (wrapped?.starMilestone && headline.kind !== "crossed_stars") {
     const chip = `Crossed ${milestoneLabel(wrapped.starMilestone)}`;
     parts.push(
-      `<text x="${PAD}" y="${y + (og ? 16 : 12)}" font-size="${og ? 14 : 12}" font-weight="600" fill="${theme.accent}">${escapeXml(chip)}</text>`
+      `<text x="${PAD}" y="${y + d.body}" font-size="${d.body}" font-weight="600" fill="${theme.accent}">${escapeXml(chip)}</text>`
     );
-    y += og ? 26 : 20;
+    y += og ? compact ? 18 : 26 : 20;
   }
   const commitWeeks = wrapped?.commitWeeks ?? [];
   const releaseWeeks = wrapped?.releaseWeeks ?? [];
   if (commitWeeks.length >= 2) {
-    const barCount = og ? 40 : 28;
-    const bars = bucketActivity(commitWeeks, barCount);
-    const marks = new Set(releaseBucketMarks(commitWeeks, releaseWeeks, barCount));
+    const bars = bucketActivity(commitWeeks, d.barCount);
+    const marks = new Set(releaseBucketMarks(commitWeeks, releaseWeeks, d.barCount));
     const max = Math.max(...bars, 1);
-    const chartH = og ? 90 : 48;
     parts.push(
-      `<text x="${PAD}" y="${y + (og ? 14 : 12)}" font-size="${og ? 13 : 11}" font-weight="600" fill="${theme.muted}">ACTIVITY RHYTHM</text>`
+      `<text x="${PAD}" y="${y + d.section}" font-size="${d.section}" font-weight="600" fill="${theme.muted}">ACTIVITY RHYTHM</text>`
     );
     if (releaseWeeks.length) {
       parts.push(
-        `<text x="${width - PAD}" y="${y + (og ? 14 : 12)}" font-size="${og ? 12 : 10}" text-anchor="end" fill="${theme.muted}">\u25CF release</text>`
+        `<text x="${width - PAD}" y="${y + d.section}" font-size="${d.small}" text-anchor="end" fill="${theme.muted}">\u25CF release</text>`
       );
     }
-    y += og ? 22 : 18;
-    const gap = og ? 3 : 2;
+    y += og ? compact ? 18 : 22 : 18;
+    const gap = og ? compact ? 2 : 3 : 2;
     const barW = (INNER - gap * (bars.length - 1)) / bars.length;
     bars.forEach((v, i) => {
-      const h = Math.max(2, v / max * chartH);
+      const h = Math.max(2, v / max * d.chartH);
       const x = PAD + i * (barW + gap);
-      const by = y + chartH - h;
+      const by = y + d.chartH - h;
       parts.push(
         `<rect x="${x.toFixed(2)}" y="${by.toFixed(2)}" width="${Math.max(1, barW).toFixed(2)}" height="${h.toFixed(2)}" rx="1.5" fill="url(#${id}-bar)"/>`
       );
       if (marks.has(i)) {
         const cx = x + barW / 2;
-        parts.push(`<circle cx="${cx.toFixed(2)}" cy="${(y - 4).toFixed(2)}" r="${og ? 4 : 3}" fill="${theme.accent}"/>`);
+        parts.push(`<circle cx="${cx.toFixed(2)}" cy="${(y - 3).toFixed(2)}" r="${compact ? 2.5 : og ? 4 : 3}" fill="${theme.accent}"/>`);
       }
     });
-    y += chartH + (og ? 14 : 8);
+    y += d.chartH + (og ? compact ? 10 : 14 : 8);
     if (wrapped?.busiestWeek) {
       const busy = `Busiest \xB7 ${wrapped.busiestWeek.label} \xB7 ${formatNumber(wrapped.busiestWeek.commits)} commits`;
       parts.push(
-        `<text x="${PAD}" y="${y + (og ? 16 : 12)}" font-size="${og ? 14 : 12}" fill="${theme.muted}">${escapeXml(truncate(busy, INNER, og ? 14 : 12))}</text>`
+        `<text x="${PAD}" y="${y + d.body}" font-size="${d.body}" fill="${theme.muted}">${escapeXml(truncate(busy, INNER, d.body))}</text>`
       );
-      y += og ? 28 : 22;
+      y += og ? compact ? 20 : 28 : 22;
     } else {
-      y += og ? 10 : 6;
+      y += 6;
     }
   }
   const tiles = [];
@@ -546,56 +661,55 @@ function renderWrappedCard(data, options = {}, now = /* @__PURE__ */ new Date())
   }
   if (tiles.length) {
     const cols = Math.min(4, tiles.length);
-    const tileGap = og ? 16 : 10;
-    const tileW = (INNER - tileGap * (cols - 1)) / cols;
-    const tileH = og ? 88 : 58;
+    const tileW = (INNER - d.tileGap * (cols - 1)) / cols;
     tiles.forEach((t, i) => {
       const col = i % cols;
       const row = Math.floor(i / cols);
-      const x = PAD + col * (tileW + tileGap);
-      const ty = y + row * (tileH + (og ? 14 : 10));
+      const x = PAD + col * (tileW + d.tileGap);
+      const ty = y + row * (d.tileH + (og ? compact ? 10 : 14 : 10));
+      const valueSize = og ? compact ? 22 : 28 : 18;
       parts.push(
-        `<rect x="${x}" y="${ty}" width="${tileW}" height="${tileH}" rx="10" fill="${theme.barTrack}" opacity="0.85"/>`
+        `<rect x="${x}" y="${ty}" width="${tileW}" height="${d.tileH}" rx="10" fill="${theme.barTrack}" opacity="0.85"/>`
       );
       parts.push(
-        `<text x="${x + tileW / 2}" y="${ty + (og ? 38 : 26)}" font-size="${og ? 28 : 18}" font-weight="700" text-anchor="middle" fill="${theme.text}">${escapeXml(t.value)}</text>`
+        `<text x="${x + tileW / 2}" y="${ty + d.tileH * 0.45}" font-size="${valueSize}" font-weight="700" text-anchor="middle" fill="${theme.text}">${escapeXml(t.value)}</text>`
       );
       parts.push(
-        `<text x="${x + tileW / 2}" y="${ty + (og ? 62 : 44)}" font-size="${og ? 13 : 10}" text-anchor="middle" fill="${theme.muted}">${escapeXml(t.label)}</text>`
+        `<text x="${x + tileW / 2}" y="${ty + d.tileH * 0.72}" font-size="${d.small}" text-anchor="middle" fill="${theme.muted}">${escapeXml(t.label)}</text>`
       );
     });
     const rows = Math.ceil(tiles.length / cols);
-    y += rows * (tileH + (og ? 14 : 10)) + (og ? 8 : 4);
+    y += rows * (d.tileH + (og ? compact ? 10 : 14 : 10)) + 4;
   }
-  if (wrapped?.newcomersCount !== void 0 || wrapped?.returningCount !== void 0) {
-    const neu = wrapped.newcomersCount ?? 0;
-    const ret = wrapped.returningCount ?? 0;
+  if (wrapped?.contributorSplitReliable && wrapped.newcomersCount !== void 0 && wrapped.returningCount !== void 0) {
+    const neu = wrapped.newcomersCount;
+    const ret = wrapped.returningCount;
     const pct2 = wrapped.newcomersPercent ?? (neu + ret ? Math.round(neu / (neu + ret) * 100) : 0);
     parts.push(
-      `<text x="${PAD}" y="${y + (og ? 14 : 12)}" font-size="${og ? 13 : 11}" font-weight="600" fill="${theme.muted}">CONTRIBUTORS \xB7 ${year}</text>`
+      `<text x="${PAD}" y="${y + d.section}" font-size="${d.section}" font-weight="600" fill="${theme.muted}">CONTRIBUTORS \xB7 ${year}</text>`
     );
-    y += og ? 22 : 18;
+    y += og ? compact ? 16 : 22 : 18;
     const line = `${neu} first-time (${pct2}%) \xB7 ${ret} returning`;
     parts.push(
-      `<text x="${PAD}" y="${y + (og ? 22 : 16)}" font-size="${og ? 22 : 15}" font-weight="700" fill="${theme.text}">${escapeXml(line)}</text>`
+      `<text x="${PAD}" y="${y + d.contrib}" font-size="${d.contrib}" font-weight="700" fill="${theme.text}">${escapeXml(line)}</text>`
     );
-    y += og ? 36 : 26;
+    y += og ? compact ? 24 : 36 : 26;
   }
   if (wrapped?.starsGainedComplete === false && wrapped.starsGained !== void 0) {
     parts.push(
-      `<text x="${PAD}" y="${y + (og ? 14 : 11)}" font-size="${og ? 12 : 10}" fill="${theme.muted}">* Star growth from partial history (last ~52 weeks)</text>`
+      `<text x="${PAD}" y="${y + d.small}" font-size="${d.small}" fill="${theme.muted}">* Star growth from partial history (last ~52 weeks)</text>`
     );
-    y += og ? 22 : 16;
+    y += og ? compact ? 16 : 22 : 16;
   }
   parts.push(
-    `<text x="${PAD}" y="${y + (og ? 14 : 10)}" font-size="${og ? 12 : 10}" fill="${theme.muted}">readme-badge-cards \xB7 project year story</text>`
+    `<text x="${PAD}" y="${y + d.footer}" font-size="${d.footer}" fill="${theme.muted}">readme-badge-cards \xB7 project year story</text>`
   );
-  y += og ? 20 : 18;
-  const height = og ? CARD_HEIGHT_WRAPPED_OG : Math.max(y + PAD - 8, 240);
-  let body = parts;
-  if (og && y + PAD < CARD_HEIGHT_WRAPPED_OG) {
-  }
+  y += og ? compact ? 16 : 20 : 18;
+  const naturalBottom = y + PAD;
+  const height = og ? CARD_HEIGHT_WRAPPED_OG : Math.max(naturalBottom - 8, 240);
+  const needsClip = og && naturalBottom > CARD_HEIGHT_WRAPPED_OG + 1;
   const a11y = `${title} Repo Wrapped ${year}: ${headline.text}`;
+  const body = needsClip ? [`<clipPath id="${id}-clip"><rect width="${width}" height="${height}"/></clipPath>`, `<g clip-path="url(#${id}-clip)">`, ...parts, `</g>`] : parts;
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="${id}-t" font-family="${theme.fontFamily.replace(/"/g, "'")}">`,
     `<title id="${id}-t">${escapeXml(a11y)}</title>`,
@@ -969,31 +1083,42 @@ function pickBusiestWeek(weeks, year) {
   if (best.total <= 0) return void 0;
   return { week: best.week, commits: best.total, label: weekLabel(best.week) };
 }
+function isNewcomerContributor(inYearCommits, lifetimeTotal) {
+  if (inYearCommits <= 0) return "unknown";
+  if (lifetimeTotal === void 0 || !Number.isFinite(lifetimeTotal)) return "unknown";
+  if (lifetimeTotal <= inYearCommits + 2) return true;
+  return false;
+}
 function analyseContributorsForYear(rows, year, limit) {
+  let reliable = true;
   const scored = rows.map((row) => {
     let inYear = 0;
-    let before = 0;
     for (const wk of row.weeks) {
       const c = Math.max(0, wk.c);
-      if (!c) continue;
-      if (weekBelongsToYear(wk.w, year)) inYear += c;
-      else if (yearOfWeek(wk.w) < year) before += c;
+      if (c && weekBelongsToYear(wk.w, year)) inYear += c;
     }
+    const verdict = isNewcomerContributor(inYear, row.total);
+    if (verdict === "unknown" && inYear > 0) reliable = false;
     return {
       login: row.login,
       avatarUrl: row.avatarUrl,
       contributions: inYear,
-      isNewcomer: inYear > 0 && before === 0
+      isNewcomer: verdict === true,
+      known: verdict !== "unknown"
     };
   }).filter((c) => c.contributions > 0);
-  const newcomers = scored.filter((c) => c.isNewcomer).length;
-  const returning = scored.length - newcomers;
+  if (scored.some((c) => !c.known)) reliable = false;
+  const known = scored.filter((c) => c.known);
+  const newcomers = known.filter((c) => c.isNewcomer).length;
+  const returning = known.filter((c) => !c.isNewcomer).length;
   const ranked = [...scored].sort((a, b) => b.contributions - a.contributions || a.login.localeCompare(b.login)).slice(0, Math.max(1, limit)).map(({ login, avatarUrl, contributions }) => ({ login, avatarUrl, contributions }));
+  const denom = newcomers + returning;
   return {
     ranked,
-    newcomers,
-    returning,
-    newcomersPercent: scored.length ? Math.round(newcomers / scored.length * 100) : 0
+    newcomers: reliable ? newcomers : 0,
+    returning: reliable ? returning : 0,
+    newcomersPercent: reliable && denom ? Math.round(newcomers / denom * 100) : 0,
+    reliable: reliable && denom > 0
   };
 }
 function clampYear(year, nowYear = (/* @__PURE__ */ new Date()).getUTCFullYear()) {
@@ -1029,6 +1154,8 @@ var MAX_HISTORY_PAGES = 2;
 var HISTORY_PER_PAGE_MAX = 30;
 var HISTORY_TIMEOUT_MS = 4e3;
 var DEFAULT_TIMEOUT_MS = 1e4;
+var WRAPPED_TOTAL_BUDGET_MS = 8e3;
+var STATS_RETRY_BUDGET_MS = 2200;
 function languagesToShares(bytes) {
   const entries = Object.entries(bytes).filter(([, n]) => Number.isFinite(n) && n > 0);
   const total = entries.reduce((sum, [, n]) => sum + n, 0);
@@ -1154,31 +1281,43 @@ async function fetchOpenCounts(owner, name, opts = {}) {
     openPulls: Math.max(0, repo.pullRequests?.totalCount ?? 0)
   };
 }
-var STATS_RETRY_DELAYS_MS = [400, 900, 1600];
+var STATS_RETRY_DELAYS_MS = [350, 700, 1200];
 async function sleep(ms, opts) {
-  const custom = opts.sleep;
-  if (custom) {
-    await custom(ms);
+  if (ms <= 0) return;
+  if (opts.sleep) {
+    await opts.sleep(ms);
     return;
   }
   await new Promise((r) => setTimeout(r, ms));
 }
-async function fetchStatsJson(url, opts = {}) {
+function remainingMs(opts, startedAt, spentSleep = 0) {
+  if (opts.deadlineMs !== void 0) return opts.deadlineMs - Date.now();
+  return STATS_RETRY_BUDGET_MS - spentSleep - (Date.now() - startedAt);
+}
+async function fetchStatsJson(url, opts = {}, sleepLedger) {
   const doFetch = opts.fetch ?? fetch;
   const headers = authHeaders(opts, "2022-11-28");
-  const ms = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const started = Date.now();
+  const ledger = sleepLedger ?? { spent: 0 };
   const delays = STATS_RETRY_DELAYS_MS;
   for (let attempt = 0; attempt <= delays.length; attempt++) {
+    const left = remainingMs(opts, started, ledger.spent);
+    if (left < 80) return null;
+    const reqTimeout = Math.min(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS, Math.max(80, left));
     let res;
     try {
-      res = await doFetch(url, { headers, signal: AbortSignal.timeout(ms), redirect: "follow" });
+      res = await doFetch(url, { headers, signal: AbortSignal.timeout(reqTimeout), redirect: "follow" });
     } catch (err) {
       const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
       throw new GitHubError("network", timedOut ? "Timed out while contacting the GitHub API." : "Could not reach the GitHub API.");
     }
     if (res.status === 202) {
       if (attempt >= delays.length) return null;
-      await sleep(delays[attempt], opts);
+      const want = delays[attempt];
+      const room = Math.min(want, remainingMs(opts, started, ledger.spent) - 50, STATS_RETRY_BUDGET_MS - ledger.spent);
+      if (room < 50) return null;
+      ledger.spent += room;
+      await sleep(room, opts);
       continue;
     }
     if (!res.ok) {
@@ -1250,18 +1389,18 @@ async function fetchOpenedCount(owner, name, year, kind, opts = {}) {
   );
   return Math.max(0, data.total_count ?? 0);
 }
-async function fetchCommitActivity(path, opts = {}) {
-  const data = await fetchStatsJson(`${path}/stats/commit_activity`, opts);
+async function fetchCommitActivity(path, opts = {}, sleepLedger) {
+  const data = await fetchStatsJson(`${path}/stats/commit_activity`, opts, sleepLedger);
   if (!Array.isArray(data)) return [];
   return data.filter((w) => w && Number.isFinite(w.week) && Number.isFinite(w.total)).map((w) => ({ week: w.week, total: Math.max(0, w.total) }));
 }
-async function fetchYearContributors(path, year, limit, opts = {}) {
-  const empty = { ranked: [], newcomers: 0, returning: 0, newcomersPercent: 0 };
-  const data = await fetchStatsJson(`${path}/stats/contributors`, opts);
-  if (!Array.isArray(data)) return empty;
+async function fetchYearContributors(path, year, limit, opts = {}, sleepLedger) {
+  const data = await fetchStatsJson(`${path}/stats/contributors`, opts, sleepLedger);
+  if (!Array.isArray(data)) return null;
   const rows = data.filter((row) => row?.author?.login && row.author.type !== "Bot").map((row) => ({
     login: row.author.login,
     avatarUrl: row.author.avatar_url ?? void 0,
+    total: Number.isFinite(row.total) ? Math.max(0, row.total) : void 0,
     weeks: (row.weeks ?? []).filter((w) => w && Number.isFinite(w.w)).map((w) => ({ w: w.w, c: Math.max(0, w.c ?? 0) }))
   }));
   return analyseContributorsForYear(rows, year, limit);
@@ -1269,11 +1408,12 @@ async function fetchYearContributors(path, year, limit, opts = {}) {
 async function fetchWrappedYearData(path, owner, name, year, currentStars, starHistory, opts = {}) {
   const y = clampYear(year);
   const contribN = Math.max(1, Math.min(12, Math.round(opts.contributorsCount ?? 5)));
+  const sleepLedger = { spent: 0 };
   const releasesP = softOptional(fetchReleasesInYear(path, y, opts), null);
   const issuesP = softOptional(fetchOpenedCount(owner, name, y, "issue", opts), void 0);
   const pullsP = softOptional(fetchOpenedCount(owner, name, y, "pr", opts), void 0);
-  const activityP = softOptional(fetchCommitActivity(path, opts), []);
-  const yearContribP = softOptional(fetchYearContributors(path, y, contribN, opts), null);
+  const activityP = softOptional(fetchCommitActivity(path, opts, sleepLedger), []);
+  const yearContribP = softOptional(fetchYearContributors(path, y, contribN, opts, sleepLedger), null);
   const [releases, issuesOpened, pullsOpened, commitActivity, contribBreak] = await Promise.all([
     releasesP,
     issuesP,
@@ -1295,11 +1435,14 @@ async function fetchWrappedYearData(path, owner, name, year, currentStars, starH
   if (pullsOpened !== void 0) wrapped.pullsOpened = pullsOpened;
   if (commitWeeks.length) wrapped.commitWeeks = commitWeeks;
   if (busiestWeek) wrapped.busiestWeek = busiestWeek;
-  if (contribBreak) {
+  if (contribBreak?.reliable) {
+    wrapped.contributorSplitReliable = true;
     wrapped.newcomersCount = contribBreak.newcomers;
     wrapped.returningCount = contribBreak.returning;
     wrapped.newcomersPercent = contribBreak.newcomersPercent;
     if (contribBreak.ranked.length) wrapped.topContributors = contribBreak.ranked;
+  } else if (contribBreak) {
+    wrapped.contributorSplitReliable = false;
   }
   if (starMilestone !== void 0) wrapped.starMilestone = starMilestone;
   return wrapped;
@@ -1329,7 +1472,14 @@ async function fetchRepoData(repo, opts = {}) {
   const [owner, name] = canonical.split("/");
   const path = `${base}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`;
   const languagesP = include.languages ? softOptional(getJson(`${path}/languages`, opts).then((r) => r.data), {}) : Promise.resolve({});
-  const historyP = include.history ? softOptional(fetchStarHistory(path, weeks, opts), []) : Promise.resolve([]);
+  const historyOpts = include.wrapped && opts.deadlineMs ? {
+    ...opts,
+    historyTimeoutMs: Math.max(
+      500,
+      Math.min(opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS, opts.deadlineMs - Date.now() - 2500)
+    )
+  } : opts;
+  const historyP = include.history ? softOptional(fetchStarHistory(path, weeks, historyOpts), []) : Promise.resolve([]);
   const contributorsP = include.contributors && !include.wrapped ? softOptional(
     getJson(`${path}/contributors?per_page=${contribN}&anon=false`, opts).then(({ data }) => {
       if (!Array.isArray(data)) return [];
@@ -1521,6 +1671,7 @@ async function run(env, deps = {}) {
       sparklineWeeks: wrapped ? Math.max(options.sparklineWeeks, 52) : options.sparklineWeeks,
       contributorsCount: options.contributorsCount,
       year,
+      deadlineMs: wrapped ? Date.now() + WRAPPED_TOTAL_BUDGET_MS : void 0,
       include: {
         history: wrapped || !options.hide.has("sparkline"),
         contributors: wrapped || !options.hide.has("contributors"),

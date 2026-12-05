@@ -23,7 +23,7 @@ export function weekBelongsToYear(weekUnix: number, year: number): boolean {
   return Number.isFinite(weekUnix) && yearOfWeek(weekUnix) === year;
 }
 
-/** @deprecated use weekBelongsToYear — kept name for call-site clarity in filters. */
+/** @deprecated use weekBelongsToYear */
 export function weekOverlapsYear(weekUnix: number, year: number): boolean {
   return weekBelongsToYear(weekUnix, year);
 }
@@ -33,19 +33,17 @@ export function filterWeeksForYear<T extends { week: number }>(weeks: T[], year:
   return weeks.filter((w) => weekBelongsToYear(w.week, year));
 }
 
-/** First Sunday on or after 1 Jan of `year` (UTC) — the first week that belongs to that year. */
+/** First Sunday on or after 1 Jan of `year` (UTC). */
 export function firstSundayOfYear(year: number): number {
   const jan1 = Date.UTC(year, 0, 1);
-  const dow = new Date(jan1).getUTCDay(); // 0 = Sunday
+  const dow = new Date(jan1).getUTCDay();
   const addDays = dow === 0 ? 0 : 7 - dow;
   return jan1 / 1000 + addDays * DAY_SECS;
 }
 
 /**
  * Sum star gains for weeks belonging to `year`.
- * `complete` is true only when history includes the first Sunday of that year
- * (oldest week on or before that Sunday) — so Jan 1 being a Sunday cannot
- * falsely pass when history only reaches Jan 8.
+ * Complete only when history includes the first Sunday of that year.
  */
 export function summariseStarsForYear(
   history: StarWeek[],
@@ -71,7 +69,6 @@ export function summariseStarsForYear(
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 
-/** Short label for a Sunday-based week, e.g. `Mar 10–16`. */
 export function weekLabel(weekUnix: number): string {
   const start = new Date(weekUnix * 1000);
   const end = new Date((weekUnix + 6 * DAY_SECS) * 1000);
@@ -83,7 +80,6 @@ export function weekLabel(weekUnix: number): string {
   return `${sm} ${sd} – ${em} ${ed}`;
 }
 
-/** Pick the busiest commit week inside `year`. */
 export function pickBusiestWeek(
   weeks: ActivityWeek[],
   year: number,
@@ -101,58 +97,79 @@ export function pickBusiestWeek(
 export interface ContributorYearRow {
   login: string;
   avatarUrl?: string;
+  /** Lifetime commit total from `stats/contributors` (not truncated to the weeks window). */
+  total?: number;
   weeks: { w: number; c: number }[];
 }
 
 export interface ContributorYearBreakdown {
-  /** Contributors with commits in `year`, ranked by those commits. */
   ranked: Contributor[];
   newcomers: number;
   returning: number;
-  /** Share of year-active contributors who are newcomers, 0–100. */
   newcomersPercent: number;
+  /**
+   * False when truncated weeks make newcomer classification unreliable
+   * (e.g. total ≫ in-year commits but no pre-year weeks visible).
+   * Callers must not emit community-influx or show counts when false.
+   */
+  reliable: boolean;
 }
 
 /**
- * From `stats/contributors` weekly rows, rank by commits in `year` and
- * split newcomers (no commits before `year`) vs returning.
+ * A contributor is a newcomer only when their lifetime `total` is close to
+ * this year's commits (weeks alone are truncated ~52w and lie).
+ * Tolerance: total ≤ inYear + 2 (small slack for rounding / partial weeks).
  */
+export function isNewcomerContributor(inYearCommits: number, lifetimeTotal: number | undefined): boolean | "unknown" {
+  if (inYearCommits <= 0) return "unknown";
+  if (lifetimeTotal === undefined || !Number.isFinite(lifetimeTotal)) return "unknown";
+  if (lifetimeTotal <= inYearCommits + 2) return true;
+  return false;
+}
+
 export function analyseContributorsForYear(
   rows: ContributorYearRow[],
   year: number,
   limit: number,
 ): ContributorYearBreakdown {
+  let reliable = true;
   const scored = rows
     .map((row) => {
       let inYear = 0;
-      let before = 0;
       for (const wk of row.weeks) {
         const c = Math.max(0, wk.c);
-        if (!c) continue;
-        if (weekBelongsToYear(wk.w, year)) inYear += c;
-        else if (yearOfWeek(wk.w) < year) before += c;
+        if (c && weekBelongsToYear(wk.w, year)) inYear += c;
       }
+      const verdict = isNewcomerContributor(inYear, row.total);
+      if (verdict === "unknown" && inYear > 0) reliable = false;
       return {
         login: row.login,
         avatarUrl: row.avatarUrl,
         contributions: inYear,
-        isNewcomer: inYear > 0 && before === 0,
+        isNewcomer: verdict === true,
+        known: verdict !== "unknown",
       };
     })
     .filter((c) => c.contributions > 0);
 
-  const newcomers = scored.filter((c) => c.isNewcomer).length;
-  const returning = scored.length - newcomers;
+  // If anyone year-active can't be classified, don't pretend we know the split.
+  if (scored.some((c) => !c.known)) reliable = false;
+
+  const known = scored.filter((c) => c.known);
+  const newcomers = known.filter((c) => c.isNewcomer).length;
+  const returning = known.filter((c) => !c.isNewcomer).length;
   const ranked = [...scored]
     .sort((a, b) => b.contributions - a.contributions || a.login.localeCompare(b.login))
     .slice(0, Math.max(1, limit))
     .map(({ login, avatarUrl, contributions }) => ({ login, avatarUrl, contributions }));
 
+  const denom = newcomers + returning;
   return {
     ranked,
-    newcomers,
-    returning,
-    newcomersPercent: scored.length ? Math.round((newcomers / scored.length) * 100) : 0,
+    newcomers: reliable ? newcomers : 0,
+    returning: reliable ? returning : 0,
+    newcomersPercent: reliable && denom ? Math.round((newcomers / denom) * 100) : 0,
+    reliable: reliable && denom > 0,
   };
 }
 
@@ -165,23 +182,19 @@ export function rankContributorsForYear(
   return analyseContributorsForYear(rows, year, limit).ranked;
 }
 
-/** Clamp a calendar year into a sane public range. */
 export function clampYear(year: number, nowYear = new Date().getUTCFullYear()): number {
   const y = Math.round(year);
   return Math.min(nowYear + 1, Math.max(2008, y));
 }
 
-/** Snap a unix timestamp to the Sunday (UTC) that starts its GitHub week. */
 export function sundayOf(unixSeconds: number): number {
   const d = new Date(unixSeconds * 1000);
   const dow = d.getUTCDay();
   return Math.floor(unixSeconds / DAY_SECS) * DAY_SECS - dow * DAY_SECS;
 }
 
-/** Round star thresholds used for milestones. */
 export const STAR_MILESTONES = [100, 500, 1_000, 5_000, 10_000, 25_000, 50_000, 100_000] as const;
 
-/** Highest milestone crossed during the year (start exclusive → end inclusive). */
 export function crossedStarMilestone(startStars: number | undefined, endStars: number): number | undefined {
   if (startStars === undefined || !Number.isFinite(startStars) || !Number.isFinite(endStars)) return undefined;
   let hit: number | undefined;

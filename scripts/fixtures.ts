@@ -80,6 +80,7 @@ export const fixtureRepo: RepoData = {
     newcomersCount: 8,
     returningCount: 5,
     newcomersPercent: 62,
+    contributorSplitReliable: true,
     starMilestone: 1000,
   },
 };
@@ -127,6 +128,7 @@ export const fixtureBigRepo: RepoData = {
     newcomersCount: 120,
     returningCount: 340,
     newcomersPercent: 26,
+    contributorSplitReliable: true,
     starMilestone: 100_000,
   },
 };
@@ -158,6 +160,7 @@ export const fixtureQuietRepo: RepoData = {
     newcomersCount: 0,
     returningCount: 1,
     newcomersPercent: 0,
+    contributorSplitReliable: true,
   },
 };
 
@@ -177,5 +180,6 @@ export const fixtureWrappedPartial: RepoData = {
     newcomersCount: 3,
     returningCount: 1,
     newcomersPercent: 75,
+    contributorSplitReliable: true,
   },
 };
