@@ -3,16 +3,71 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>readme-badge-cards — project story cards</title>
-  <meta name="description" content="Open-source project story cards for GitHub READMEs — language mix, activity, star growth, and year-end Repo Wrapped." />
+  <title>readme-badge-cards — project covers for GitHub READMEs</title>
+  <meta name="description" content="Project covers for GitHub READMEs — each repository’s own arc shape, plus story cards and year-end Repo Wrapped." />
   <style>
-    :root { color-scheme: light dark; --bg:#f6f8fa; --fg:#1f2328; --muted:#656d76; --card:#fff; --line:#d0d7de; --accent:#0969da; --ok:#1a7f37; }
-    @media (prefers-color-scheme: dark) { :root { --bg:#010409; --fg:#e6edf3; --muted:#8b949e; --card:#0d1117; --line:#30363d; --accent:#58a6ff; --ok:#3fb950; } }
+    :root {
+      color-scheme: light dark;
+      --bg:#070b14; --fg:#e8eef7; --muted:#9aa7b8; --card:#0e1524; --line:#243044;
+      --accent:#67e8f9; --ok:#34d399; --warm:#fb923c;
+    }
+    @media (prefers-color-scheme: light) {
+      :root { --bg:#f4f7fb; --fg:#142033; --muted:#5b6b7c; --card:#ffffff; --line:#d5dee8; --accent:#0891b2; --ok:#059669; --warm:#ea580c; }
+    }
     * { box-sizing: border-box; }
     body { margin:0; font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif; background:var(--bg); color:var(--fg); }
-    main { max-width: 820px; margin: 0 auto; padding: 48px 20px 80px; }
-    h1 { font-size: 28px; margin: 0 0 4px; }
-    p.lead { color: var(--muted); margin: 0 0 28px; }
+    a { color: var(--accent); }
+    .hero {
+      position: relative; overflow: hidden;
+      padding: 56px 20px 28px;
+      border-bottom: 1px solid var(--line);
+      background:
+        radial-gradient(900px 420px at 12% -10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 60%),
+        radial-gradient(700px 380px at 88% 0%, color-mix(in srgb, var(--ok) 14%, transparent), transparent 55%),
+        var(--bg);
+    }
+    .hero-inner { max-width: 1100px; margin: 0 auto; }
+    .eyebrow { font: 12px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+    .hero h1 { font-size: clamp(28px, 4vw, 44px); line-height: 1.1; margin: 0 0 12px; max-width: 16ch; }
+    .hero .lead { color: var(--muted); max-width: 54ch; margin: 0 0 28px; font-size: 17px; }
+    .covers {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
+    }
+    @media (max-width: 900px) { .covers { grid-template-columns: 1fr; } }
+    .cover-card {
+      position: relative; border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+      background: #05080f; aspect-ratio: 1200 / 630;
+      transform: translateY(18px); opacity: 0;
+    }
+    .cover-card img, .cover-card object { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cover-card .tag {
+      position: absolute; left: 12px; top: 12px; z-index: 2;
+      font: 11px/1 ui-monospace, Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase;
+      padding: 6px 8px; border-radius: 999px; background: rgba(0,0,0,.55); color: #e2e8f0; border: 1px solid rgba(255,255,255,.12);
+    }
+    /* Structure-specific performances (not one shared entrance). */
+    .cover-card[data-structure="volume"] { animation: volume-rise 1.15s cubic-bezier(.2,.8,.2,1) .05s forwards; }
+    .cover-card[data-structure="split"] { animation: split-reveal 1.2s cubic-bezier(.2,.8,.2,1) .18s forwards; }
+    .cover-card[data-structure="severed"] { animation: severed-cut 1.35s cubic-bezier(.2,.8,.2,1) .3s forwards; }
+    .cover-card[data-structure="volume"] img { transform-origin: 50% 100%; animation: volume-deck 1.3s cubic-bezier(.2,.8,.2,1) .05s both; }
+    .cover-card[data-structure="split"] img { clip-path: inset(0 55% 0 0); animation: split-fill 1.25s cubic-bezier(.2,.8,.2,1) .18s forwards; }
+    .cover-card[data-structure="severed"] img { animation: severed-chain 1.4s cubic-bezier(.2,.8,.2,1) .3s both; }
+    @keyframes volume-rise { to { opacity:1; transform:none; } }
+    @keyframes volume-deck { from { transform: scaleY(.86); filter: brightness(.85); } to { transform:none; filter:none; } }
+    @keyframes split-reveal { to { opacity:1; transform:none; } }
+    @keyframes split-fill { to { clip-path: inset(0 0 0 0); } }
+    @keyframes severed-cut { 0% { opacity:0; transform: translateY(18px); } 60% { opacity:1; transform:none; } 100% { opacity:1; transform:none; } }
+    @keyframes severed-chain {
+      0% { filter: brightness(.7); transform: scaleX(.97); }
+      55% { filter: brightness(1); transform: scaleX(1); }
+      70% { filter: contrast(1.05); }
+      100% { filter: none; transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cover-card, .cover-card img { animation: none !important; opacity: 1 !important; transform: none !important; clip-path: none !important; filter: none !important; }
+    }
+    main { max-width: 820px; margin: 0 auto; padding: 36px 20px 80px; }
+    h2.section { font-size: 15px; margin: 28px 0 8px; }
     form { display:flex; flex-wrap:wrap; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
     label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); }
     input, select { font:inherit; color:var(--fg); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
@@ -23,23 +78,45 @@
     .hint { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--fg); font-size: 13px; display:none; }
     .hint.show { display:block; }
     .stage { margin: 28px 0 8px; padding: 24px; border-radius: 12px; border:1px dashed var(--line); display:flex; justify-content:center; background: repeating-conic-gradient(#8881 0 25%, transparent 0 50%) 50% / 20px 20px; min-height: 120px; }
-    .stage img { max-width:100%; height:auto; }
-    h2 { font-size: 15px; margin: 24px 0 8px; }
+    .stage img { max-width:100%; height:auto; border-radius: 10px; opacity:0; transform: translateY(8px); transition: opacity .45s ease, transform .45s ease; }
+    .stage img.is-in { opacity:1; transform:none; }
+    @media (prefers-reduced-motion: reduce) { .stage img { opacity:1; transform:none; transition:none; } }
     pre { margin:0; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px; overflow:auto; font-size:13px; }
-    button { font:inherit; font-weight:600; border:0; border-radius:8px; padding:8px 14px; background:var(--accent); color:#fff; cursor:pointer; }
+    button { font:inherit; font-weight:600; border:0; border-radius:8px; padding:8px 14px; background:var(--accent); color:#041018; cursor:pointer; }
     .row { display:flex; gap:8px; align-items:flex-start; } .row pre { flex:1; }
     footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
-    a { color: var(--accent); }
   </style>
 </head>
 <body>
+<header class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">Project cover · v0.5</p>
+    <h1>Each repository gets its own arc shape</h1>
+    <p class="lead">Not another stats row. Volume for repos still shipping, a quiet field after the last release, a chain cut open by silence — then drop the cover into your README.</p>
+    <div class="covers" aria-label="Project cover examples">
+      <figure class="cover-card" data-structure="volume">
+        <span class="tag">Volume · marked</span>
+        <img src="/covers/marked-cover.svg" width="1200" height="630" alt="markedjs/marked project cover — high deck with release columns" />
+      </figure>
+      <figure class="cover-card" data-structure="split">
+        <span class="tag">Split · clsx</span>
+        <img src="/covers/clsx-cover.svg" width="1200" height="630" alt="lukeed/clsx project cover — solid left, empty quiet right" />
+      </figure>
+      <figure class="cover-card" data-structure="severed">
+        <span class="tag">Severed · debug</span>
+        <img src="/covers/debug-cover.svg" width="1200" height="630" alt="debug-js/debug project cover — release chain cut by an 806-day gap" />
+      </figure>
+    </div>
+  </div>
+</header>
+
 <main>
-  <h1>readme-badge-cards</h1>
-  <p class="lead">Project story cards for READMEs — language mix, activity, star growth, and year-end Repo Wrapped. Not a personal GitHub stats clone.</p>
+  <h1 style="font-size:22px;margin:0 0 6px">Preview studio</h1>
+  <p style="color:var(--muted);margin:0 0 20px">Try <code>layout=cover</code> (or story / Wrapped). Markdown and share links update live.</p>
 
   <form id="form" autocomplete="off">
     <label>Repository
-      <input type="text" id="repo" value="YJxyzxyz/readme-badge-cards" placeholder="owner/name" spellcheck="false" />
+      <input type="text" id="repo" value="markedjs/marked" placeholder="owner/name" spellcheck="false" />
     </label>
     <label>Theme
       <select id="theme">
@@ -48,6 +125,8 @@
     </label>
     <label>Layout
       <select id="layout">
+        <option value="cover" selected>cover (project cover)</option>
+        <option value="cover-og">cover-og (1200×630 share)</option>
         <option value="default">default</option>
         <option value="compact">compact</option>
         <option value="hero">hero</option>
@@ -88,12 +167,12 @@
   <div id="redirect-hint" class="hint" role="status"></div>
   <div class="stage"><img id="card" alt="Repository card preview" /></div>
 
-  <h2>Markdown</h2>
+  <h2 class="section">Markdown</h2>
   <div class="row"><pre id="md"></pre><button id="copy" type="button">Copy</button></div>
-  <h2>HTML (clickable)</h2>
+  <h2 class="section">HTML (clickable)</h2>
   <pre id="html"></pre>
 
-  <h2>Share / OG (PNG unfurl for X · Slack)</h2>
+  <h2 class="section">Share / OG (PNG unfurl for X · Slack)</h2>
   <p style="color:var(--muted);font-size:13px;margin:0 0 8px">X and Slack generally do not unfurl SVG. Copy the share page URL (HTML with <code>og:image</code> → PNG) or the direct PNG.</p>
   <div class="row"><pre id="share"></pre><button id="copy-share" type="button">Copy share</button></div>
   <pre id="png" style="margin-top:8px"></pre>
@@ -101,7 +180,7 @@
   <footer>
     Open source on <a href="https://github.com/YJxyzxyz/readme-badge-cards">GitHub</a>.
     Try locally with <code>npm run dev</code>.
-    More options: <code>year</code> (for wrapped), <code>sparkline_weeks</code>, <code>contributors_count</code>, <code>langs_count</code>, colour overrides…
+    Layouts: <code>cover</code>, <code>cover-og</code>, story cards, <code>wrapped</code>.
   </footer>
 </main>
 <script>
@@ -109,6 +188,7 @@
   const form = $("form");
   let blobUrl = null;
   let timer;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function paramsFromForm() {
     const repo = $("repo").value.trim();
@@ -127,17 +207,23 @@
     return { repo, params };
   }
 
+  function shareLayout(layout) {
+    if (layout === "cover" || layout === "cover-og") return "cover-og";
+    if (layout === "wrapped" || layout === "wrapped-og") return "wrapped-og";
+    return "cover-og";
+  }
+
   async function update() {
     const { repo, params } = paramsFromForm();
     const path = "/api/card?" + params.toString();
     const abs = location.origin + path;
     $("md").textContent = `[![${repo}](${abs})](https://github.com/${repo})`;
     $("html").textContent = `<a href="https://github.com/${repo}"><img src="${abs}" alt="${repo}" /></a>`;
-    const shareParams = new URLSearchParams({ repo, theme: params.get("theme") || "dark", title_mode: params.get("title_mode") || "canonical" });
+    const layout = params.get("layout") || "cover";
+    const shareParams = new URLSearchParams({ repo, theme: params.get("theme") || "dark", title_mode: params.get("title_mode") || "canonical", layout: shareLayout(layout) });
     if (params.get("year")) shareParams.set("year", params.get("year"));
     const shareAbs = location.origin + "/share?" + shareParams.toString();
     const pngParams = new URLSearchParams(shareParams);
-    pngParams.set("layout", "wrapped-og");
     const pngAbs = location.origin + "/api/card.png?" + pngParams.toString();
     $("share").textContent = shareAbs;
     $("png").textContent = pngAbs;
@@ -159,7 +245,10 @@
       const blob = await res.blob();
       if (blobUrl) URL.revokeObjectURL(blobUrl);
       blobUrl = URL.createObjectURL(blob);
-      $("card").src = blobUrl;
+      const img = $("card");
+      img.classList.remove("is-in");
+      img.onload = () => { if (!reduceMotion) requestAnimationFrame(() => img.classList.add("is-in")); else img.classList.add("is-in"); };
+      img.src = blobUrl;
     } catch (err) {
       $("card").removeAttribute("src");
       $("redirect-hint").textContent = "Preview failed to load.";

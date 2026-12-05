@@ -275,6 +275,559 @@ var DEFAULT_RENDER_OPTIONS = {
   colors: {}
 };
 
+// src/core/cover.ts
+var DAY_MS = 864e5;
+function daysBetween(a, b) {
+  const da = Date.parse(`${a}T00:00:00Z`);
+  const db = Date.parse(`${b}T00:00:00Z`);
+  if (!Number.isFinite(da) || !Number.isFinite(db)) return 0;
+  return Math.round((db - da) / DAY_MS);
+}
+function formatCoverDate(isoDayStr) {
+  const formatted = formatUtcDate(`${isoDayStr}T00:00:00.000Z`);
+  return formatted ?? isoDayStr;
+}
+function buildCumulative(history, currentStars) {
+  const windowSum = history.reduce((s, w) => s + Math.max(0, w.total), 0);
+  let baseline = currentStars - windowSum;
+  if (baseline < 0) baseline = 0;
+  const cumulative = [];
+  let running = baseline;
+  for (const w of history) {
+    running += Math.max(0, w.total);
+    cumulative.push(running);
+  }
+  if (cumulative.length && cumulative[cumulative.length - 1] !== currentStars) {
+    cumulative[cumulative.length - 1] = currentStars;
+  }
+  return { baseline, cumulative };
+}
+function findMaxReleaseGap(releases) {
+  if (releases.length < 2) return { days: 0 };
+  let best = { days: 0, from: releases[0], to: releases[1] };
+  for (let i = 1; i < releases.length; i++) {
+    const days = daysBetween(releases[i - 1].date, releases[i].date);
+    if (days > best.days) best = { days, from: releases[i - 1], to: releases[i] };
+  }
+  return best;
+}
+function placeReleaseXs(dates, x0, x1, t0, t1, blockW) {
+  if (!dates.length) return [];
+  const span = Math.max(1, t1 - t0);
+  const xs = dates.map((d) => {
+    const t = Date.parse(`${d}T00:00:00Z`) / 1e3;
+    return x0 + (t - t0) / span * (x1 - x0);
+  });
+  let i = 0;
+  while (i < dates.length) {
+    let j = i + 1;
+    while (j < dates.length && dates[j] === dates[i]) j++;
+    const count = j - i;
+    if (count > 1) {
+      const base = xs[i];
+      for (let k = 0; k < count; k++) xs[i + k] = base + k * (blockW + 1);
+      if (j < dates.length) {
+        const nextLimit = xs[j] - blockW - 1;
+        const last = xs[j - 1];
+        if (last > nextLimit) {
+          const room = Math.max(0, nextLimit - base);
+          const step = count > 1 ? room / (count - 1) : 0;
+          for (let k = 0; k < count; k++) xs[i + k] = base + k * step;
+        }
+      }
+    }
+    i = j;
+  }
+  return xs;
+}
+function utcToday(now) {
+  return now.toISOString().slice(0, 10);
+}
+function classifyCoverStructure(releases, history, currentStars, now) {
+  const today = utcToday(now);
+  const last = releases[releases.length - 1];
+  const trailing = last ? daysBetween(last.date, today) : 0;
+  const gap = findMaxReleaseGap(releases);
+  if (gap.days >= 365 && releases.length >= 6 && gap.days >= trailing) {
+    return "severed";
+  }
+  if (last && trailing >= 365 && releases.length >= 3) {
+    return "split";
+  }
+  const ageDays = history.length ? history.length * 7 : 0;
+  if (currentStars < 500 || releases.length > 0 && releases.length <= 3 && ageDays < 400) {
+    return "maiden";
+  }
+  if (releases.length <= 2 && history.length < 26) return "maiden";
+  return "volume";
+}
+function buildCoverSentence(structure, releases, currentStars, history, now) {
+  const last = releases[releases.length - 1];
+  const gap = findMaxReleaseGap(releases);
+  if (structure === "split" && last) {
+    return `Quiet since ${last.tag} on ${formatCoverDate(last.date)}.`;
+  }
+  if (structure === "severed" && gap.from && gap.to && gap.days > 0) {
+    return `Cut by silence: ${gap.days} days with no release between ${gap.from.tag} (${formatCoverDate(gap.from.date)}) and ${gap.to.tag} (${formatCoverDate(gap.to.date)}).`;
+  }
+  if (structure === "maiden") {
+    if (last) return `Maiden voyage: latest release ${last.tag} on ${formatCoverDate(last.date)}.`;
+    return `Maiden voyage: ${currentStars.toLocaleString("en-US")} stars and climbing.`;
+  }
+  if (last) {
+    return `Still shipping: ${last.tag} landed ${formatCoverDate(last.date)}.`;
+  }
+  if (history.length) {
+    return `Still growing: ${currentStars.toLocaleString("en-US")} stars on the deck.`;
+  }
+  return `Project cover for a repository with ${currentStars.toLocaleString("en-US")} stars.`;
+}
+function buildCoverArc(input) {
+  const now = input.now ?? /* @__PURE__ */ new Date();
+  const releases = [...input.releases].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.tag.localeCompare(b.tag));
+  const { baseline, cumulative } = buildCumulative(input.history, input.currentStars);
+  const structure = classifyCoverStructure(releases, input.history, input.currentStars, now);
+  const gap = findMaxReleaseGap(releases);
+  const last = releases[releases.length - 1];
+  const daysSinceLastRelease = last ? daysBetween(last.date, utcToday(now)) : void 0;
+  return {
+    structure,
+    sentence: buildCoverSentence(structure, releases, input.currentStars, input.history, now),
+    baselineStars: baseline,
+    cumulative,
+    currentStars: input.currentStars,
+    releases,
+    history: input.history,
+    historyPartial: input.history.length < 52,
+    maxGapDays: gap.days || void 0,
+    daysSinceLastRelease,
+    lastRelease: last
+  };
+}
+
+// src/core/cover-render.ts
+var CARD_WIDTH_COVER = 840;
+var CARD_HEIGHT_COVER = 440;
+var CARD_WIDTH_COVER_OG = 1200;
+var CARD_HEIGHT_COVER_OG = 630;
+function isCoverLayout(layout) {
+  return layout === "cover" || layout === "cover-og";
+}
+function shortHash(input) {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
+}
+function catmull(points, step = 0) {
+  if (points.length < 2) return "";
+  const st = step || Math.max(1, Math.floor(points.length / 90));
+  const pts = [];
+  for (let i = 0; i < points.length; i += st) pts.push(points[i]);
+  if (pts[pts.length - 1] !== points[points.length - 1]) pts.push(points[points.length - 1]);
+  if (pts.length === 2) return `M ${pts[0][0].toFixed(2)},${pts[0][1].toFixed(2)} L ${pts[1][0].toFixed(2)},${pts[1][1].toFixed(2)}`;
+  const d = [`M ${pts[0][0].toFixed(2)},${pts[0][1].toFixed(2)}`];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i === 0 ? i : i - 1];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2 < pts.length ? i + 2 : i + 1];
+    const c1x = p1[0] + (p2[0] - p0[0]) / 6;
+    const c1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const c2x = p2[0] - (p3[0] - p1[0]) / 6;
+    const c2y = p2[1] - (p3[1] - p1[1]) / 6;
+    d.push(`C ${c1x.toFixed(2)},${c1y.toFixed(2)} ${c2x.toFixed(2)},${c2y.toFixed(2)} ${p2[0].toFixed(2)},${p2[1].toFixed(2)}`);
+  }
+  return d.join(" ");
+}
+function shell(width, height, bg, body, id) {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Project cover" data-rbc-cover="1" id="${id}">
+${bg}
+${body}
+</svg>`;
+}
+function structureLabel(s) {
+  switch (s) {
+    case "volume":
+      return "PROJECT COVER \xB7 VOLUME";
+    case "split":
+      return "PROJECT COVER \xB7 SPLIT";
+    case "severed":
+      return "PROJECT COVER \xB7 SEVERED CHAIN";
+    case "maiden":
+      return "PROJECT COVER \xB7 MAIDEN VOYAGE";
+  }
+}
+function paletteFor(structure, theme) {
+  if (structure === "split") {
+    return {
+      bg: "#140d0a",
+      title: "#fdba74",
+      muted: "#a8a29e",
+      mass: "#ea580c",
+      stroke: "#fdba74",
+      accent: "#f97316",
+      bright: "#fed7aa",
+      cap: "#fb923c",
+      field: "#1c1410",
+      cut: "#f97316"
+    };
+  }
+  if (structure === "severed") {
+    return {
+      bg: "#071510",
+      title: "#a7f3d0",
+      muted: "#6ee7b7",
+      mass: "#10b981",
+      stroke: "#34d399",
+      accent: "#34d399",
+      bright: "#6ee7b7",
+      cap: "#a7f3d0",
+      field: "#04110c",
+      cut: "#34d399"
+    };
+  }
+  if (structure === "maiden") {
+    return {
+      bg: theme.background[0] ?? "#0b1220",
+      title: theme.title,
+      muted: theme.muted,
+      mass: theme.accent,
+      stroke: theme.accent,
+      accent: theme.accent,
+      bright: theme.accent,
+      cap: theme.title,
+      field: theme.barTrack,
+      cut: theme.border
+    };
+  }
+  return {
+    bg: "#0b1220",
+    title: "#e2e8f0",
+    muted: "#94a3b8",
+    mass: "#1d4ed8",
+    stroke: "#93c5fd",
+    accent: "#38bdf8",
+    bright: "#67e8f9",
+    cap: "#f0abfc",
+    field: "#020617",
+    cut: "#64748b"
+  };
+}
+function renderVolume(arc, fullName, width, height, theme, id) {
+  const pal = paletteFor("volume", theme);
+  const padX = width === CARD_WIDTH_COVER_OG ? 70 : 48;
+  const x0 = padX;
+  const x1 = width - padX;
+  const yTop = height === CARD_HEIGHT_COVER_OG ? 220 : 150;
+  const yFloor = height === CARD_HEIGHT_COVER_OG ? 520 : 360;
+  const sentenceY = height - (height === CARD_HEIGHT_COVER_OG ? 40 : 28);
+  const hist = arc.history;
+  const cum = arc.cumulative;
+  if (!hist.length || !cum.length) {
+    return shell(
+      width,
+      height,
+      `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`,
+      `  <text x="${padX}" y="48" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("volume")}</text>
+  <text x="${padX}" y="96" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="28" font-weight="700">${escapeXml(fullName)}</text>
+  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>
+  <text x="${padX}" y="160" fill="${pal.muted}" font-size="13">Not enough star history yet to draw the deck.</text>`,
+      id
+    );
+  }
+  const t0 = hist[0].week;
+  const t1 = hist[hist.length - 1].week;
+  const cMax = Math.max(arc.currentStars, ...cum, 1);
+  const xAt = (t) => x0 + (t - t0) / Math.max(1, t1 - t0) * (x1 - x0);
+  const yCum = (c) => yFloor - c / cMax * (yFloor - yTop);
+  const pts = hist.map((w, i) => [xAt(w.week), yCum(cum[i] ?? cMax)]);
+  const top = catmull(pts);
+  const area = `${top} L ${x1.toFixed(2)},${yFloor.toFixed(2)} L ${x0.toFixed(2)},${yFloor.toFixed(2)} Z`;
+  const byMonth = /* @__PURE__ */ new Map();
+  for (const r of arc.releases) {
+    const key = r.date.slice(0, 7);
+    byMonth.set(key, (byMonth.get(key) ?? 0) + 1);
+  }
+  const months = [];
+  const start = new Date(t0 * 1e3);
+  const end = new Date(t1 * 1e3);
+  let y = start.getUTCFullYear();
+  let m = start.getUTCMonth() + 1;
+  const endY = end.getUTCFullYear();
+  const endM = end.getUTCMonth() + 1;
+  while (y < endY || y === endY && m <= endM) {
+    const key = `${y.toString().padStart(4, "0")}-${m.toString().padStart(2, "0")}`;
+    months.push({ key, n: byMonth.get(key) ?? 0 });
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+  }
+  const maxM = Math.max(1, ...months.map((x) => x.n));
+  const colW = (x1 - x0) / Math.max(1, months.length);
+  const colHMax = height === CARD_HEIGHT_COVER_OG ? 72 : 52;
+  const currentYear = new Date(t1 * 1e3).getUTCFullYear();
+  const cumAt = (t) => {
+    let val = cum[0] ?? arc.baselineStars;
+    for (let i = 0; i < hist.length; i++) {
+      if (hist[i].week <= t) val = cum[i];
+      else break;
+    }
+    return val;
+  };
+  let cols = "";
+  months.forEach((row, i) => {
+    if (row.n <= 0) return;
+    const cx = x0 + i * colW;
+    const h = Math.max(8, row.n / maxM * colHMax);
+    const [yy, mm] = row.key.split("-").map(Number);
+    const mid = Date.UTC(yy, mm - 1, 15) / 1e3;
+    const deckY = yCum(cumAt(mid));
+    const fill = yy === currentYear ? pal.bright : pal.accent;
+    const op = yy === currentYear ? 0.95 : 0.7;
+    cols += `    <rect x="${cx.toFixed(2)}" y="${(deckY - h).toFixed(2)}" width="${Math.max(2.2, colW - 1).toFixed(2)}" height="${h.toFixed(2)}" fill="${fill}" opacity="${op}"/>
+`;
+  });
+  let years = "";
+  const y0 = new Date(t0 * 1e3).getUTCFullYear();
+  const y1 = new Date(t1 * 1e3).getUTCFullYear();
+  for (let yr = y0; yr <= y1; yr++) {
+    const t = Date.UTC(yr, 0, 1) / 1e3;
+    if (t < t0 || t > t1) continue;
+    years += `  <text x="${xAt(t).toFixed(1)}" y="${yFloor + 28}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">${yr}</text>
+`;
+  }
+  let cap = "";
+  if (arc.lastRelease) {
+    const lt = Date.parse(`${arc.lastRelease.date}T00:00:00Z`) / 1e3;
+    const lx = Math.min(x1, Math.max(x0, xAt(lt)));
+    const ly = yCum(arc.currentStars);
+    cap = `  <rect x="${(lx - 5).toFixed(1)}" y="${(ly - 14).toFixed(1)}" width="10" height="14" fill="${pal.cap}"/>
+`;
+  }
+  const titleSize = width === CARD_WIDTH_COVER_OG ? 36 : 26;
+  const body = `
+  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("volume")}</text>
+  <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
+  <path d="${area}" fill="${pal.mass}" opacity="0.55"/>
+  <path d="${top}" fill="none" stroke="${pal.stroke}" stroke-width="3" stroke-linecap="round"/>
+  <g id="release-mass">
+${cols}  </g>
+${years}${cap}  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>
+`;
+  return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
+}
+function renderSplit(arc, fullName, width, height, theme, id) {
+  const pal = paletteFor("split", theme);
+  const padX = width === CARD_WIDTH_COVER_OG ? 70 : 48;
+  const x0 = padX;
+  const x1 = width - padX;
+  const yTop = height === CARD_HEIGHT_COVER_OG ? 180 : 130;
+  const yBot = height === CARD_HEIGHT_COVER_OG ? 480 : 330;
+  const sentenceY = height - (height === CARD_HEIGHT_COVER_OG ? 40 : 28);
+  const hist = arc.history;
+  const cum = arc.cumulative;
+  const last = arc.lastRelease;
+  if (!last || !hist.length) {
+    return shell(
+      width,
+      height,
+      `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`,
+      `  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}</text>
+  <text x="${padX}" y="84" fill="${pal.title}" font-size="28" font-weight="700">${escapeXml(fullName)}</text>
+  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>`,
+      id
+    );
+  }
+  const t0 = hist[0].week;
+  const t1 = hist[hist.length - 1].week;
+  const lastT = Date.parse(`${last.date}T00:00:00Z`) / 1e3;
+  const xAt = (t) => x0 + (t - t0) / Math.max(1, t1 - t0) * (x1 - x0);
+  const splitX = xAt(Math.min(t1, Math.max(t0, lastT)));
+  const pts = [];
+  let c0 = cum[0] ?? arc.baselineStars;
+  let c1 = c0;
+  for (let i = 0; i < hist.length; i++) {
+    if (hist[i].week > lastT) break;
+    c1 = cum[i];
+    pts.push([xAt(hist[i].week), 0]);
+  }
+  if (!pts.length) {
+    pts.push([x0, 0], [splitX, 0]);
+    c1 = c0;
+  }
+  const yAt = (c) => yBot - (c - c0) / Math.max(1e-6, c1 - c0) * (yBot - yTop);
+  const leftPts = [];
+  for (let i = 0; i < hist.length; i++) {
+    if (hist[i].week > lastT) break;
+    leftPts.push([xAt(hist[i].week), yAt(cum[i])]);
+  }
+  if (!leftPts.length) leftPts.push([x0, yBot], [splitX, yTop]);
+  leftPts[leftPts.length - 1] = [splitX, yAt(c1)];
+  const top = catmull(leftPts, Math.max(1, Math.floor(leftPts.length / 40)));
+  const area = `${top} L ${splitX.toFixed(2)},${yBot.toFixed(2)} L ${x0.toFixed(2)},${yBot.toFixed(2)} Z`;
+  let ticks = "";
+  for (const r of arc.releases) {
+    const rt = Date.parse(`${r.date}T00:00:00Z`) / 1e3;
+    if (rt < t0 || rt > lastT) continue;
+    const tx = xAt(rt);
+    ticks += `  <line x1="${tx.toFixed(1)}" y1="${yBot}" x2="${tx.toFixed(1)}" y2="${yBot + 14}" stroke="${pal.bright}" stroke-width="2"/>
+`;
+  }
+  const midX = (splitX + x1) / 2;
+  const quietLabel = arc.daysSinceLastRelease !== void 0 ? `${arc.daysSinceLastRelease} DAYS \xB7 NO RELEASE` : "NO RELEASE";
+  const titleSize = width === CARD_WIDTH_COVER_OG ? 36 : 26;
+  const body = `
+  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}</text>
+  <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
+  <rect x="${splitX.toFixed(1)}" y="110" width="${(x1 - splitX).toFixed(1)}" height="${(yBot - 90).toFixed(1)}" fill="${pal.field}"/>
+  <line x1="${splitX.toFixed(1)}" y1="110" x2="${splitX.toFixed(1)}" y2="${yBot + 20}" stroke="${pal.cut}" stroke-width="3"/>
+  <path d="${area}" fill="${pal.mass}" opacity="0.85"/>
+  <path d="${top}" fill="none" stroke="${pal.stroke}" stroke-width="3"/>
+${ticks}  <text x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">QUIET FIELD</text>
+  <text x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2 + 24).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(quietLabel)}</text>
+  <text x="${splitX.toFixed(1)}" y="102" fill="${pal.cap}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(last.tag)} \xB7 ${escapeXml(formatCoverDate(last.date))}</text>
+  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>
+`;
+  return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
+}
+function renderSevered(arc, fullName, width, height, theme, id) {
+  const pal = paletteFor("severed", theme);
+  const padX = width === CARD_WIDTH_COVER_OG ? 70 : 48;
+  const x0 = padX;
+  const x1 = width - padX;
+  const chainY = height === CARD_HEIGHT_COVER_OG ? 330 : 230;
+  const sentenceY = height - (height === CARD_HEIGHT_COVER_OG ? 40 : 28);
+  const BLOCK_W = 8;
+  const releases = arc.releases;
+  const gap = findMaxReleaseGap(releases);
+  if (releases.length < 2 || !gap.from || !gap.to || gap.days < 1) {
+    return renderVolume({ ...arc, structure: "volume" }, fullName, width, height, theme, id);
+  }
+  const tFirst = Date.parse(`${releases[0].date}T00:00:00Z`) / 1e3;
+  const tLast = Date.parse(`${releases[releases.length - 1].date}T00:00:00Z`) / 1e3;
+  const dates = releases.map((r) => r.date);
+  const xs = placeReleaseXs(dates, x0, x1, tFirst, tLast, BLOCK_W);
+  const iA = releases.findIndex((r) => r.tag === gap.from.tag && r.date === gap.from.date);
+  const iB = releases.findIndex((r) => r.tag === gap.to.tag && r.date === gap.to.date);
+  const gapLeft = (xs[Math.max(0, iA)] ?? x0) + BLOCK_W;
+  const gapRight = xs[Math.max(0, iB)] ?? x1;
+  const cutW = Math.max(8, gapRight - gapLeft);
+  const cutMid = (gapLeft + gapRight) / 2;
+  const byYear = /* @__PURE__ */ new Map();
+  for (const w of arc.history) {
+    const year = new Date(w.week * 1e3).getUTCFullYear();
+    byYear.set(year, (byYear.get(year) ?? 0) + w.total);
+  }
+  const peakYear = Math.max(1, ...byYear.values(), 1);
+  const blockH = (date) => {
+    const year = Number(date.slice(0, 4));
+    const v = byYear.get(year);
+    if (v === void 0) return 56;
+    return 28 + v / peakYear * 90;
+  };
+  let blocks = "";
+  releases.forEach((r, i) => {
+    const bh = blockH(r.date);
+    const y = chainY - bh / 2;
+    blocks += `  <rect x="${(xs[i] ?? x0).toFixed(1)}" y="${y.toFixed(1)}" width="${BLOCK_W}" height="${bh.toFixed(1)}" rx="1" fill="${pal.stroke}" opacity="0.9"/>
+`;
+  });
+  const titleSize = width === CARD_WIDTH_COVER_OG ? 36 : 26;
+  const last = releases[releases.length - 1];
+  const body = `
+  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("severed")}</text>
+  <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
+  <rect x="${gapLeft.toFixed(1)}" y="140" width="${cutW.toFixed(1)}" height="${chainY.toFixed(1)}" fill="${pal.field}"/>
+  <text x="${cutMid.toFixed(1)}" y="${(chainY - 10).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="13" text-anchor="middle" letter-spacing="2">${gap.days}-DAY CUT</text>
+  <text x="${cutMid.toFixed(1)}" y="${(chainY + 12).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">NO RELEASE</text>
+  <line x1="${gapLeft.toFixed(1)}" y1="140" x2="${gapLeft.toFixed(1)}" y2="${chainY + 80}" stroke="${pal.cut}" stroke-width="2" stroke-dasharray="6 6"/>
+  <line x1="${gapRight.toFixed(1)}" y1="140" x2="${gapRight.toFixed(1)}" y2="${chainY + 80}" stroke="${pal.cut}" stroke-width="2" stroke-dasharray="6 6"/>
+${blocks}  <text x="${gapLeft.toFixed(1)}" y="${chainY + 100}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">${escapeXml(gap.from.tag)} \xB7 ${escapeXml(formatCoverDate(gap.from.date))}</text>
+  <text x="${gapRight.toFixed(1)}" y="${chainY + 100}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="start">${escapeXml(gap.to.tag)} \xB7 ${escapeXml(formatCoverDate(gap.to.date))}</text>
+  <text x="${x1}" y="${chainY + 118}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">last ${escapeXml(last.tag)} \xB7 ${escapeXml(formatCoverDate(last.date))}</text>
+  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="15" font-weight="600">${escapeXml(arc.sentence)}</text>
+`;
+  return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
+}
+function renderMaiden(arc, fullName, width, height, theme, id) {
+  const pal = paletteFor("maiden", theme);
+  const padX = width === CARD_WIDTH_COVER_OG ? 70 : 48;
+  const x0 = padX;
+  const x1 = padX + (width - padX * 2) * 0.55;
+  const yTop = height === CARD_HEIGHT_COVER_OG ? 240 : 170;
+  const yBot = height === CARD_HEIGHT_COVER_OG ? 480 : 330;
+  const sentenceY = height - (height === CARD_HEIGHT_COVER_OG ? 40 : 28);
+  const hist = arc.history;
+  const cum = arc.cumulative;
+  const titleSize = width === CARD_WIDTH_COVER_OG ? 36 : 26;
+  let path = "";
+  if (hist.length >= 2 && cum.length >= 2) {
+    const t0 = hist[0].week;
+    const t1 = hist[hist.length - 1].week;
+    const c0 = cum[0];
+    const c1 = cum[cum.length - 1];
+    const xAt = (t) => x0 + (t - t0) / Math.max(1, t1 - t0) * (x1 - x0);
+    const yAt = (c) => yBot - (c - c0) / Math.max(1e-6, c1 - c0) * (yBot - yTop);
+    const pts = hist.map((w, i) => [xAt(w.week), yAt(cum[i])]);
+    const top = catmull(pts);
+    const area = `${top} L ${x1.toFixed(2)},${yBot.toFixed(2)} L ${x0.toFixed(2)},${yBot.toFixed(2)} Z`;
+    path = `  <path d="${area}" fill="${pal.mass}" opacity="0.35"/>
+  <path d="${top}" fill="none" stroke="${pal.stroke}" stroke-width="4" stroke-linecap="round"/>
+`;
+  } else {
+    path = `  <path d="M ${x0} ${yBot} L ${x1} ${yTop}" fill="none" stroke="${pal.stroke}" stroke-width="4" stroke-linecap="round"/>
+`;
+  }
+  const body = `
+  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("maiden")}</text>
+  <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
+${path}  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>
+`;
+  return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
+}
+function renderCoverCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
+  const opts = {
+    ...DEFAULT_RENDER_OPTIONS,
+    ...options,
+    hide: options.hide ?? DEFAULT_RENDER_OPTIONS.hide,
+    show: options.show ?? DEFAULT_RENDER_OPTIONS.show,
+    colors: options.colors ?? DEFAULT_RENDER_OPTIONS.colors
+  };
+  const theme = resolveTheme(opts.theme, opts.colors);
+  const og = opts.layout === "cover-og";
+  const width = og ? CARD_WIDTH_COVER_OG : CARD_WIDTH_COVER;
+  const height = og ? CARD_HEIGHT_COVER_OG : CARD_HEIGHT_COVER;
+  const id = `rbc-cover-${shortHash(`${data.fullName}|${opts.layout}|${theme.name}`)}`;
+  const releases = (data.coverReleases ?? []).map((r) => ({ tag: r.tag, date: r.date }));
+  if (!releases.length && data.latestRelease) {
+    const day = data.pushedAt ? data.pushedAt.slice(0, 10) : now.toISOString().slice(0, 10);
+    releases.push({ tag: data.latestRelease, date: day });
+  }
+  const arc = buildCoverArc({
+    history: data.starHistory ?? [],
+    releases,
+    currentStars: data.stars,
+    now
+  });
+  switch (arc.structure) {
+    case "split":
+      return renderSplit(arc, data.fullName, width, height, theme, id);
+    case "severed":
+      return renderSevered(arc, data.fullName, width, height, theme, id);
+    case "maiden":
+      return renderMaiden(arc, data.fullName, width, height, theme, id);
+    case "volume":
+    default:
+      return renderVolume(arc, data.fullName, width, height, theme, id);
+  }
+}
+
 // src/core/headline.ts
 function isQuiet(w) {
   if (!w.commitWeeks) return false;
@@ -361,7 +914,7 @@ var CARD_HEIGHT_WRAPPED_OG = 630;
 function isWrappedLayout(layout) {
   return layout === "wrapped" || layout === "wrapped-og";
 }
-function shortHash(input) {
+function shortHash2(input) {
   let h = 5381;
   for (let i = 0; i < input.length; i++) h = (h << 5) + h + input.charCodeAt(i) | 0;
   return (h >>> 0).toString(36);
@@ -560,7 +1113,7 @@ function renderWrappedCard(data, options = {}, now = /* @__PURE__ */ new Date())
   const INNER = width - PAD * 2;
   const wrapped = data.wrapped;
   const year = wrapped?.year ?? opts.year ?? now.getUTCFullYear();
-  const id = `rbc-w-${shortHash(`${data.fullName}|${theme.name}|${year}|${layout}|${compact ? "c" : "n"}`)}`;
+  const id = `rbc-w-${shortHash2(`${data.fullName}|${theme.name}|${year}|${layout}|${compact ? "c" : "n"}`)}`;
   const radius = Math.max(0, Math.min(40, opts.radius));
   const { title, subtitle } = resolveTitle(data, opts.titleMode);
   const headline = pickWrappedHeadline(wrapped, data.stars);
@@ -746,6 +1299,10 @@ function sparklineUnavailableCopy(status) {
 }
 function cardWidthForLayout(layout) {
   switch (layout) {
+    case "cover":
+      return CARD_WIDTH_COVER;
+    case "cover-og":
+      return CARD_WIDTH_COVER_OG;
     case "compact":
       return CARD_WIDTH_COMPACT;
     case "wide":
@@ -760,7 +1317,7 @@ function cardWidthForLayout(layout) {
       return CARD_WIDTH_DEFAULT;
   }
 }
-function shortHash2(input) {
+function shortHash3(input) {
   let h = 5381;
   for (let i = 0; i < input.length; i++) h = (h << 5) + h + input.charCodeAt(i) | 0;
   return (h >>> 0).toString(36);
@@ -895,6 +1452,9 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
   if (isWrappedLayout(opts.layout)) {
     return renderWrappedCard(data, opts, now);
   }
+  if (isCoverLayout(opts.layout)) {
+    return renderCoverCard(data, opts, now);
+  }
   const theme = resolveTheme(opts.theme, opts.colors);
   const layout = opts.layout;
   const compact = layout === "compact";
@@ -904,7 +1464,7 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
   const INNER_WIDTH = width - PAD * 2;
   const titleSize = compact ? 15 : hero ? 24 : 19;
   const bodySize = compact ? 12 : hero ? 15 : 14;
-  const id = `rbc-${shortHash2(`${data.fullName}|${theme.name}|${opts.layout}`)}`;
+  const id = `rbc-${shortHash3(`${data.fullName}|${theme.name}|${opts.layout}`)}`;
   const radius = Math.max(0, Math.min(40, opts.radius));
   const langsCount = Math.max(1, Math.min(6, Math.round(opts.langsCount)));
   const show = (s) => isSectionVisible(s, opts);
@@ -1216,6 +1776,10 @@ var GitHubError = class extends Error {
   name = "GitHubError";
 };
 var MAX_HISTORY_PAGES = 2;
+var COVER_HISTORY_PAGES_MAX = 12;
+var COVER_HISTORY_WEEKS_MAX = 360;
+var COVER_HISTORY_TIMEOUT_MS = 6e3;
+var COVER_TOTAL_BUDGET_MS = 8e3;
 var HISTORY_PER_PAGE_MAX = 30;
 var HISTORY_TIMEOUT_MS = 4e3;
 var DEFAULT_TIMEOUT_MS = 1e4;
@@ -1236,6 +1800,12 @@ function historyPagePlan(weeks) {
   const w = Math.max(1, Math.min(52, Math.round(weeks)));
   const perPage = Math.min(HISTORY_PER_PAGE_MAX, w);
   const pages = Math.min(MAX_HISTORY_PAGES, Math.ceil(w / perPage));
+  return { weeks: w, perPage, pages };
+}
+function coverHistoryPagePlan(weeks) {
+  const w = Math.max(1, Math.min(COVER_HISTORY_WEEKS_MAX, Math.round(weeks)));
+  const perPage = HISTORY_PER_PAGE_MAX;
+  const pages = Math.min(COVER_HISTORY_PAGES_MAX, Math.ceil(w / perPage));
   return { weeks: w, perPage, pages };
 }
 function describeRateLimit(resetAt) {
@@ -1309,7 +1879,7 @@ async function softOptional(promise, fallback) {
   }
 }
 async function fetchStarHistory(path, weeks, opts = {}) {
-  const plan = historyPagePlan(weeks);
+  const plan = weeks > 52 || opts.include?.cover ? coverHistoryPagePlan(weeks) : historyPagePlan(weeks);
   const left = remainingDeadlineMs(opts);
   const budget = Math.min(opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS, left ?? Infinity);
   const started = Date.now();
@@ -1598,24 +2168,62 @@ async function loadStarHistory(path, weeks, opts) {
     return { weeks: [], status: starHistoryStatusFromError(err) };
   }
 }
+async function fetchCoverReleases(path, opts = {}, maxPages = 5) {
+  const out = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const left = remainingDeadlineMs(opts);
+    if (left !== void 0 && left < 80) break;
+    const { data } = await getJson(
+      `${path}/releases?per_page=100&page=${page}`,
+      opts,
+      "2022-11-28",
+      requestTimeoutMs(opts, opts.timeoutMs ?? DEFAULT_TIMEOUT_MS)
+    );
+    if (!Array.isArray(data) || data.length === 0) break;
+    for (const r of data) {
+      if (!r || r.draft) continue;
+      const tag = (r.tag_name ?? "").trim();
+      const iso = r.published_at || r.created_at;
+      if (!tag || !iso) continue;
+      const day = new Date(iso).toISOString().slice(0, 10);
+      out.push({ tag, date: day });
+    }
+    if (data.length < 100) break;
+  }
+  out.reverse();
+  const seen = /* @__PURE__ */ new Set();
+  const unique = [];
+  for (const r of out) {
+    const key = `${r.tag}@${r.date}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(r);
+  }
+  return unique;
+}
 async function fetchRepoData(repo, opts = {}) {
   const base = (opts.apiBase ?? "https://api.github.com").replace(/\/$/, "");
   const [reqOwner, reqName] = repo.split("/");
   const requestedPath = `${base}/repos/${encodeURIComponent(reqOwner)}/${encodeURIComponent(reqName)}`;
   const wantWrapped = opts.include?.wrapped === true;
+  const wantCover = opts.include?.cover === true;
   const weeks = Math.max(
     1,
-    Math.min(52, Math.round(opts.sparklineWeeks ?? (wantWrapped ? 52 : 26)))
+    Math.min(
+      wantCover ? COVER_HISTORY_WEEKS_MAX : 52,
+      Math.round(opts.sparklineWeeks ?? (wantCover ? COVER_HISTORY_WEEKS_MAX : wantWrapped ? 52 : 26))
+    )
   );
   const contribN = Math.max(1, Math.min(12, Math.round(opts.contributorsCount ?? 5)));
   const year = clampYear(opts.year ?? (/* @__PURE__ */ new Date()).getUTCFullYear());
   const include = {
-    languages: opts.include?.languages !== false,
-    history: opts.include?.history !== false || wantWrapped,
-    contributors: opts.include?.contributors !== false,
-    release: opts.include?.release !== false,
-    counts: opts.include?.counts !== false,
-    wrapped: wantWrapped
+    languages: opts.include?.languages !== false && !wantCover,
+    history: opts.include?.history !== false || wantWrapped || wantCover,
+    contributors: opts.include?.contributors !== false && !wantCover,
+    release: opts.include?.release !== false && !wantWrapped || wantCover,
+    counts: opts.include?.counts !== false && !wantCover && !wantWrapped,
+    wrapped: wantWrapped,
+    cover: wantCover
   };
   const { data: info } = await getJson(requestedPath, opts);
   const canonical = info.full_name;
@@ -1623,13 +2231,17 @@ async function fetchRepoData(repo, opts = {}) {
   const [owner, name] = canonical.split("/");
   const path = `${base}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`;
   const languagesP = include.languages ? softOptional(getJson(`${path}/languages`, opts).then((r) => r.data), {}) : Promise.resolve({});
-  const historyOpts = include.wrapped && opts.deadlineMs ? {
+  const historyOpts = (include.wrapped || include.cover) && opts.deadlineMs ? {
     ...opts,
+    include: { ...opts.include, cover: include.cover },
     historyTimeoutMs: Math.max(
       500,
-      Math.min(opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS, opts.deadlineMs - Date.now() - 2500)
+      Math.min(
+        opts.historyTimeoutMs ?? (include.cover ? COVER_HISTORY_TIMEOUT_MS : HISTORY_TIMEOUT_MS),
+        opts.deadlineMs - Date.now() - 2500
+      )
     )
-  } : opts;
+  } : { ...opts, include: { ...opts.include, cover: include.cover } };
   const historyP = include.history ? loadStarHistory(path, weeks, historyOpts) : Promise.resolve({ weeks: [], status: void 0 });
   const contributorsP = include.contributors && !include.wrapped ? softOptional(
     getJson(`${path}/contributors?per_page=${contribN}&anon=false`, opts).then(({ data }) => {
@@ -1646,12 +2258,14 @@ async function fetchRepoData(repo, opts = {}) {
     null
   ) : Promise.resolve(null);
   const countsP = include.counts && !include.wrapped ? softOptional(fetchOpenCounts(owner, name, opts), null) : Promise.resolve(null);
-  const [languages, historyResult, contributors, latestRelease, counts] = await Promise.all([
+  const coverReleasesP = include.cover ? softOptional(fetchCoverReleases(path, historyOpts), []) : Promise.resolve([]);
+  const [languages, historyResult, contributors, latestRelease, counts, coverReleases] = await Promise.all([
     languagesP,
     historyP,
     contributorsP,
     releaseP,
-    countsP
+    countsP,
+    coverReleasesP
   ]);
   const starHistory = historyResult.weeks;
   const starHistoryStatus = historyResult.status;
@@ -1674,11 +2288,12 @@ async function fetchRepoData(repo, opts = {}) {
     languages: languagesToShares(languages),
     pushedAt: info.pushed_at,
     license,
-    latestRelease,
+    latestRelease: latestRelease ?? (coverReleases.length ? coverReleases[coverReleases.length - 1].tag : null),
     contributors: embeddedContributors,
     starHistory,
     starHistoryStatus,
-    wrapped
+    wrapped,
+    coverReleases: include.cover ? coverReleases : void 0
   };
 }
 
@@ -1687,7 +2302,7 @@ var ParamError = class extends Error {
   name = "ParamError";
 };
 var REPO_PATTERN = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
-var LAYOUTS = ["default", "compact", "hero", "wide", "wrapped", "wrapped-og"];
+var LAYOUTS = ["default", "compact", "hero", "wide", "wrapped", "wrapped-og", "cover", "cover-og"];
 function getter(query) {
   if (query instanceof URLSearchParams) return (key) => query.get(key) ?? void 0;
   return (key) => {
@@ -1783,6 +2398,10 @@ function fileNameForRepo(repo, options, now = /* @__PURE__ */ new Date()) {
     const tag = layout === "wrapped-og" ? "wrapped-og" : "wrapped";
     return `${base}__${tag}-${year}.svg`;
   }
+  if (isCoverLayout(layout)) {
+    const tag = layout === "cover-og" ? "cover-og" : "cover";
+    return `${base}__${tag}.svg`;
+  }
   return `${base}.svg`;
 }
 function readInput(env, name) {
@@ -1817,24 +2436,26 @@ async function run(env, deps = {}) {
   const written = [];
   const now = deps.now?.() ?? /* @__PURE__ */ new Date();
   const wrapped = isWrappedLayout(options.layout);
+  const cover = isCoverLayout(options.layout);
   const year = options.year ?? now.getUTCFullYear();
-  const layouts = wrapped ? ["wrapped", "wrapped-og"] : [options.layout];
+  const layouts = wrapped ? ["wrapped", "wrapped-og"] : cover ? ["cover", "cover-og"] : [options.layout];
   for (const repo of inputs.repos) {
     const data = await fetchRepoData(repo, {
       token: inputs.token,
       fetch: deps.fetch,
-      sparklineWeeks: wrapped ? Math.max(options.sparklineWeeks, 52) : options.sparklineWeeks,
+      sparklineWeeks: cover ? 360 : wrapped ? Math.max(options.sparklineWeeks, 52) : options.sparklineWeeks,
       contributorsCount: options.contributorsCount,
       year,
-      deadlineMs: wrapped ? Date.now() + WRAPPED_ACTION_BUDGET_MS : void 0,
+      deadlineMs: cover ? Date.now() + Math.max(COVER_TOTAL_BUDGET_MS, WRAPPED_ACTION_BUDGET_MS) : wrapped ? Date.now() + WRAPPED_ACTION_BUDGET_MS : void 0,
       statsRetryBudgetMs: wrapped ? STATS_RETRY_ACTION_BUDGET_MS : void 0,
       include: {
-        history: wrapped || !options.hide.has("sparkline"),
-        contributors: wrapped || !options.hide.has("contributors"),
-        release: !wrapped && !options.hide.has("release"),
-        languages: !wrapped && !options.hide.has("languages"),
-        counts: !wrapped && (!options.hide.has("issues") || !options.hide.has("prs")),
-        wrapped
+        history: cover || wrapped || !options.hide.has("sparkline"),
+        contributors: !cover && (wrapped || !options.hide.has("contributors")),
+        release: cover || !wrapped && !options.hide.has("release"),
+        languages: !cover && !wrapped && !options.hide.has("languages"),
+        counts: !cover && !wrapped && (!options.hide.has("issues") || !options.hide.has("prs")),
+        wrapped,
+        cover
       }
     });
     for (const layout of layouts) {

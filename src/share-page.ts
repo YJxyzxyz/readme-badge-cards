@@ -23,6 +23,14 @@ function escapeHtml(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
+function resolveShareLayouts(layoutRaw: string): { pngLayout: string; svgLayout: string; kind: "cover" | "wrapped" } {
+  const layout = (layoutRaw || "cover-og").toLowerCase();
+  if (layout === "wrapped" || layout === "wrapped-og") {
+    return { pngLayout: "wrapped-og", svgLayout: "wrapped", kind: "wrapped" };
+  }
+  return { pngLayout: "cover-og", svgLayout: "cover", kind: "cover" };
+}
+
 /**
  * HTML share page with og:image / Twitter card meta pointing at the PNG endpoint.
  * Crawlers (X, Slack, …) need server-rendered meta — not client-side JS.
@@ -33,34 +41,40 @@ export function handleSharePageRequest(
 ): CardResponse {
   const origin = (opts.origin ?? "https://readme-badge-cards.vercel.app").replace(/\/$/, "");
   const repo = firstParam(query, "repo") || "owner/name";
-  const theme = firstParam(query, "theme") || "aurora";
+  const theme = firstParam(query, "theme") || "dark";
   const year = firstParam(query, "year");
   const titleMode = firstParam(query, "title_mode") || "canonical";
+  const { pngLayout, svgLayout, kind } = resolveShareLayouts(firstParam(query, "layout"));
 
   const pngParams = new URLSearchParams({
     repo,
     theme,
-    layout: "wrapped-og",
+    layout: pngLayout,
     title_mode: titleMode,
   });
   if (year) pngParams.set("year", year);
-  const wrappedParams = new URLSearchParams({
+  const svgParams = new URLSearchParams({
     repo,
     theme,
-    layout: "wrapped",
+    layout: svgLayout,
     title_mode: titleMode,
   });
-  if (year) wrappedParams.set("year", year);
+  if (year) svgParams.set("year", year);
 
   const pngUrl = `${origin}/api/card.png?${pngParams.toString()}`;
-  const shareQs = new URLSearchParams({ repo, theme, title_mode: titleMode });
+  const shareQs = new URLSearchParams({ repo, theme, title_mode: titleMode, layout: pngLayout });
   if (year) shareQs.set("year", year);
   const shareUrl = `${origin}/share?${shareQs.toString()}`;
-  const svgUrl = `${origin}/api/card?${wrappedParams.toString()}`;
+  const svgUrl = `${origin}/api/card?${svgParams.toString()}`;
   const githubUrl = `https://github.com/${repo}`;
-  const yearLabel = year || "this year";
-  const title = `${repo} · Repo Wrapped ${yearLabel}`;
-  const description = `Year-end project story for ${repo} — shareable Repo Wrapped card.`;
+  const title =
+    kind === "wrapped"
+      ? `${repo} · Repo Wrapped ${year || "this year"}`
+      : `${repo} · Project cover`;
+  const description =
+    kind === "wrapped"
+      ? `Year-end project story for ${repo} — shareable Repo Wrapped card.`
+      : `Project cover for ${repo} — the repository’s own arc shape, shareable as PNG.`;
 
   const body = `<!doctype html>
 <html lang="en">
@@ -83,32 +97,43 @@ export function handleSharePageRequest(
   <meta name="twitter:description" content="${escapeHtml(description)}" />
   <meta name="twitter:image" content="${escapeHtml(pngUrl)}" />
   <style>
-    :root { color-scheme: light dark; --bg:#0d1117; --fg:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --card:#161b22; --line:#30363d; }
+    :root { color-scheme: light dark; --bg:#070b14; --fg:#e6edf3; --muted:#8b949e; --accent:#67e8f9; --card:#0e1524; --line:#243044; }
     body { margin:0; font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:var(--bg); color:var(--fg); }
     main { max-width: 920px; margin: 0 auto; padding: 40px 20px 72px; }
-    h1 { font-size: 22px; margin: 0 0 8px; }
-    p { color: var(--muted); }
-    .stage { margin: 24px 0; padding: 16px; border:1px dashed var(--line); border-radius:12px; background:var(--card); text-align:center; }
-    .stage img { max-width:100%; height:auto; border-radius:8px; }
+    .eyebrow { font:12px/1 ui-monospace,Menlo,monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin:0 0 10px; }
+    h1 { font-size: 26px; margin: 0 0 8px; opacity:0; transform:translateY(10px); animation:rise .7s ease .05s forwards; }
+    p { color: var(--muted); opacity:0; transform:translateY(8px); animation:rise .7s ease .12s forwards; }
+    .stage { margin: 24px 0; padding: 16px; border:1px dashed var(--line); border-radius:16px; background:var(--card); text-align:center; overflow:hidden; }
+    .stage img { max-width:100%; height:auto; border-radius:10px; opacity:0; transform:translateY(16px) scale(.985); animation:cover-in 1s cubic-bezier(.2,.8,.2,1) .18s forwards; }
+    @keyframes rise { to { opacity:1; transform:none; } }
+    @keyframes cover-in { to { opacity:1; transform:none; } }
+    @media (prefers-reduced-motion: reduce) {
+      h1, p, .stage img { animation:none !important; opacity:1 !important; transform:none !important; }
+    }
     code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
     pre { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px; overflow:auto; }
     a { color: var(--accent); }
     .row { display:flex; gap:8px; align-items:flex-start; margin: 8px 0 20px; }
     .row pre { flex:1; margin:0; }
-    button { font:inherit; font-weight:600; border:0; border-radius:8px; padding:8px 12px; background:var(--accent); color:#0d1117; cursor:pointer; }
+    button { font:inherit; font-weight:600; border:0; border-radius:8px; padding:8px 12px; background:var(--accent); color:#041018; cursor:pointer; }
   </style>
 </head>
 <body>
 <main>
+  <p class="eyebrow">${kind === "cover" ? "Project cover" : "Repo Wrapped"}</p>
   <h1>${escapeHtml(title)}</h1>
-  <p>Copy the share link for X / Slack (PNG Open Graph). README Markdown still uses the SVG Wrapped card.</p>
+  <p>${
+    kind === "cover"
+      ? "Copy the share link for X / Slack (PNG Open Graph). README Markdown uses the static SVG cover."
+      : "Copy the share link for X / Slack (PNG Open Graph). README Markdown still uses the SVG Wrapped card."
+  }</p>
   <div class="stage"><img src="${escapeHtml(pngUrl)}" width="1200" height="630" alt="${escapeHtml(title)}" /></div>
   <h2 style="font-size:15px;margin:20px 0 8px">Share URL (unfurls as PNG)</h2>
   <div class="row"><pre id="share">${escapeHtml(shareUrl)}</pre><button type="button" onclick="navigator.clipboard.writeText(document.getElementById('share').textContent)">Copy</button></div>
   <h2 style="font-size:15px;margin:20px 0 8px">Direct PNG</h2>
   <div class="row"><pre id="png">${escapeHtml(pngUrl)}</pre><button type="button" onclick="navigator.clipboard.writeText(document.getElementById('png').textContent)">Copy</button></div>
   <h2 style="font-size:15px;margin:20px 0 8px">README Markdown (SVG)</h2>
-  <pre>[![Repo Wrapped](${escapeHtml(svgUrl)}](${escapeHtml(githubUrl)})</pre>
+  <pre>[![${escapeHtml(kind === "cover" ? "Project cover" : "Repo Wrapped")}](${escapeHtml(svgUrl)}](${escapeHtml(githubUrl)})</pre>
   <p style="margin-top:28px"><a href="${escapeHtml(githubUrl)}">View repository</a> · <a href="${escapeHtml(origin)}/">Preview studio</a> · <a href="https://github.com/YJxyzxyz/readme-badge-cards">readme-badge-cards</a></p>
 </main>
 </body>

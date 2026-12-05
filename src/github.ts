@@ -27,6 +27,14 @@ export class GitHubError extends Error {
 
 /** Max pages of stargazers/history we will ever request (API max 30 weeks/page). */
 export const MAX_HISTORY_PAGES = 2;
+/** Cover layouts may walk further back (soft-fail if truncated). */
+export const COVER_HISTORY_PAGES_MAX = 12;
+/** Max weeks of star history for project cover. */
+export const COVER_HISTORY_WEEKS_MAX = 360;
+/** Soft deadline for cover history fetch. */
+export const COVER_HISTORY_TIMEOUT_MS = 6_000;
+/** Shared wall-clock budget for one cover card on the hosted API. */
+export const COVER_TOTAL_BUDGET_MS = 8_000;
 /** GitHub history endpoint max per_page. */
 export const HISTORY_PER_PAGE_MAX = 30;
 /** Soft deadline for the whole history fetch; on timeout we omit the sparkline. */
@@ -75,6 +83,8 @@ export interface FetchRepoOptions {
     counts: boolean;
     /** Year-scoped Wrapped stats (releases/search/commit activity/year contributors). */
     wrapped: boolean;
+    /** Project cover: long star history + full release list. */
+    cover: boolean;
   }>;
   /** Calendar year for Wrapped stats. Default: current UTC year. */
   year?: number;
@@ -138,6 +148,14 @@ export function historyPagePlan(weeks: number): { weeks: number; perPage: number
   const w = Math.max(1, Math.min(52, Math.round(weeks)));
   const perPage = Math.min(HISTORY_PER_PAGE_MAX, w);
   const pages = Math.min(MAX_HISTORY_PAGES, Math.ceil(w / perPage));
+  return { weeks: w, perPage, pages };
+}
+
+/** Page plan for project cover (allows a longer window than sparkline cards). */
+export function coverHistoryPagePlan(weeks: number): { weeks: number; perPage: number; pages: number } {
+  const w = Math.max(1, Math.min(COVER_HISTORY_WEEKS_MAX, Math.round(weeks)));
+  const perPage = HISTORY_PER_PAGE_MAX;
+  const pages = Math.min(COVER_HISTORY_PAGES_MAX, Math.ceil(w / perPage));
   return { weeks: w, perPage, pages };
 }
 
@@ -245,7 +263,7 @@ export async function fetchStarHistory(
   weeks: number,
   opts: FetchRepoOptions = {},
 ): Promise<StarWeek[]> {
-  const plan = historyPagePlan(weeks);
+  const plan = weeks > 52 || opts.include?.cover ? coverHistoryPagePlan(weeks) : historyPagePlan(weeks);
   const left = remainingDeadlineMs(opts);
   const budget = Math.min(opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS, left ?? Infinity);
   const started = Date.now();
@@ -688,25 +706,71 @@ async function loadStarHistory(
   }
 }
 
+
+/** Fetch published releases (non-draft), oldest → newest, soft-bounded pages. */
+export async function fetchCoverReleases(
+  path: string,
+  opts: FetchRepoOptions = {},
+  maxPages = 5,
+): Promise<{ tag: string; date: string }[]> {
+  const out: { tag: string; date: string }[] = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const left = remainingDeadlineMs(opts);
+    if (left !== undefined && left < 80) break;
+    const { data } = await getJson<ApiReleaseListItem[]>(
+      `${path}/releases?per_page=100&page=${page}`,
+      opts,
+      "2022-11-28",
+      requestTimeoutMs(opts, opts.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+    );
+    if (!Array.isArray(data) || data.length === 0) break;
+    for (const r of data) {
+      if (!r || r.draft) continue;
+      const tag = (r.tag_name ?? "").trim();
+      const iso = r.published_at || r.created_at;
+      if (!tag || !iso) continue;
+      const day = new Date(iso).toISOString().slice(0, 10);
+      out.push({ tag, date: day });
+    }
+    if (data.length < 100) break;
+  }
+  // API is newest-first; reverse to oldest → newest and de-dupe tag+date.
+  out.reverse();
+  const seen = new Set<string>();
+  const unique: { tag: string; date: string }[] = [];
+  for (const r of out) {
+    const key = `${r.tag}@${r.date}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(r);
+  }
+  return unique;
+}
+
 /** Fetches everything a story card needs for `owner/name` using the GitHub REST (+ GraphQL counts) API. */
 export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): Promise<RepoData> {
   const base = (opts.apiBase ?? "https://api.github.com").replace(/\/$/, "");
   const [reqOwner, reqName] = repo.split("/") as [string, string];
   const requestedPath = `${base}/repos/${encodeURIComponent(reqOwner)}/${encodeURIComponent(reqName)}`;
   const wantWrapped = opts.include?.wrapped === true;
+  const wantCover = opts.include?.cover === true;
   const weeks = Math.max(
     1,
-    Math.min(52, Math.round(opts.sparklineWeeks ?? (wantWrapped ? 52 : 26))),
+    Math.min(
+      wantCover ? COVER_HISTORY_WEEKS_MAX : 52,
+      Math.round(opts.sparklineWeeks ?? (wantCover ? COVER_HISTORY_WEEKS_MAX : wantWrapped ? 52 : 26)),
+    ),
   );
   const contribN = Math.max(1, Math.min(12, Math.round(opts.contributorsCount ?? 5)));
   const year = clampYear(opts.year ?? new Date().getUTCFullYear());
   const include = {
-    languages: opts.include?.languages !== false,
-    history: opts.include?.history !== false || wantWrapped,
-    contributors: opts.include?.contributors !== false,
-    release: opts.include?.release !== false,
-    counts: opts.include?.counts !== false,
+    languages: opts.include?.languages !== false && !wantCover,
+    history: opts.include?.history !== false || wantWrapped || wantCover,
+    contributors: opts.include?.contributors !== false && !wantCover,
+    release: (opts.include?.release !== false && !wantWrapped) || wantCover,
+    counts: opts.include?.counts !== false && !wantCover && !wantWrapped,
     wrapped: wantWrapped,
+    cover: wantCover,
   };
 
   const { data: info } = await getJson<ApiRepo>(requestedPath, opts);
@@ -720,15 +784,19 @@ export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): 
     : Promise.resolve({} as Record<string, number>);
 
   const historyOpts: FetchRepoOptions =
-    include.wrapped && opts.deadlineMs
+    (include.wrapped || include.cover) && opts.deadlineMs
       ? {
           ...opts,
+          include: { ...opts.include, cover: include.cover },
           historyTimeoutMs: Math.max(
             500,
-            Math.min(opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS, opts.deadlineMs - Date.now() - 2_500),
+            Math.min(
+              opts.historyTimeoutMs ?? (include.cover ? COVER_HISTORY_TIMEOUT_MS : HISTORY_TIMEOUT_MS),
+              opts.deadlineMs - Date.now() - 2_500,
+            ),
           ),
         }
-      : opts;
+      : { ...opts, include: { ...opts.include, cover: include.cover } };
   const historyP = include.history
     ? loadStarHistory(path, weeks, historyOpts)
     : Promise.resolve({ weeks: [] as StarWeek[], status: undefined as StarHistoryStatus | undefined });
@@ -762,12 +830,17 @@ export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): 
     ? softOptional(fetchOpenCounts(owner, name, opts), null as OpenCounts | null)
     : Promise.resolve(null as OpenCounts | null);
 
-  const [languages, historyResult, contributors, latestRelease, counts] = await Promise.all([
+  const coverReleasesP = include.cover
+    ? softOptional(fetchCoverReleases(path, historyOpts), [] as { tag: string; date: string }[])
+    : Promise.resolve([] as { tag: string; date: string }[]);
+
+  const [languages, historyResult, contributors, latestRelease, counts, coverReleases] = await Promise.all([
     languagesP,
     historyP,
     contributorsP,
     releaseP,
     countsP,
+    coverReleasesP,
   ]);
   const starHistory = historyResult.weeks;
   const starHistoryStatus = historyResult.status;
@@ -799,10 +872,11 @@ export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): 
     languages: languagesToShares(languages),
     pushedAt: info.pushed_at,
     license,
-    latestRelease,
+    latestRelease: latestRelease ?? (coverReleases.length ? coverReleases[coverReleases.length - 1]!.tag : null),
     contributors: embeddedContributors,
     starHistory,
     starHistoryStatus,
     wrapped,
+    coverReleases: include.cover ? coverReleases : undefined,
   };
 }

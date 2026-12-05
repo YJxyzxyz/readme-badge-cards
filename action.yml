@@ -14,7 +14,7 @@ inputs:
     required: false
     default: "light"
   layout:
-    description: "Layout: default, compact, hero, wide, wrapped, or wrapped-og. Choosing wrapped or wrapped-og emits BOTH README + OG SVGs in one run (distinct filenames)."
+    description: "Layout: default, compact, hero, wide, cover, cover-og, wrapped, or wrapped-og. Choosing cover/cover-og or wrapped/wrapped-og emits BOTH README + OG SVGs in one run (distinct filenames)."
     required: false
     default: "default"
   year:

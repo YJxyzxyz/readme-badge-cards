@@ -120,14 +120,22 @@ describe("handleCardPngRequest / share page", () => {
     expect(res.body.subarray(0, 8).toString("hex")).not.toBe("89504e470d0a1a0a");
   });
 
-  it("builds a share page with og:image pointing at the PNG endpoint", () => {
-    const res = handleSharePageRequest(new URLSearchParams("repo=octo/cat&theme=aurora&year=2026"));
+  it("builds a share page with og:image pointing at the PNG endpoint (cover by default)", () => {
+    const res = handleSharePageRequest(new URLSearchParams("repo=octo/cat&theme=aurora"));
     expect(res.status).toBe(200);
     expect(res.headers["Content-Type"]).toContain("text/html");
     expect(res.body).toContain('property="og:image"');
     expect(res.body).toContain("/api/card.png?");
-    expect(res.body).toContain("layout=wrapped-og");
+    expect(res.body).toContain("layout=cover-og");
     expect(res.body).toContain("repo=octo%2Fcat");
     expect(res.body).toContain('name="twitter:card" content="summary_large_image"');
+    // og:image is server-rendered — not injected by client JS
+    expect(res.body.indexOf('property="og:image"')).toBeLessThan(res.body.indexOf("<body"));
+  });
+
+  it("keeps Wrapped share pages when layout=wrapped is requested", () => {
+    const res = handleSharePageRequest(new URLSearchParams("repo=octo/cat&theme=aurora&year=2026&layout=wrapped"));
+    expect(res.body).toContain("layout=wrapped-og");
+    expect(res.body).toContain("Repo Wrapped");
   });
 });

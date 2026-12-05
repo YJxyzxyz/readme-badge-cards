@@ -1,0 +1,487 @@
+import { escapeXml } from "./format.js";
+import { resolveTheme } from "./themes.js";
+import type { RenderOptions, RepoData, Theme } from "./types.js";
+import { DEFAULT_RENDER_OPTIONS } from "./types.js";
+import {
+  buildCoverArc,
+  daysBetween,
+  findMaxReleaseGap,
+  formatCoverDate,
+  placeReleaseXs,
+  type CoverArc,
+  type CoverRelease,
+  type CoverStructure,
+} from "./cover.js";
+
+export const CARD_WIDTH_COVER = 840;
+export const CARD_HEIGHT_COVER = 440;
+export const CARD_WIDTH_COVER_OG = 1200;
+export const CARD_HEIGHT_COVER_OG = 630;
+
+export function isCoverLayout(layout: string): boolean {
+  return layout === "cover" || layout === "cover-og";
+}
+
+function shortHash(input: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
+}
+
+function catmull(points: [number, number][], step = 0): string {
+  if (points.length < 2) return "";
+  const st = step || Math.max(1, Math.floor(points.length / 90));
+  const pts: [number, number][] = [];
+  for (let i = 0; i < points.length; i += st) pts.push(points[i]!);
+  if (pts[pts.length - 1] !== points[points.length - 1]) pts.push(points[points.length - 1]!);
+  if (pts.length === 2) return `M ${pts[0]![0].toFixed(2)},${pts[0]![1].toFixed(2)} L ${pts[1]![0].toFixed(2)},${pts[1]![1].toFixed(2)}`;
+  const d = [`M ${pts[0]![0].toFixed(2)},${pts[0]![1].toFixed(2)}`];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i === 0 ? i : i - 1]!;
+    const p1 = pts[i]!;
+    const p2 = pts[i + 1]!;
+    const p3 = pts[i + 2 < pts.length ? i + 2 : i + 1]!;
+    const c1x = p1[0] + (p2[0] - p0[0]) / 6;
+    const c1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const c2x = p2[0] - (p3[0] - p1[0]) / 6;
+    const c2y = p2[1] - (p3[1] - p1[1]) / 6;
+    d.push(`C ${c1x.toFixed(2)},${c1y.toFixed(2)} ${c2x.toFixed(2)},${c2y.toFixed(2)} ${p2[0].toFixed(2)},${p2[1].toFixed(2)}`);
+  }
+  return d.join(" ");
+}
+
+function shell(width: number, height: number, bg: string, body: string, id: string): string {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Project cover" data-rbc-cover="1" id="${id}">
+${bg}
+${body}
+</svg>`;
+}
+
+function structureLabel(s: CoverStructure): string {
+  switch (s) {
+    case "volume":
+      return "PROJECT COVER · VOLUME";
+    case "split":
+      return "PROJECT COVER · SPLIT";
+    case "severed":
+      return "PROJECT COVER · SEVERED CHAIN";
+    case "maiden":
+      return "PROJECT COVER · MAIDEN VOYAGE";
+  }
+}
+
+function paletteFor(structure: CoverStructure, theme: Theme): {
+  bg: string;
+  title: string;
+  muted: string;
+  mass: string;
+  stroke: string;
+  accent: string;
+  bright: string;
+  cap: string;
+  field: string;
+  cut: string;
+} {
+  // Prefer structure-distinct palettes so two repos never look like one poster recolored.
+  if (structure === "split") {
+    return {
+      bg: "#140d0a",
+      title: "#fdba74",
+      muted: "#a8a29e",
+      mass: "#ea580c",
+      stroke: "#fdba74",
+      accent: "#f97316",
+      bright: "#fed7aa",
+      cap: "#fb923c",
+      field: "#1c1410",
+      cut: "#f97316",
+    };
+  }
+  if (structure === "severed") {
+    return {
+      bg: "#071510",
+      title: "#a7f3d0",
+      muted: "#6ee7b7",
+      mass: "#10b981",
+      stroke: "#34d399",
+      accent: "#34d399",
+      bright: "#6ee7b7",
+      cap: "#a7f3d0",
+      field: "#04110c",
+      cut: "#34d399",
+    };
+  }
+  if (structure === "maiden") {
+    return {
+      bg: theme.background[0] ?? "#0b1220",
+      title: theme.title,
+      muted: theme.muted,
+      mass: theme.accent,
+      stroke: theme.accent,
+      accent: theme.accent,
+      bright: theme.accent,
+      cap: theme.title,
+      field: theme.barTrack,
+      cut: theme.border,
+    };
+  }
+  return {
+    bg: "#0b1220",
+    title: "#e2e8f0",
+    muted: "#94a3b8",
+    mass: "#1d4ed8",
+    stroke: "#93c5fd",
+    accent: "#38bdf8",
+    bright: "#67e8f9",
+    cap: "#f0abfc",
+    field: "#020617",
+    cut: "#64748b",
+  };
+}
+
+function renderVolume(arc: CoverArc, fullName: string, width: number, height: number, theme: Theme, id: string): string {
+  const pal = paletteFor("volume", theme);
+  const padX = width === CARD_WIDTH_COVER_OG ? 70 : 48;
+  const x0 = padX;
+  const x1 = width - padX;
+  const yTop = height === CARD_HEIGHT_COVER_OG ? 220 : 150;
+  const yFloor = height === CARD_HEIGHT_COVER_OG ? 520 : 360;
+  const sentenceY = height - (height === CARD_HEIGHT_COVER_OG ? 40 : 28);
+  const hist = arc.history;
+  const cum = arc.cumulative;
+  if (!hist.length || !cum.length) {
+    return shell(
+      width,
+      height,
+      `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`,
+      `  <text x="${padX}" y="48" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("volume")}</text>
+  <text x="${padX}" y="96" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="28" font-weight="700">${escapeXml(fullName)}</text>
+  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>
+  <text x="${padX}" y="160" fill="${pal.muted}" font-size="13">Not enough star history yet to draw the deck.</text>`,
+      id,
+    );
+  }
+
+  const t0 = hist[0]!.week;
+  const t1 = hist[hist.length - 1]!.week;
+  const cMax = Math.max(arc.currentStars, ...cum, 1);
+  const xAt = (t: number) => x0 + ((t - t0) / Math.max(1, t1 - t0)) * (x1 - x0);
+  const yCum = (c: number) => yFloor - (c / cMax) * (yFloor - yTop);
+
+  const pts: [number, number][] = hist.map((w, i) => [xAt(w.week), yCum(cum[i] ?? cMax)]);
+  const top = catmull(pts);
+  const area = `${top} L ${x1.toFixed(2)},${yFloor.toFixed(2)} L ${x0.toFixed(2)},${yFloor.toFixed(2)} Z`;
+
+  // Monthly release columns sitting ON the deck (history window only).
+  const byMonth = new Map<string, number>();
+  for (const r of arc.releases) {
+    const key = r.date.slice(0, 7);
+    byMonth.set(key, (byMonth.get(key) ?? 0) + 1);
+  }
+  const months: { key: string; n: number }[] = [];
+  const start = new Date(t0 * 1000);
+  const end = new Date(t1 * 1000);
+  let y = start.getUTCFullYear();
+  let m = start.getUTCMonth() + 1;
+  const endY = end.getUTCFullYear();
+  const endM = end.getUTCMonth() + 1;
+  while (y < endY || (y === endY && m <= endM)) {
+    const key = `${y.toString().padStart(4, "0")}-${m.toString().padStart(2, "0")}`;
+    months.push({ key, n: byMonth.get(key) ?? 0 });
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+  }
+  const maxM = Math.max(1, ...months.map((x) => x.n));
+  const colW = (x1 - x0) / Math.max(1, months.length);
+  const colHMax = height === CARD_HEIGHT_COVER_OG ? 72 : 52;
+  const currentYear = new Date(t1 * 1000).getUTCFullYear();
+
+  const cumAt = (t: number) => {
+    let val = cum[0] ?? arc.baselineStars;
+    for (let i = 0; i < hist.length; i++) {
+      if (hist[i]!.week <= t) val = cum[i]!;
+      else break;
+    }
+    return val;
+  };
+
+  let cols = "";
+  months.forEach((row, i) => {
+    if (row.n <= 0) return;
+    const cx = x0 + i * colW;
+    const h = Math.max(8, (row.n / maxM) * colHMax);
+    const [yy, mm] = row.key.split("-").map(Number) as [number, number];
+    const mid = Date.UTC(yy, mm - 1, 15) / 1000;
+    const deckY = yCum(cumAt(mid));
+    const fill = yy === currentYear ? pal.bright : pal.accent;
+    const op = yy === currentYear ? 0.95 : 0.7;
+    cols += `    <rect x="${cx.toFixed(2)}" y="${(deckY - h).toFixed(2)}" width="${Math.max(2.2, colW - 1).toFixed(2)}" height="${h.toFixed(2)}" fill="${fill}" opacity="${op}"/>\n`;
+  });
+
+  let years = "";
+  const y0 = new Date(t0 * 1000).getUTCFullYear();
+  const y1 = new Date(t1 * 1000).getUTCFullYear();
+  for (let yr = y0; yr <= y1; yr++) {
+    const t = Date.UTC(yr, 0, 1) / 1000;
+    if (t < t0 || t > t1) continue;
+    years += `  <text x="${xAt(t).toFixed(1)}" y="${yFloor + 28}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">${yr}</text>\n`;
+  }
+
+  let cap = "";
+  if (arc.lastRelease) {
+    const lt = Date.parse(`${arc.lastRelease.date}T00:00:00Z`) / 1000;
+    const lx = Math.min(x1, Math.max(x0, xAt(lt)));
+    const ly = yCum(arc.currentStars);
+    cap = `  <rect x="${(lx - 5).toFixed(1)}" y="${(ly - 14).toFixed(1)}" width="10" height="14" fill="${pal.cap}"/>\n`;
+  }
+
+  const titleSize = width === CARD_WIDTH_COVER_OG ? 36 : 26;
+  const body = `
+  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("volume")}</text>
+  <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
+  <path d="${area}" fill="${pal.mass}" opacity="0.55"/>
+  <path d="${top}" fill="none" stroke="${pal.stroke}" stroke-width="3" stroke-linecap="round"/>
+  <g id="release-mass">
+${cols}  </g>
+${years}${cap}  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>
+`;
+  return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
+}
+
+function renderSplit(arc: CoverArc, fullName: string, width: number, height: number, theme: Theme, id: string): string {
+  const pal = paletteFor("split", theme);
+  const padX = width === CARD_WIDTH_COVER_OG ? 70 : 48;
+  const x0 = padX;
+  const x1 = width - padX;
+  const yTop = height === CARD_HEIGHT_COVER_OG ? 180 : 130;
+  const yBot = height === CARD_HEIGHT_COVER_OG ? 480 : 330;
+  const sentenceY = height - (height === CARD_HEIGHT_COVER_OG ? 40 : 28);
+  const hist = arc.history;
+  const cum = arc.cumulative;
+  const last = arc.lastRelease;
+
+  if (!last || !hist.length) {
+    return shell(
+      width,
+      height,
+      `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`,
+      `  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}</text>
+  <text x="${padX}" y="84" fill="${pal.title}" font-size="28" font-weight="700">${escapeXml(fullName)}</text>
+  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>`,
+      id,
+    );
+  }
+
+  const t0 = hist[0]!.week;
+  const t1 = hist[hist.length - 1]!.week;
+  const lastT = Date.parse(`${last.date}T00:00:00Z`) / 1000;
+  const xAt = (t: number) => x0 + ((t - t0) / Math.max(1, t1 - t0)) * (x1 - x0);
+  const splitX = xAt(Math.min(t1, Math.max(t0, lastT)));
+
+  // Cumulative only until last release.
+  const pts: [number, number][] = [];
+  let c0 = cum[0] ?? arc.baselineStars;
+  let c1 = c0;
+  for (let i = 0; i < hist.length; i++) {
+    if (hist[i]!.week > lastT) break;
+    c1 = cum[i]!;
+    pts.push([xAt(hist[i]!.week), 0]); // y filled below
+  }
+  if (!pts.length) {
+    pts.push([x0, 0], [splitX, 0]);
+    c1 = c0;
+  }
+  const yAt = (c: number) => yBot - ((c - c0) / Math.max(1e-6, c1 - c0)) * (yBot - yTop);
+  const leftPts: [number, number][] = [];
+  for (let i = 0; i < hist.length; i++) {
+    if (hist[i]!.week > lastT) break;
+    leftPts.push([xAt(hist[i]!.week), yAt(cum[i]!)]);
+  }
+  if (!leftPts.length) leftPts.push([x0, yBot], [splitX, yTop]);
+  leftPts[leftPts.length - 1] = [splitX, yAt(c1)];
+  const top = catmull(leftPts, Math.max(1, Math.floor(leftPts.length / 40)));
+  const area = `${top} L ${splitX.toFixed(2)},${yBot.toFixed(2)} L ${x0.toFixed(2)},${yBot.toFixed(2)} Z`;
+
+  let ticks = "";
+  for (const r of arc.releases) {
+    const rt = Date.parse(`${r.date}T00:00:00Z`) / 1000;
+    if (rt < t0 || rt > lastT) continue;
+    const tx = xAt(rt);
+    ticks += `  <line x1="${tx.toFixed(1)}" y1="${yBot}" x2="${tx.toFixed(1)}" y2="${yBot + 14}" stroke="${pal.bright}" stroke-width="2"/>\n`;
+  }
+
+  const midX = (splitX + x1) / 2;
+  const quietLabel = arc.daysSinceLastRelease !== undefined ? `${arc.daysSinceLastRelease} DAYS · NO RELEASE` : "NO RELEASE";
+  const titleSize = width === CARD_WIDTH_COVER_OG ? 36 : 26;
+  const body = `
+  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}</text>
+  <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
+  <rect x="${splitX.toFixed(1)}" y="110" width="${(x1 - splitX).toFixed(1)}" height="${(yBot - 90).toFixed(1)}" fill="${pal.field}"/>
+  <line x1="${splitX.toFixed(1)}" y1="110" x2="${splitX.toFixed(1)}" y2="${yBot + 20}" stroke="${pal.cut}" stroke-width="3"/>
+  <path d="${area}" fill="${pal.mass}" opacity="0.85"/>
+  <path d="${top}" fill="none" stroke="${pal.stroke}" stroke-width="3"/>
+${ticks}  <text x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">QUIET FIELD</text>
+  <text x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2 + 24).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(quietLabel)}</text>
+  <text x="${splitX.toFixed(1)}" y="102" fill="${pal.cap}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(last.tag)} · ${escapeXml(formatCoverDate(last.date))}</text>
+  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>
+`;
+  return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
+}
+
+function renderSevered(arc: CoverArc, fullName: string, width: number, height: number, theme: Theme, id: string): string {
+  const pal = paletteFor("severed", theme);
+  const padX = width === CARD_WIDTH_COVER_OG ? 70 : 48;
+  const x0 = padX;
+  const x1 = width - padX;
+  const chainY = height === CARD_HEIGHT_COVER_OG ? 330 : 230;
+  const sentenceY = height - (height === CARD_HEIGHT_COVER_OG ? 40 : 28);
+  const BLOCK_W = 8;
+  const releases = arc.releases;
+  const gap = findMaxReleaseGap(releases);
+
+  if (releases.length < 2 || !gap.from || !gap.to || gap.days < 1) {
+    return renderVolume({ ...arc, structure: "volume" }, fullName, width, height, theme, id);
+  }
+
+  const tFirst = Date.parse(`${releases[0]!.date}T00:00:00Z`) / 1000;
+  const tLast = Date.parse(`${releases[releases.length - 1]!.date}T00:00:00Z`) / 1000;
+  const dates = releases.map((r) => r.date);
+  const xs = placeReleaseXs(dates, x0, x1, tFirst, tLast, BLOCK_W);
+
+  const iA = releases.findIndex((r) => r.tag === gap.from!.tag && r.date === gap.from!.date);
+  const iB = releases.findIndex((r) => r.tag === gap.to!.tag && r.date === gap.to!.date);
+  const gapLeft = (xs[Math.max(0, iA)] ?? x0) + BLOCK_W;
+  const gapRight = xs[Math.max(0, iB)] ?? x1;
+  const cutW = Math.max(8, gapRight - gapLeft);
+  const cutMid = (gapLeft + gapRight) / 2;
+
+  // Height encodes yearly new stars when known; pre-window years use a mid stub.
+  const byYear = new Map<number, number>();
+  for (const w of arc.history) {
+    const year = new Date(w.week * 1000).getUTCFullYear();
+    byYear.set(year, (byYear.get(year) ?? 0) + w.total);
+  }
+  const peakYear = Math.max(1, ...byYear.values(), 1);
+  const blockH = (date: string) => {
+    const year = Number(date.slice(0, 4));
+    const v = byYear.get(year);
+    if (v === undefined) return 56;
+    return 28 + (v / peakYear) * 90;
+  };
+
+  let blocks = "";
+  releases.forEach((r, i) => {
+    const bh = blockH(r.date);
+    const y = chainY - bh / 2;
+    blocks += `  <rect x="${(xs[i] ?? x0).toFixed(1)}" y="${y.toFixed(1)}" width="${BLOCK_W}" height="${bh.toFixed(1)}" rx="1" fill="${pal.stroke}" opacity="0.9"/>\n`;
+  });
+
+  const titleSize = width === CARD_WIDTH_COVER_OG ? 36 : 26;
+  const last = releases[releases.length - 1]!;
+  const body = `
+  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("severed")}</text>
+  <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
+  <rect x="${gapLeft.toFixed(1)}" y="140" width="${cutW.toFixed(1)}" height="${(chainY).toFixed(1)}" fill="${pal.field}"/>
+  <text x="${cutMid.toFixed(1)}" y="${(chainY - 10).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="13" text-anchor="middle" letter-spacing="2">${gap.days}-DAY CUT</text>
+  <text x="${cutMid.toFixed(1)}" y="${(chainY + 12).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">NO RELEASE</text>
+  <line x1="${gapLeft.toFixed(1)}" y1="140" x2="${gapLeft.toFixed(1)}" y2="${chainY + 80}" stroke="${pal.cut}" stroke-width="2" stroke-dasharray="6 6"/>
+  <line x1="${gapRight.toFixed(1)}" y1="140" x2="${gapRight.toFixed(1)}" y2="${chainY + 80}" stroke="${pal.cut}" stroke-width="2" stroke-dasharray="6 6"/>
+${blocks}  <text x="${gapLeft.toFixed(1)}" y="${chainY + 100}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">${escapeXml(gap.from.tag)} · ${escapeXml(formatCoverDate(gap.from.date))}</text>
+  <text x="${gapRight.toFixed(1)}" y="${chainY + 100}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="start">${escapeXml(gap.to.tag)} · ${escapeXml(formatCoverDate(gap.to.date))}</text>
+  <text x="${x1}" y="${chainY + 118}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">last ${escapeXml(last.tag)} · ${escapeXml(formatCoverDate(last.date))}</text>
+  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="15" font-weight="600">${escapeXml(arc.sentence)}</text>
+`;
+  return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
+}
+
+function renderMaiden(arc: CoverArc, fullName: string, width: number, height: number, theme: Theme, id: string): string {
+  const pal = paletteFor("maiden", theme);
+  const padX = width === CARD_WIDTH_COVER_OG ? 70 : 48;
+  const x0 = padX;
+  const x1 = padX + (width - padX * 2) * 0.55; // short rising line — don't pad into four chapters
+  const yTop = height === CARD_HEIGHT_COVER_OG ? 240 : 170;
+  const yBot = height === CARD_HEIGHT_COVER_OG ? 480 : 330;
+  const sentenceY = height - (height === CARD_HEIGHT_COVER_OG ? 40 : 28);
+  const hist = arc.history;
+  const cum = arc.cumulative;
+  const titleSize = width === CARD_WIDTH_COVER_OG ? 36 : 26;
+
+  let path = "";
+  if (hist.length >= 2 && cum.length >= 2) {
+    const t0 = hist[0]!.week;
+    const t1 = hist[hist.length - 1]!.week;
+    const c0 = cum[0]!;
+    const c1 = cum[cum.length - 1]!;
+    const xAt = (t: number) => x0 + ((t - t0) / Math.max(1, t1 - t0)) * (x1 - x0);
+    const yAt = (c: number) => yBot - ((c - c0) / Math.max(1e-6, c1 - c0)) * (yBot - yTop);
+    const pts: [number, number][] = hist.map((w, i) => [xAt(w.week), yAt(cum[i]!)]);
+    const top = catmull(pts);
+    const area = `${top} L ${x1.toFixed(2)},${yBot.toFixed(2)} L ${x0.toFixed(2)},${yBot.toFixed(2)} Z`;
+    path = `  <path d="${area}" fill="${pal.mass}" opacity="0.35"/>\n  <path d="${top}" fill="none" stroke="${pal.stroke}" stroke-width="4" stroke-linecap="round"/>\n`;
+  } else {
+    path = `  <path d="M ${x0} ${yBot} L ${x1} ${yTop}" fill="none" stroke="${pal.stroke}" stroke-width="4" stroke-linecap="round"/>\n`;
+  }
+
+  const body = `
+  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("maiden")}</text>
+  <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
+${path}  <text x="${padX}" y="${sentenceY}" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="16" font-weight="600">${escapeXml(arc.sentence)}</text>
+`;
+  return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
+}
+
+/** Render a project cover SVG from repo data (pure). */
+export function renderCoverCard(
+  data: RepoData,
+  options: Partial<RenderOptions> = {},
+  now: Date = new Date(),
+): string {
+  const opts: RenderOptions = {
+    ...DEFAULT_RENDER_OPTIONS,
+    ...options,
+    hide: options.hide ?? DEFAULT_RENDER_OPTIONS.hide,
+    show: options.show ?? DEFAULT_RENDER_OPTIONS.show,
+    colors: options.colors ?? DEFAULT_RENDER_OPTIONS.colors,
+  };
+  const theme = resolveTheme(opts.theme, opts.colors);
+  const og = opts.layout === "cover-og";
+  const width = og ? CARD_WIDTH_COVER_OG : CARD_WIDTH_COVER;
+  const height = og ? CARD_HEIGHT_COVER_OG : CARD_HEIGHT_COVER;
+  const id = `rbc-cover-${shortHash(`${data.fullName}|${opts.layout}|${theme.name}`)}`;
+
+  const releases: CoverRelease[] = (data.coverReleases ?? []).map((r) => ({ tag: r.tag, date: r.date }));
+  // Fall back to latestRelease alone when the full list was unavailable.
+  if (!releases.length && data.latestRelease) {
+    const day = data.pushedAt ? data.pushedAt.slice(0, 10) : now.toISOString().slice(0, 10);
+    releases.push({ tag: data.latestRelease, date: day });
+  }
+
+  const arc = buildCoverArc({
+    history: data.starHistory ?? [],
+    releases,
+    currentStars: data.stars,
+    now,
+  });
+
+  switch (arc.structure) {
+    case "split":
+      return renderSplit(arc, data.fullName, width, height, theme, id);
+    case "severed":
+      return renderSevered(arc, data.fullName, width, height, theme, id);
+    case "maiden":
+      return renderMaiden(arc, data.fullName, width, height, theme, id);
+    case "volume":
+    default:
+      return renderVolume(arc, data.fullName, width, height, theme, id);
+  }
+}
+
+// Re-export helpers useful in tests
+export { daysBetween, placeReleaseXs, findMaxReleaseGap, buildCoverArc };
