@@ -22,15 +22,22 @@
 
 ## Repo Wrapped（v0.3）
 
-一张可分享的「仓库这一年」故事卡——讲的是**项目**，不是个人年报。
+一张可分享的「仓库这一年」故事卡——讲的是**项目**，不是个人年报。主标题是固定优先级的**年度结论句**（涨星倍数 / 首次发版 / 社区涌入 / 安静维护年），不是裸的 `+N stars`。
 
 ```markdown
 [![Repo Wrapped 2026](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&layout=wrapped&theme=aurora&year=2026)](https://github.com/owner/name)
 ```
 
-<img src="assets/card-wrapped-aurora.svg" width="360" alt="Repo Wrapped aurora" />
+分享图（1200×630）用独立布局 `wrapped-og`，不会和 README 卡文件名冲突：
 
-卡片会尽量展示：本年涨星、发布次数、本年打开的 issues / PR、提交节奏与最忙一周、本年贡献者。单项接口超时/限流时软失败，卡片其余部分照常渲染。`year` 默认当前年。
+```markdown
+![Repo Wrapped OG](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&layout=wrapped-og&theme=aurora&year=2026)
+```
+
+<img src="assets/card-wrapped-aurora.svg" width="360" alt="Repo Wrapped aurora" />
+<img src="assets/card-wrapped-og-aurora.svg" width="480" alt="Repo Wrapped OG" />
+
+会尽量展示：年度结论、本年涨星、发布、本年打开的 issues/PR、带 release 标记的提交节奏、最忙一周、**首次 vs 回归贡献者计数/占比**（不做双排行榜）、以及可验证的里程碑。单项接口超时/限流时软失败。Action 文件名：`owner__name__wrapped-2026.svg` / `…__wrapped-og-2026.svg`。
 
 ## 两种用法
 
@@ -56,7 +63,7 @@
 | --- | --- |
 | `repo` | `owner/name`（会跟随重定向/改名） |
 | `theme` | `light` / `dark` / `aurora` / `minimal` |
-| `layout` | `default` / `compact` / `hero` / `wide` / **`wrapped`**（年末 Repo Wrapped；compact 默认隐藏 contributors/release/prs；wide 默认隐藏 contributors） |
+| `layout` | `default` / `compact` / `hero` / `wide` / **`wrapped`** / **`wrapped-og`**（1200×630 分享图；compact 默认隐藏 contributors/release/prs） |
 | `year` | 仅 `layout=wrapped`：日历年，默认当前 UTC 年 |
 | `title_mode` | `canonical`（默认）/ `requested` / `both`（canonical + 小字 `was …`） |
 | `hide` / `show` | 区块：`description,stars,forks,issues,prs,languages,activity,sparkline,contributors,license,release`（issues 与 PRs 分开统计） |

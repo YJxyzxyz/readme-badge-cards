@@ -31,24 +31,31 @@ Use the story card when you want growth + languages to sell the project; use com
 
 ## Repo Wrapped (v0.3)
 
-A shareable **“this year in the repo”** card — project story, not a personal GitHub Wrapped.
+A shareable **“this year in the repo”** card — project story, not a personal GitHub Wrapped. The hero is a **fixed-pattern year conclusion** (e.g. star-growth multiplier, first release, community influx, or quiet maintenance), not a raw `+N stars` number.
 
 ```markdown
 [![Repo Wrapped 2026](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&layout=wrapped&theme=aurora&year=2026)](https://github.com/owner/name)
 ```
 
-| | |
+Share / OG image (1200×630) uses a **separate** layout so Action filenames never collide with the README card:
+
+```markdown
+![Repo Wrapped OG](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&layout=wrapped-og&theme=aurora&year=2026)
+```
+
+| README (`layout=wrapped`) | Share (`layout=wrapped-og`) |
 | --- | --- |
-| **aurora** <br> <img src="assets/card-wrapped-aurora.svg" width="360" alt="Repo Wrapped aurora" /> | **dark** <br> <img src="assets/card-wrapped-dark.svg" width="360" alt="Repo Wrapped dark" /> |
+| <img src="assets/card-wrapped-aurora.svg" width="360" alt="Repo Wrapped aurora" /> | <img src="assets/card-wrapped-og-aurora.svg" width="480" alt="Repo Wrapped OG aurora" /> |
 
 What it highlights (soft-fail individually if an API is slow or rate-limited):
 
-- Stars gained this year (from the official star-history API; partial history is labelled)
-- Releases shipped · issues opened · PRs opened (year-scoped Search / releases list — **not** current open counts)
-- Commit activity rhythm + busiest week
-- Top contributors by commits this year
+- Year conclusion headline (prioritized fixed sentences)
+- Stars gained · releases · issues opened · PRs opened (year-scoped — **not** current open counts)
+- Commit activity rhythm with release markers + busiest week
+- First-time vs returning contributors (**counts / % only**, no leaderboard)
+- Project milestone when data supports it (e.g. crossed 1k stars)
 
-`year` defaults to the current calendar year. Past years work when Search/releases still cover them; star/commit history is limited to the last ~52 weeks (2 history pages), so older years may omit growth/rhythm.
+`year` defaults to the current calendar year. Action files: `owner__name__wrapped-2026.svg` / `owner__name__wrapped-og-2026.svg`.
 
 ## Two ways to use it
 
@@ -114,7 +121,7 @@ All options work as query parameters on the hosted API; the Action accepts the s
 | --- | --- | --- |
 | `repo` | `facebook/react` | **Required** (API only). `owner/name` (redirects/renames are followed) |
 | `theme` | `aurora` | `light` (default), `dark`, `aurora`, `minimal` |
-| `layout` | `wrapped` | `default`, `compact` (narrow pin), `hero` (large screenshot card), `wide`, **`wrapped`** (year-end Repo Wrapped) |
+| `layout` | `wrapped` | `default`, `compact`, `hero`, `wide`, **`wrapped`** (README Repo Wrapped), **`wrapped-og`** (1200×630 share/OG) |
 | `title_mode` | `both` | `canonical` (default), `requested`, or `both` (canonical + small `was owner/name` when redirected) |
 | `hide` | `issues,sparkline` | Any of `description`, `stars`, `forks`, `issues`, `prs`, `languages`, `activity`, `sparkline`, `contributors`, `license`, `release`. Open issues and open PRs are fetched separately via GraphQL (not the combined REST `open_issues_count`). |
 | `show` | `contributors` | Force-show sections that compact would hide |

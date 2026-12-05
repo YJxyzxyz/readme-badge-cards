@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   fetchRepoData,
   fetchStarHistory,
+  fetchStatsJson,
   historyPagePlan,
   GitHubError,
   languagesToShares,
@@ -244,6 +245,7 @@ describe("fetchRepoData", () => {
   });
 });
 
+
 describe("wrapped year fetch", () => {
   it("assembles year-scoped stats and soft-fails optional endpoints", async () => {
     const start = Date.UTC(2026, 0, 4) / 1000;
@@ -279,6 +281,13 @@ describe("wrapped year fetch", () => {
             weeks: history.map((w) => ({ w: w.week, c: 3 })),
           },
           {
+            author: { login: "bob", avatar_url: "https://example.com/b.png", type: "User" },
+            weeks: [
+              { w: Date.UTC(2025, 5, 1) / 1000, c: 4 },
+              { w: history[0]!.week, c: 1 },
+            ],
+          },
+          {
             author: { login: "bot", type: "Bot" },
             weeks: history.map((w) => ({ w: w.week, c: 99 })),
           },
@@ -294,10 +303,12 @@ describe("wrapped year fetch", () => {
     expect(data.wrapped?.year).toBe(2026);
     expect(data.wrapped?.starsGained).toBeGreaterThan(0);
     expect(data.wrapped?.releasesCount).toBe(1);
+    expect(data.wrapped?.firstReleaseThisYear).toBeFalsy();
     expect(data.wrapped?.issuesOpened).toBe(11);
     expect(data.wrapped?.pullsOpened).toBe(7);
     expect(data.wrapped?.busiestWeek?.commits).toBe(30);
-    expect(data.wrapped?.topContributors?.[0]?.login).toBe("alice");
+    expect(data.wrapped?.newcomersCount).toBe(1);
+    expect(data.wrapped?.returningCount).toBe(1);
   });
 
   it("still returns a wrapped shell when optional year endpoints fail", async () => {
@@ -310,13 +321,42 @@ describe("wrapped year fetch", () => {
       "/repos/octo/cat/stats/commit_activity": () => new Response("{}", { status: 202 }),
       "/repos/octo/cat/stats/contributors": () => new Response("{}", { status: 202 }),
     });
+    const sleeps: number[] = [];
     const data = await fetchRepoData("octo/cat", {
       fetch: fetchMock,
       year: 2026,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+      },
       include: { wrapped: true, languages: false, contributors: false, release: false, counts: false, history: true },
     });
     expect(data.wrapped?.year).toBe(2026);
     expect(data.wrapped?.starsGained).toBeUndefined();
     expect(data.starHistory).toEqual([]);
+    // 202 retries for both stats endpoints
+    expect(sleeps.length).toBeGreaterThan(0);
+  });
+
+  it("retries stats 202 then returns data", async () => {
+    let hits = 0;
+    const fetchMock = vi.fn(async (url: string | URL | Request) => {
+      const u = String(url);
+      if (u.includes("/stats/commit_activity")) {
+        hits += 1;
+        if (hits < 3) return new Response("{}", { status: 202 });
+        return json([{ week: Date.UTC(2026, 5, 7) / 1000, total: 4 }]);
+      }
+      throw new Error(`unexpected ${u}`);
+    }) as unknown as typeof fetch;
+    const sleeps: number[] = [];
+    const data = await fetchStatsJson("https://api.github.com/repos/o/n/stats/commit_activity", {
+      fetch: fetchMock,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+    expect(data).toEqual([{ week: Date.UTC(2026, 5, 7) / 1000, total: 4 }]);
+    expect(hits).toBe(3);
+    expect(sleeps).toEqual([400, 900]);
   });
 });

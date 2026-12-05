@@ -1,10 +1,13 @@
 import type { ActivityWeek, Contributor, LanguageShare, RepoData, StarWeek, WrappedYearData } from "./core/types.js";
 import {
+  analyseContributorsForYear,
   clampYear,
+  crossedStarMilestone,
   filterWeeksForYear,
   pickBusiestWeek,
-  rankContributorsForYear,
+  sundayOf,
   summariseStarsForYear,
+  weekBelongsToYear,
 } from "./core/year.js";
 
 export type GitHubErrorKind = "not_found" | "rate_limited" | "unauthorized" | "network" | "unknown";
@@ -61,6 +64,8 @@ export interface FetchRepoOptions {
   }>;
   /** Calendar year for Wrapped stats. Default: current UTC year. */
   year?: number;
+  /** Test injection for stats 202 backoff sleeps. */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 interface ApiRepo {
@@ -289,34 +294,118 @@ interface SearchCountBody {
   total_count?: number;
 }
 
-/** Count releases published in `year` (soft-bounded pagination). */
+export const STATS_RETRY_DELAYS_MS = [400, 900, 1600] as const;
+
+type FetchOptsWithSleep = FetchRepoOptions & { sleep?: (ms: number) => Promise<void> };
+
+async function sleep(ms: number, opts: FetchRepoOptions): Promise<void> {
+  const custom = (opts as FetchOptsWithSleep).sleep;
+  if (custom) {
+    await custom(ms);
+    return;
+  }
+  await new Promise<void>((r) => setTimeout(r, ms));
+}
+
+/**
+ * GET a GitHub stats endpoint with short retries on 202 (computing).
+ * Returns null if still not ready — callers soft-fail; never hangs the card.
+ */
+export async function fetchStatsJson<T>(
+  url: string,
+  opts: FetchRepoOptions = {},
+): Promise<T | null> {
+  const doFetch = opts.fetch ?? fetch;
+  const headers = authHeaders(opts, "2022-11-28");
+  const ms = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const delays = STATS_RETRY_DELAYS_MS;
+  for (let attempt = 0; attempt <= delays.length; attempt++) {
+    let res: Response;
+    try {
+      res = await doFetch(url, { headers, signal: AbortSignal.timeout(ms), redirect: "follow" });
+    } catch (err) {
+      const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+      throw new GitHubError("network", timedOut ? "Timed out while contacting the GitHub API." : "Could not reach the GitHub API.");
+    }
+    if (res.status === 202) {
+      if (attempt >= delays.length) return null;
+      await sleep(delays[attempt]!, opts);
+      continue;
+    }
+    if (!res.ok) {
+      const remaining = res.headers.get("x-ratelimit-remaining");
+      const reset = Number(res.headers.get("x-ratelimit-reset")) || undefined;
+      if (res.status === 429 || (res.status === 403 && (remaining === "0" || res.headers.has("retry-after")))) {
+        throw new GitHubError("rate_limited", describeRateLimit(reset), res.status, reset);
+      }
+      if (res.status === 404) return null;
+      throw new GitHubError("unknown", `GitHub API returned HTTP ${res.status}.`, res.status);
+    }
+    try {
+      return (await res.json()) as T;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+export interface ReleasesYearResult {
+  count: number;
+  /** Sundays belonging to `year` that had a release. */
+  weeks: number[];
+  /** True when listing shows no older release than `year` (first release(s) this year). */
+  firstReleaseThisYear: boolean;
+}
+
+/** Count releases published in `year` (soft-bounded pagination, newest first). */
 export async function fetchReleasesInYear(
   path: string,
   year: number,
   opts: FetchRepoOptions = {},
-): Promise<number> {
+): Promise<ReleasesYearResult> {
   let count = 0;
+  const weekSet = new Set<number>();
   let page = 1;
-  const maxPages = 5; // up to 150 recent releases — soft-bound for large repos
+  const maxPages = 5;
+  let sawOlder = false;
+  let shortPage = false;
   while (page <= maxPages) {
     const { data } = await getJson<ApiReleaseListItem[]>(
       `${path}/releases?per_page=30&page=${page}`,
       opts,
     );
-    if (!Array.isArray(data) || data.length === 0) break;
-    let sawOlder = false;
+    if (!Array.isArray(data) || data.length === 0) {
+      shortPage = true;
+      break;
+    }
     for (const rel of data) {
       if (rel.draft) continue;
       const stamp = rel.published_at || rel.created_at;
       if (!stamp) continue;
-      const y = new Date(stamp).getUTCFullYear();
-      if (y === year) count += 1;
+      const ts = Date.parse(stamp);
+      if (Number.isNaN(ts)) continue;
+      const y = new Date(ts).getUTCFullYear();
+      if (y === year) {
+        count += 1;
+        const sun = sundayOf(Math.floor(ts / 1000));
+        if (weekBelongsToYear(sun, year)) weekSet.add(sun);
+      }
       if (y < year) sawOlder = true;
     }
-    if (data.length < 30 || sawOlder) break;
+    if (data.length < 30) {
+      shortPage = true;
+      break;
+    }
+    if (sawOlder) break;
     page += 1;
   }
-  return count;
+  // firstReleaseThisYear only when the list ends with no older release (exhausted).
+  return {
+    count,
+    weeks: [...weekSet].sort((a, b) => a - b),
+    firstReleaseThisYear: count > 0 && !sawOlder && shortPage,
+  };
 }
 
 /** Search API total_count for issues or PRs opened in `year`. */
@@ -338,76 +427,29 @@ export async function fetchOpenedCount(
 
 /**
  * Last ~52 weeks of commit activity.
- * GitHub may respond 202 while computing — treated as empty (soft).
+ * Retries briefly on 202; soft-empty if still computing.
  */
 export async function fetchCommitActivity(
   path: string,
   opts: FetchRepoOptions = {},
 ): Promise<ActivityWeek[]> {
-  const doFetch = opts.fetch ?? fetch;
-  const headers = authHeaders(opts, "2022-11-28");
-  const ms = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  let res: Response;
-  try {
-    res = await doFetch(`${path}/stats/commit_activity`, {
-      headers,
-      signal: AbortSignal.timeout(ms),
-      redirect: "follow",
-    });
-  } catch (err) {
-    const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
-    throw new GitHubError("network", timedOut ? "Timed out while contacting the GitHub API." : "Could not reach the GitHub API.");
-  }
-  if (res.status === 202) return [];
-  if (!res.ok) {
-    const remaining = res.headers.get("x-ratelimit-remaining");
-    const reset = Number(res.headers.get("x-ratelimit-reset")) || undefined;
-    if (res.status === 429 || (res.status === 403 && (remaining === "0" || res.headers.has("retry-after")))) {
-      throw new GitHubError("rate_limited", describeRateLimit(reset), res.status, reset);
-    }
-    if (res.status === 404) return [];
-    throw new GitHubError("unknown", `GitHub API returned HTTP ${res.status}.`, res.status);
-  }
-  const data = (await res.json()) as ApiCommitActivityWeek[];
+  const data = await fetchStatsJson<ApiCommitActivityWeek[]>(`${path}/stats/commit_activity`, opts);
   if (!Array.isArray(data)) return [];
   return data
     .filter((w) => w && Number.isFinite(w.week) && Number.isFinite(w.total))
     .map((w) => ({ week: w.week, total: Math.max(0, w.total) }));
 }
 
-/** Year-ranked contributors from `stats/contributors` (soft; 202 → []). */
+/** Year contributor breakdown from `stats/contributors` (202 → retry → soft empty). */
 export async function fetchYearContributors(
   path: string,
   year: number,
   limit: number,
   opts: FetchRepoOptions = {},
-): Promise<Contributor[]> {
-  const doFetch = opts.fetch ?? fetch;
-  const headers = authHeaders(opts, "2022-11-28");
-  const ms = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  let res: Response;
-  try {
-    res = await doFetch(`${path}/stats/contributors`, {
-      headers,
-      signal: AbortSignal.timeout(ms),
-      redirect: "follow",
-    });
-  } catch (err) {
-    const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
-    throw new GitHubError("network", timedOut ? "Timed out while contacting the GitHub API." : "Could not reach the GitHub API.");
-  }
-  if (res.status === 202) return [];
-  if (!res.ok) {
-    const remaining = res.headers.get("x-ratelimit-remaining");
-    const reset = Number(res.headers.get("x-ratelimit-reset")) || undefined;
-    if (res.status === 429 || (res.status === 403 && (remaining === "0" || res.headers.has("retry-after")))) {
-      throw new GitHubError("rate_limited", describeRateLimit(reset), res.status, reset);
-    }
-    if (res.status === 404) return [];
-    throw new GitHubError("unknown", `GitHub API returned HTTP ${res.status}.`, res.status);
-  }
-  const data = (await res.json()) as ApiStatsContributor[];
-  if (!Array.isArray(data)) return [];
+): Promise<ReturnType<typeof analyseContributorsForYear>> {
+  const empty = { ranked: [], newcomers: 0, returning: 0, newcomersPercent: 0 };
+  const data = await fetchStatsJson<ApiStatsContributor[]>(`${path}/stats/contributors`, opts);
+  if (!Array.isArray(data)) return empty;
   const rows = data
     .filter((row) => row?.author?.login && row.author.type !== "Bot")
     .map((row) => ({
@@ -417,7 +459,7 @@ export async function fetchYearContributors(
         .filter((w) => w && Number.isFinite(w.w))
         .map((w) => ({ w: w.w!, c: Math.max(0, w.c ?? 0) })),
     }));
-  return rankContributorsForYear(rows, year, limit);
+  return analyseContributorsForYear(rows, year, limit);
 }
 
 /** Assemble WrappedYearData from optional endpoints (all soft-fail upstream). */
@@ -433,13 +475,13 @@ export async function fetchWrappedYearData(
   const y = clampYear(year);
   const contribN = Math.max(1, Math.min(12, Math.round(opts.contributorsCount ?? 5)));
 
-  const releasesP = softOptional(fetchReleasesInYear(path, y, opts), undefined as number | undefined);
+  const releasesP = softOptional(fetchReleasesInYear(path, y, opts), null as ReleasesYearResult | null);
   const issuesP = softOptional(fetchOpenedCount(owner, name, y, "issue", opts), undefined as number | undefined);
   const pullsP = softOptional(fetchOpenedCount(owner, name, y, "pr", opts), undefined as number | undefined);
   const activityP = softOptional(fetchCommitActivity(path, opts), [] as ActivityWeek[]);
-  const yearContribP = softOptional(fetchYearContributors(path, y, contribN, opts), [] as Contributor[]);
+  const yearContribP = softOptional(fetchYearContributors(path, y, contribN, opts), null as Awaited<ReturnType<typeof fetchYearContributors>> | null);
 
-  const [releasesCount, issuesOpened, pullsOpened, commitActivity, topContributors] = await Promise.all([
+  const [releases, issuesOpened, pullsOpened, commitActivity, contribBreak] = await Promise.all([
     releasesP,
     issuesP,
     pullsP,
@@ -450,14 +492,25 @@ export async function fetchWrappedYearData(
   const starSummary = summariseStarsForYear(starHistory, y, currentStars);
   const commitWeeks = filterWeeksForYear(commitActivity, y);
   const busiestWeek = pickBusiestWeek(commitActivity, y);
+  const starMilestone = crossedStarMilestone(starSummary.starsAtYearStart, currentStars);
 
   const wrapped: WrappedYearData = { year: y, ...starSummary };
-  if (releasesCount !== undefined) wrapped.releasesCount = releasesCount;
+  if (releases) {
+    wrapped.releasesCount = releases.count;
+    if (releases.firstReleaseThisYear) wrapped.firstReleaseThisYear = true;
+    if (releases.weeks.length) wrapped.releaseWeeks = releases.weeks;
+  }
   if (issuesOpened !== undefined) wrapped.issuesOpened = issuesOpened;
   if (pullsOpened !== undefined) wrapped.pullsOpened = pullsOpened;
   if (commitWeeks.length) wrapped.commitWeeks = commitWeeks;
   if (busiestWeek) wrapped.busiestWeek = busiestWeek;
-  if (topContributors.length) wrapped.topContributors = topContributors;
+  if (contribBreak) {
+    wrapped.newcomersCount = contribBreak.newcomers;
+    wrapped.returningCount = contribBreak.returning;
+    wrapped.newcomersPercent = contribBreak.newcomersPercent;
+    if (contribBreak.ranked.length) wrapped.topContributors = contribBreak.ranked;
+  }
+  if (starMilestone !== undefined) wrapped.starMilestone = starMilestone;
   return wrapped;
 }
 
@@ -556,7 +609,7 @@ export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): 
     pushedAt: info.pushed_at,
     license,
     latestRelease,
-    contributors: wrapped?.topContributors?.length ? wrapped.topContributors : contributors,
+    contributors,
     starHistory,
     wrapped,
   };

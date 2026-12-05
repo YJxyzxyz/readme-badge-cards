@@ -1,5 +1,5 @@
 import type { ActivityWeek, RepoData, StarWeek } from "../src/core/types.js";
-import { pickBusiestWeek, summariseStarsForYear, weekLabel } from "../src/core/year.js";
+import { pickBusiestWeek, summariseStarsForYear, sundayOf } from "../src/core/year.js";
 
 /** A fixed “now” so that generated samples are reproducible. */
 export const FIXTURE_NOW = new Date("2026-12-04T12:00:00Z");
@@ -33,6 +33,12 @@ const history52 = fakeHistory(52, 10);
 const commits52 = fakeCommits(52);
 const starSummary2026 = summariseStarsForYear(history52, 2026, 1284);
 const busiest = pickBusiestWeek(commits52, 2026);
+const commitWeeks2026 = commits52.filter((w) => new Date(w.week * 1000).getUTCFullYear() === 2026);
+const releaseWeeks = [
+  sundayOf(Date.UTC(2026, 2, 15) / 1000),
+  sundayOf(Date.UTC(2026, 6, 1) / 1000),
+  sundayOf(Date.UTC(2026, 9, 20) / 1000),
+].filter((w) => new Date(w * 1000).getUTCFullYear() === 2026);
 
 export const fixtureRepo: RepoData = {
   fullName: "YJxyzxyz/readme-badge-cards",
@@ -65,17 +71,16 @@ export const fixtureRepo: RepoData = {
     year: 2026,
     ...starSummary2026,
     releasesCount: 4,
+    firstReleaseThisYear: false,
+    releaseWeeks,
     issuesOpened: 18,
     pullsOpened: 27,
-    commitWeeks: commits52.filter((w) => w.week + 604_800 > Date.UTC(2026, 0, 1) / 1000 && w.week < Date.UTC(2027, 0, 1) / 1000),
+    commitWeeks: commitWeeks2026,
     busiestWeek: busiest,
-    topContributors: [
-      { login: "alice", contributions: 120 },
-      { login: "bob", contributions: 64 },
-      { login: "carol", contributions: 41 },
-      { login: "dave", contributions: 22 },
-      { login: "erin", contributions: 11 },
-    ],
+    newcomersCount: 8,
+    returningCount: 5,
+    newcomersPercent: 62,
+    starMilestone: 1000,
   },
 };
 
@@ -109,19 +114,20 @@ export const fixtureBigRepo: RepoData = {
   starHistory: fakeHistory(26, 40),
   wrapped: {
     year: 2026,
-    ...summariseStarsForYear(fakeHistory(52, 40), 2026, 231_400),
+    starsGained: 18_400,
+    starsGainedComplete: true,
+    starsAtYearStart: 50_000, // force ≥2× for headline demo on samples? 231400/50000 ≈ 4.6×
     releasesCount: 9,
+    firstReleaseThisYear: false,
+    releaseWeeks,
     issuesOpened: 1204,
     pullsOpened: 980,
-    commitWeeks: commits52.filter((w) => w.week + 604_800 > Date.UTC(2026, 0, 1) / 1000 && w.week < Date.UTC(2027, 0, 1) / 1000),
+    commitWeeks: commitWeeks2026,
     busiestWeek: busiest,
-    topContributors: [
-      { login: "gaearon", contributions: 210 },
-      { login: "sebmarkbage", contributions: 180 },
-      { login: "acdlite", contributions: 150 },
-      { login: "sophiebits", contributions: 90 },
-      { login: "trueadm", contributions: 70 },
-    ],
+    newcomersCount: 120,
+    returningCount: 340,
+    newcomersPercent: 26,
+    starMilestone: 100_000,
   },
 };
 
@@ -140,7 +146,19 @@ export const fixtureQuietRepo: RepoData = {
   latestRelease: null,
   contributors: [],
   starHistory: [],
-  wrapped: { year: 2026 },
+  wrapped: {
+    year: 2026,
+    starsGained: 12,
+    starsGainedComplete: true,
+    starsAtYearStart: 2878,
+    releasesCount: 0,
+    issuesOpened: 1,
+    pullsOpened: 0,
+    commitWeeks: fakeCommits(8).map((w) => ({ ...w, total: 1 })),
+    newcomersCount: 0,
+    returningCount: 1,
+    newcomersPercent: 0,
+  },
 };
 
 export const fixtureWrappedPartial: RepoData = {
@@ -150,13 +168,14 @@ export const fixtureWrappedPartial: RepoData = {
     year: 2026,
     ...summariseStarsForYear(history52.slice(-20), 2026, 1284),
     releasesCount: 1,
+    firstReleaseThisYear: true,
+    releaseWeeks: releaseWeeks.slice(0, 1),
     issuesOpened: 5,
     pullsOpened: 8,
-    commitWeeks: commits52.slice(-20),
-    busiestWeek: pickBusiestWeek(commits52.slice(-20), 2026),
-    topContributors: [{ login: "alice", contributions: 12 }],
+    commitWeeks: commitWeeks2026.slice(-20),
+    busiestWeek: pickBusiestWeek(commitWeeks2026.slice(-20), 2026),
+    newcomersCount: 3,
+    returningCount: 1,
+    newcomersPercent: 75,
   },
 };
-
-// Silence unused in case tree-shaking analyzers complain in editors.
-void weekLabel;

@@ -36,26 +36,41 @@ export interface ActivityWeek {
  */
 export interface WrappedYearData {
   year: number;
-  /** Stars gained during weeks that fall in `year`. */
+  /** Stars gained during weeks assigned to `year` (Sunday-year exclusive). */
   starsGained?: number;
   /**
-   * True when history covers from roughly the start of the year
-   * (oldest week on or before the first week of January).
+   * True when history includes the first Sunday of `year`
+   * (oldest week on or before that Sunday).
    */
   starsGainedComplete?: boolean;
   /** Approximate star total at year start (`current − gained`) when complete. */
   starsAtYearStart?: number;
   /** Releases published in `year`. */
   releasesCount?: number;
+  /** True when the repo's earliest release was published in `year`. */
+  firstReleaseThisYear?: boolean;
+  /** Unix Sundays (belonging to `year`) that had ≥1 release. */
+  releaseWeeks?: number[];
   /** Issues *opened* in `year` (Search API; not open-now counts). */
   issuesOpened?: number;
   /** Pull requests *opened* in `year`. */
   pullsOpened?: number;
-  /** Weekly commit totals overlapping `year`, oldest → newest. */
+  /** Weekly commit totals belonging to `year`, oldest → newest. */
   commitWeeks?: ActivityWeek[];
   /** Peak commit week inside `year`. */
   busiestWeek?: { week: number; commits: number; label: string };
-  /** Top contributors by commits inside `year`. */
+  /** Newcomers this year (no commits before `year`). Counts only — no leaderboard. */
+  newcomersCount?: number;
+  /** Returning contributors with commits in `year`. */
+  returningCount?: number;
+  /** Newcomers as percent of year-active contributors, 0–100. */
+  newcomersPercent?: number;
+  /** Star milestone crossed this year (e.g. 1000), when known. */
+  starMilestone?: number;
+  /**
+   * @deprecated Kept for older fixtures; Wrapped UI no longer shows a ranked list.
+   * Prefer newcomers/returning counts.
+   */
   topContributors?: Contributor[];
 }
 
@@ -130,7 +145,7 @@ export const COMPACT_DEFAULT_HIDE: readonly Section[] = ["contributors", "releas
 export const WIDE_DEFAULT_HIDE: readonly Section[] = ["contributors"] as const;
 
 export type TitleMode = "canonical" | "requested" | "both";
-export type Layout = "default" | "compact" | "hero" | "wide" | "wrapped";
+export type Layout = "default" | "compact" | "hero" | "wide" | "wrapped" | "wrapped-og";
 
 export interface ThemeColors {
   title: string;

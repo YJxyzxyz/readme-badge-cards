@@ -32,8 +32,10 @@ const okFetch = (async (url: string | URL | Request) => {
 }) as unknown as typeof fetch;
 
 describe("action", () => {
-  it("builds file names", () => {
+  it("builds file names that distinguish layout and year", () => {
     expect(fileNameForRepo("octo/cat")).toBe("octo__cat.svg");
+    expect(fileNameForRepo("octo/cat", { layout: "wrapped", year: 2026 })).toBe("octo__cat__wrapped-2026.svg");
+    expect(fileNameForRepo("octo/cat", { layout: "wrapped-og", year: 2026 })).toBe("octo__cat__wrapped-og-2026.svg");
   });
 
   it("reads inputs from INPUT_* variables including story options", () => {

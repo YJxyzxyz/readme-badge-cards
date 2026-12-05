@@ -14,7 +14,7 @@ inputs:
     required: false
     default: "light"
   layout:
-    description: "Layout: default, compact, hero, wide, or wrapped (year-end Repo Wrapped)."
+    description: "Layout: default, compact, hero, wide, wrapped (README Repo Wrapped), or wrapped-og (1200×630 share image)."
     required: false
     default: "default"
   year:

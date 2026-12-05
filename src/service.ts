@@ -1,4 +1,4 @@
-import { renderCard, renderErrorCard } from "./core/render.js";
+import { isWrappedLayout, renderCard, renderErrorCard } from "./core/render.js";
 import type { RenderOptions } from "./core/types.js";
 import { fetchRepoData, GitHubError } from "./github.js";
 import type { FetchRepoOptions } from "./github.js";
@@ -52,7 +52,7 @@ export async function handleCardRequest(
     themeForErrors = safeThemeOptions(query);
     const request = parseCardRequest(query);
     const now = deps.now?.() ?? new Date();
-    const wrapped = request.options.layout === "wrapped";
+    const wrapped = isWrappedLayout(request.options.layout);
     const year = request.options.year ?? now.getUTCFullYear();
     const fetchOptions: FetchRepoOptions = {
       token: deps.token,

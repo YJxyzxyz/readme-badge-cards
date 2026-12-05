@@ -48,6 +48,8 @@ outputs["card-wrapped-dark"] = renderCard(fixtureBigRepo, { theme: "dark", layou
 outputs["card-wrapped-light"] = renderCard(fixtureRepo, { theme: "light", layout: "wrapped", year: 2026 }, FIXTURE_NOW);
 outputs["card-wrapped-minimal"] = renderCard(fixtureQuietRepo, { theme: "minimal", layout: "wrapped", year: 2026 }, FIXTURE_NOW);
 outputs["card-wrapped-partial"] = renderCard(fixtureWrappedPartial, { theme: "aurora", layout: "wrapped", year: 2026 }, FIXTURE_NOW);
+outputs["card-wrapped-og-aurora"] = renderCard(fixtureBigRepo, { theme: "aurora", layout: "wrapped-og", year: 2026, titleMode: "both" }, FIXTURE_NOW);
+outputs["card-wrapped-og-dark"] = renderCard(fixtureRepo, { theme: "dark", layout: "wrapped-og", year: 2026 }, FIXTURE_NOW);
 outputs["card-error"] = renderErrorCard(
   "Repository not found",
   "Could not find “someone/does-not-exist”. Check the spelling, or make sure the repository is public.",

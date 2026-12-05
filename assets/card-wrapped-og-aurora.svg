@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="rbc-w-je8h8w-t" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title id="rbc-w-je8h8w-t">react/react Repo Wrapped 2026: Stars grew 4.6× this year</title>
+<defs><linearGradient id="rbc-w-je8h8w-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0b1224"/><stop offset="33%" stop-color="#1e1b4b"/><stop offset="67%" stop-color="#0e7490"/><stop offset="100%" stop-color="#312e81"/></linearGradient><radialGradient id="rbc-w-je8h8w-glow0" cx="0.92" cy="0.05" r="0.62"><stop offset="0%" stop-color="#f0abfc" stop-opacity="0.38"/><stop offset="100%" stop-color="#f0abfc" stop-opacity="0"/></radialGradient><radialGradient id="rbc-w-je8h8w-glow1" cx="0.08" cy="0.95" r="0.7"><stop offset="0%" stop-color="#22d3ee" stop-opacity="0.34"/><stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/></radialGradient><radialGradient id="rbc-w-je8h8w-glow2" cx="0.55" cy="0.45" r="0.45"><stop offset="0%" stop-color="#818cf8" stop-opacity="0.18"/><stop offset="100%" stop-color="#818cf8" stop-opacity="0"/></radialGradient><linearGradient id="rbc-w-je8h8w-bar" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#67e8f9" stop-opacity="0.15"/><stop offset="100%" stop-color="#67e8f9" stop-opacity="0.95"/></linearGradient></defs>
+<rect width="1200" height="630" rx="12" fill="url(#rbc-w-je8h8w-bg)"/><rect width="1200" height="630" rx="12" fill="url(#rbc-w-je8h8w-glow0)"/><rect width="1200" height="630" rx="12" fill="url(#rbc-w-je8h8w-glow1)"/><rect width="1200" height="630" rx="12" fill="url(#rbc-w-je8h8w-glow2)"/><rect x="0.5" y="0.5" width="1199" height="629" rx="11.5" fill="none" stroke="#ffffff35"/>
+<text x="56" y="70" font-size="14" font-weight="700" letter-spacing="1.6" fill="#67e8f9">REPO WRAPPED</text>
+<text x="1144" y="70" font-size="14" font-weight="700" text-anchor="end" fill="#cbd5e1">2026</text>
+<path transform="translate(56 88) scale(1.625)" fill="#e9d5ff" d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"/>
+<text x="92" y="108" font-size="28" font-weight="700" fill="#a5f3fc">react/react</text>
+<text x="92" y="134" font-size="14" fill="#cbd5e1">was facebook/react</text>
+<text x="56" y="184" font-size="42" font-weight="800" fill="#f8fafc">Stars grew 4.6× this year</text>
+<text x="56" y="220" font-size="16" fill="#cbd5e1">50k → 231k</text>
+<text x="56" y="246" font-size="14" font-weight="600" fill="#67e8f9">Crossed 100k stars</text>
+<text x="56" y="270" font-size="13" font-weight="600" fill="#cbd5e1">ACTIVITY RHYTHM</text>
+<text x="1144" y="270" font-size="12" text-anchor="end" fill="#cbd5e1">● release</text>
+<rect x="56.00" y="344.39" width="24.27" height="23.61" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="83.28" y="328.16" width="24.27" height="39.84" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="110.55" y="335.54" width="24.27" height="32.46" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="137.82" y="331.11" width="24.27" height="36.89" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="165.10" y="320.79" width="24.27" height="47.21" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="192.38" y="345.87" width="24.27" height="22.13" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="219.65" y="353.25" width="24.27" height="14.75" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="246.92" y="348.82" width="24.27" height="19.18" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="274.20" y="344.39" width="24.27" height="23.61" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<circle cx="286.34" cy="274.00" r="4" fill="#67e8f9"/>
+<rect x="301.48" y="295.70" width="24.27" height="72.30" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="328.75" y="331.11" width="24.27" height="36.89" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="356.02" y="326.69" width="24.27" height="41.31" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="383.30" y="362.10" width="24.27" height="5.90" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="410.57" y="357.67" width="24.27" height="10.33" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="437.85" y="322.26" width="24.27" height="45.74" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="465.13" y="344.39" width="24.27" height="23.61" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="492.40" y="339.97" width="24.27" height="28.03" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="519.67" y="335.54" width="24.27" height="32.46" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="546.95" y="319.31" width="24.27" height="48.69" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="574.23" y="320.79" width="24.27" height="47.21" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="601.50" y="357.67" width="24.27" height="10.33" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<circle cx="613.64" cy="274.00" r="4" fill="#67e8f9"/>
+<rect x="628.77" y="353.25" width="24.27" height="14.75" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="656.05" y="278.00" width="24.27" height="90.00" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="683.32" y="344.39" width="24.27" height="23.61" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="710.60" y="307.51" width="24.27" height="60.49" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="737.88" y="331.11" width="24.27" height="36.89" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="765.15" y="314.89" width="24.27" height="53.11" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="792.42" y="362.10" width="24.27" height="5.90" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="819.70" y="357.67" width="24.27" height="10.33" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="846.97" y="334.07" width="24.27" height="33.93" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="874.25" y="332.59" width="24.27" height="35.41" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="901.52" y="339.97" width="24.27" height="28.03" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="928.80" y="335.54" width="24.27" height="32.46" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="956.07" y="331.11" width="24.27" height="36.89" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="983.35" y="308.98" width="24.27" height="59.02" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<circle cx="995.49" cy="274.00" r="4" fill="#67e8f9"/>
+<rect x="1010.63" y="357.67" width="24.27" height="10.33" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="1037.90" y="353.25" width="24.27" height="14.75" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="1065.17" y="348.82" width="24.27" height="19.18" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="1092.45" y="344.39" width="24.27" height="23.61" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<rect x="1119.72" y="295.70" width="24.27" height="72.30" rx="1.5" fill="url(#rbc-w-je8h8w-bar)"/>
+<text x="56" y="398" font-size="14" fill="#cbd5e1">Busiest · Jul 5–11 · 61 commits</text>
+<rect x="56" y="410" width="260" height="88" rx="10" fill="#ffffff22" opacity="0.85"/>
+<text x="186" y="448" font-size="28" font-weight="700" text-anchor="middle" fill="#f8fafc">9</text>
+<text x="186" y="472" font-size="13" text-anchor="middle" fill="#cbd5e1">Releases</text>
+<rect x="332" y="410" width="260" height="88" rx="10" fill="#ffffff22" opacity="0.85"/>
+<text x="462" y="448" font-size="28" font-weight="700" text-anchor="middle" fill="#f8fafc">1.2k</text>
+<text x="462" y="472" font-size="13" text-anchor="middle" fill="#cbd5e1">Issues opened</text>
+<rect x="608" y="410" width="260" height="88" rx="10" fill="#ffffff22" opacity="0.85"/>
+<text x="738" y="448" font-size="28" font-weight="700" text-anchor="middle" fill="#f8fafc">980</text>
+<text x="738" y="472" font-size="13" text-anchor="middle" fill="#cbd5e1">PRs opened</text>
+<rect x="884" y="410" width="260" height="88" rx="10" fill="#ffffff22" opacity="0.85"/>
+<text x="1014" y="448" font-size="28" font-weight="700" text-anchor="middle" fill="#f8fafc">+18.4k</text>
+<text x="1014" y="472" font-size="13" text-anchor="middle" fill="#cbd5e1">Stars gained</text>
+<text x="56" y="534" font-size="13" font-weight="600" fill="#cbd5e1">CONTRIBUTORS · 2026</text>
+<text x="56" y="564" font-size="22" font-weight="700" fill="#f8fafc">120 first-time (26%) · 340 returning</text>
+<text x="56" y="592" font-size="12" fill="#cbd5e1">readme-badge-cards · project year story</text>
+</svg>

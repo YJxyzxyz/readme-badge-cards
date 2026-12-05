@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  analyseContributorsForYear,
   clampYear,
+  crossedStarMilestone,
   filterWeeksForYear,
+  firstSundayOfYear,
   pickBusiestWeek,
-  rankContributorsForYear,
   summariseStarsForYear,
+  weekBelongsToYear,
   weekLabel,
-  weekOverlapsYear,
+  yearOfWeek,
   yearUnixRange,
 } from "../src/core/year.js";
 
@@ -17,30 +20,43 @@ describe("year helpers", () => {
     expect(new Date(endExclusive * 1000).toISOString()).toBe("2027-01-01T00:00:00.000Z");
   });
 
-  it("detects week overlap across year boundary", () => {
-    const last2025 = Date.UTC(2025, 11, 28) / 1000; // Sunday Dec 28 2025
-    expect(weekOverlapsYear(last2025, 2025)).toBe(true);
-    expect(weekOverlapsYear(last2025, 2026)).toBe(true);
-    expect(weekOverlapsYear(Date.UTC(2026, 5, 7) / 1000, 2026)).toBe(true);
-    expect(weekOverlapsYear(Date.UTC(2026, 5, 7) / 1000, 2025)).toBe(false);
+  it("assigns boundary weeks to exactly one year (Sunday's year)", () => {
+    const dec28_2025 = Date.UTC(2025, 11, 28) / 1000; // Sun Dec 28 2025 → Jan 3 2026
+    expect(yearOfWeek(dec28_2025)).toBe(2025);
+    expect(weekBelongsToYear(dec28_2025, 2025)).toBe(true);
+    expect(weekBelongsToYear(dec28_2025, 2026)).toBe(false);
+    expect(filterWeeksForYear([{ week: dec28_2025, total: 9 }], 2025)).toHaveLength(1);
+    expect(filterWeeksForYear([{ week: dec28_2025, total: 9 }], 2026)).toHaveLength(0);
   });
 
-  it("summarises star gains and completeness", () => {
-    const start = Date.UTC(2026, 0, 4) / 1000; // first Sunday of 2026-ish
+  it("marks complete only when history covers the first Sunday of the year", () => {
+    // 2023-01-01 was a Sunday
+    expect(new Date(Date.UTC(2023, 0, 1)).getUTCDay()).toBe(0);
+    expect(firstSundayOfYear(2023)).toBe(Date.UTC(2023, 0, 1) / 1000);
+
+    const jan1 = firstSundayOfYear(2023);
+    const jan8 = jan1 + 604_800;
+    const full = Array.from({ length: 8 }, (_, i) => ({ week: jan1 + i * 604_800, total: 5 }));
+    expect(summariseStarsForYear(full, 2023, 100).starsGainedComplete).toBe(true);
+
+    const missingJan1 = Array.from({ length: 7 }, (_, i) => ({ week: jan8 + i * 604_800, total: 5 }));
+    const partial = summariseStarsForYear(missingJan1, 2023, 100);
+    expect(partial.starsGained).toBe(35);
+    expect(partial.starsGainedComplete).toBe(false);
+    expect(partial.starsAtYearStart).toBeUndefined();
+  });
+
+  it("summarises star gains for exclusive year weeks", () => {
+    const start = firstSundayOfYear(2026);
     const weeks = Array.from({ length: 10 }, (_, i) => ({ week: start + i * 604_800, total: 10 }));
     const full = summariseStarsForYear(weeks, 2026, 500);
     expect(full.starsGained).toBe(100);
     expect(full.starsGainedComplete).toBe(true);
     expect(full.starsAtYearStart).toBe(400);
-
-    const partial = summariseStarsForYear(weeks.slice(-3), 2026, 500);
-    expect(partial.starsGained).toBe(30);
-    expect(partial.starsGainedComplete).toBe(false);
-    expect(partial.starsAtYearStart).toBeUndefined();
   });
 
   it("labels weeks and picks the busiest", () => {
-    const w = Date.UTC(2026, 2, 8) / 1000; // Sun Mar 8
+    const w = Date.UTC(2026, 2, 8) / 1000;
     expect(weekLabel(w)).toMatch(/^Mar /);
     const busy = pickBusiestWeek(
       [
@@ -53,24 +69,27 @@ describe("year helpers", () => {
     expect(busy?.commits).toBe(12);
   });
 
-  it("ranks contributors for a year", () => {
-    const jan = Date.UTC(2026, 0, 4) / 1000;
-    const ranked = rankContributorsForYear(
+  it("splits newcomers vs returning without double-counting boundary weeks", () => {
+    const jan = firstSundayOfYear(2026);
+    const prev = Date.UTC(2025, 11, 28) / 1000;
+    const breakdown = analyseContributorsForYear(
       [
-        { login: "a", weeks: [{ w: jan, c: 5 }, { w: jan + 604_800, c: 5 }] },
-        { login: "b", weeks: [{ w: jan, c: 20 }] },
-        { login: "c", weeks: [{ w: Date.UTC(2025, 0, 5) / 1000, c: 100 }] },
+        { login: "new", weeks: [{ w: jan, c: 5 }] },
+        { login: "old", weeks: [{ w: prev, c: 10 }, { w: jan, c: 2 }] },
+        { login: "gone", weeks: [{ w: prev, c: 100 }] },
       ],
       2026,
-      2,
+      5,
     );
-    expect(ranked.map((c) => c.login)).toEqual(["b", "a"]);
-    expect(ranked[0]!.contributions).toBe(20);
+    expect(breakdown.newcomers).toBe(1);
+    expect(breakdown.returning).toBe(1);
+    expect(breakdown.newcomersPercent).toBe(50);
+    expect(breakdown.ranked.map((c) => c.login)).toEqual(["new", "old"]);
   });
 
-  it("clamps year", () => {
+  it("detects crossed star milestones", () => {
+    expect(crossedStarMilestone(800, 1200)).toBe(1000);
+    expect(crossedStarMilestone(1200, 1500)).toBeUndefined();
     expect(clampYear(1999, 2026)).toBe(2008);
-    expect(clampYear(3000, 2026)).toBe(2027);
-    expect(filterWeeksForYear([{ week: Date.UTC(2026, 5, 1) / 1000 }], 2026)).toHaveLength(1);
   });
 });

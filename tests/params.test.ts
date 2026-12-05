@@ -53,10 +53,9 @@ describe("parseOptions", () => {
   it("accepts plain objects (Vercel-style query)", () => {
     expect(parseOptions({ theme: ["aurora", "x"], hide: "stars" }).theme).toBe("aurora");
   });
-  it("accepts layout=wrapped and year", () => {
-    const o = parseOptions(new URLSearchParams("layout=wrapped&year=2024"));
-    expect(o.layout).toBe("wrapped");
-    expect(o.year).toBe(2024);
+  it("accepts layout=wrapped, wrapped-og and year", () => {
+    expect(parseOptions(new URLSearchParams("layout=wrapped&year=2024")).layout).toBe("wrapped");
+    expect(parseOptions(new URLSearchParams("layout=wrapped-og")).layout).toBe("wrapped-og");
     expect(parseOptions(new URLSearchParams("year=1999")).year).toBe(2008);
   });
 });

@@ -4,8 +4,22 @@ import { colorForLanguage, OTHER_LANGUAGE_COLOR } from "./languages.js";
 import { resolveTheme } from "./themes.js";
 import { COMPACT_DEFAULT_HIDE, DEFAULT_RENDER_OPTIONS, WIDE_DEFAULT_HIDE } from "./types.js";
 import type { LanguageShare, Layout, RenderOptions, RepoData, Section, StarWeek, Theme } from "./types.js";
-import { CARD_WIDTH_WRAPPED, renderWrappedCard } from "./wrapped-render.js";
-export { CARD_WIDTH_WRAPPED, renderWrappedCard, bucketActivity } from "./wrapped-render.js";
+import {
+  CARD_WIDTH_WRAPPED,
+  CARD_WIDTH_WRAPPED_OG,
+  isWrappedLayout,
+  renderWrappedCard,
+} from "./wrapped-render.js";
+export {
+  CARD_WIDTH_WRAPPED,
+  CARD_WIDTH_WRAPPED_OG,
+  CARD_HEIGHT_WRAPPED_OG,
+  isWrappedLayout,
+  renderWrappedCard,
+  bucketActivity,
+  releaseBucketMarks,
+} from "./wrapped-render.js";
+export { pickWrappedHeadline } from "./headline.js";
 
 export const CARD_WIDTH_DEFAULT = 495;
 export const CARD_WIDTH_COMPACT = 380;
@@ -27,6 +41,8 @@ export function cardWidthForLayout(layout: Layout): number {
       return CARD_WIDTH_HERO;
     case "wrapped":
       return CARD_WIDTH_WRAPPED;
+    case "wrapped-og":
+      return CARD_WIDTH_WRAPPED_OG;
     default:
       return CARD_WIDTH_DEFAULT;
   }
@@ -185,7 +201,7 @@ export function renderCard(
     show: options.show ?? DEFAULT_RENDER_OPTIONS.show,
     colors: options.colors ?? DEFAULT_RENDER_OPTIONS.colors,
   };
-  if (opts.layout === "wrapped") {
+  if (isWrappedLayout(opts.layout)) {
     return renderWrappedCard(data, opts, now);
   }
 
