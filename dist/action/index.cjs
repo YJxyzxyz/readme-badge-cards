@@ -441,6 +441,35 @@ function coverBottomBands(width, height, opts = {}) {
   const axisBaseline = opts.axisLabels ? plotBottom + Math.max(14, Math.round(axisBandH * 0.65)) : null;
   return { padX, captionTop, captionBaseline, axisBaseline, plotBottom, captionBandH, axisBandH };
 }
+function annotationBox(ann, pad = 6) {
+  const w = estimateWidth(ann.text, ann.fontSize) + pad * 2;
+  const left = ann.anchor === "end" ? ann.x - w : ann.anchor === "middle" ? ann.x - w / 2 : ann.x;
+  return { x0: left, x1: left + w, y0: ann.y - ann.fontSize, y1: ann.y + 3 };
+}
+function boxesOverlap(a, b, gap = 2) {
+  return a.x0 < b.x1 + gap && a.x1 + gap > b.x0 && a.y0 < b.y1 + gap && a.y1 + gap > b.y0;
+}
+function staggerAnnotationYs(anns, bounds) {
+  const lineGap = bounds.lineGap ?? 20;
+  const ys = anns.map((a) => Math.min(bounds.maxBaseline, Math.max(bounds.minBaseline, a.y)));
+  const boxAt = (i) => annotationBox({ ...anns[i], y: ys[i] });
+  const hitsEarlier = (i) => {
+    const box = boxAt(i);
+    for (let j = 0; j < i; j++) if (boxesOverlap(box, boxAt(j))) return true;
+    return false;
+  };
+  for (let i = 0; i < anns.length; i++) {
+    let steps = 0;
+    while (hitsEarlier(i) && steps < 6) {
+      const down = ys[i] + lineGap;
+      if (down <= bounds.maxBaseline) ys[i] = down;
+      else if (ys[i] - lineGap >= bounds.minBaseline) ys[i] = ys[i] - lineGap;
+      else break;
+      steps += 1;
+    }
+  }
+  return ys;
+}
 function shortHash(input) {
   let h = 2166136261;
   for (let i = 0; i < input.length; i++) {
@@ -792,8 +821,20 @@ function renderSevered(arc, fullName, width, height, theme, id) {
     blocks += `  <rect x="${(xs[i] ?? x0).toFixed(1)}" y="${y.toFixed(1)}" width="${BLOCK_W}" height="${bh.toFixed(1)}" rx="1" fill="${pal.stroke}" opacity="0.9"/>
 `;
   });
-  const titleSize = width === CARD_WIDTH_COVER_OG ? 36 : 26;
+  const titleSize = width >= 1100 ? 36 : 26;
   const last = releases[releases.length - 1];
+  const axisFont = 11;
+  const rowY = Math.min(chainY + 100, bands.axisBaseline ?? bands.plotBottom);
+  const anns = [
+    { x: gapLeft, y: rowY, text: `${gap.from.tag} \xB7 ${formatCoverDate(gap.from.date)}`, anchor: "end", fontSize: axisFont },
+    { x: gapRight, y: rowY, text: `${gap.to.tag} \xB7 ${formatCoverDate(gap.to.date)}`, anchor: "start", fontSize: axisFont },
+    { x: x1, y: rowY, text: `last ${last.tag} \xB7 ${formatCoverDate(last.date)}`, anchor: "end", fontSize: axisFont }
+  ];
+  const [yFrom, yTo, yLast] = staggerAnnotationYs(anns, {
+    minBaseline: chainY + 92,
+    maxBaseline: bands.captionTop - 4,
+    lineGap: 20
+  });
   const body = `
   <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("severed")}</text>
   <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
@@ -802,9 +843,10 @@ function renderSevered(arc, fullName, width, height, theme, id) {
   <text class="rbc-gap-label" x="${cutMid.toFixed(1)}" y="${(chainY + 12).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">NO RELEASE</text>
   <line class="rbc-cut" x1="${gapLeft.toFixed(1)}" y1="140" x2="${gapLeft.toFixed(1)}" y2="${chainY + 80}" stroke="${pal.cut}" stroke-width="2" stroke-dasharray="6 6"/>
   <line class="rbc-cut" x1="${gapRight.toFixed(1)}" y1="140" x2="${gapRight.toFixed(1)}" y2="${chainY + 80}" stroke="${pal.cut}" stroke-width="2" stroke-dasharray="6 6"/>
-  <g class="rbc-chain">${blocks}  </g>  <text data-rbc-role="axis" x="${gapLeft.toFixed(1)}" y="${Math.min(chainY + 100, bands.axisBaseline ?? bands.plotBottom).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">${escapeXml(gap.from.tag)} \xB7 ${escapeXml(formatCoverDate(gap.from.date))}</text>
-  <text data-rbc-role="axis" x="${gapRight.toFixed(1)}" y="${Math.min(chainY + 100, bands.axisBaseline ?? bands.plotBottom).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="start">${escapeXml(gap.to.tag)} \xB7 ${escapeXml(formatCoverDate(gap.to.date))}</text>
-  <text data-rbc-role="axis" x="${x1}" y="${Math.min(chainY + 110, (bands.axisBaseline ?? bands.plotBottom) + 12).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">last ${escapeXml(last.tag)} \xB7 ${escapeXml(formatCoverDate(last.date))}</text>
+  <g class="rbc-chain">${blocks}  </g>
+  <text data-rbc-role="axis" data-rbc-label="gap-from" x="${gapLeft.toFixed(1)}" y="${yFrom.toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="${axisFont}" text-anchor="end">${escapeXml(anns[0].text)}</text>
+  <text data-rbc-role="axis" data-rbc-label="gap-to" x="${gapRight.toFixed(1)}" y="${yTo.toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="${axisFont}" text-anchor="start">${escapeXml(anns[1].text)}</text>
+  <text data-rbc-role="axis" data-rbc-label="last-release" x="${x1}" y="${yLast.toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="${axisFont}" text-anchor="end">${escapeXml(anns[2].text)}</text>
 ${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal.title, 14)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);

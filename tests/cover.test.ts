@@ -8,7 +8,7 @@ import {
   placeReleaseXs,
   type CoverRelease,
 } from "../src/core/cover.js";
-import { renderCoverCard, isCoverLayout, coverBottomBands, CARD_WIDTH_COVER, CARD_HEIGHT_COVER, CARD_WIDTH_COVER_OG, CARD_HEIGHT_COVER_OG } from "../src/core/cover-render.js";
+import { renderCoverCard, isCoverLayout, coverBottomBands, annotationBox, staggerAnnotationYs, CARD_WIDTH_COVER, CARD_HEIGHT_COVER, CARD_WIDTH_COVER_OG, CARD_HEIGHT_COVER_OG } from "../src/core/cover-render.js";
 import { renderCard } from "../src/core/render.js";
 import { parseOptions } from "../src/params.js";
 import type { RepoData, StarWeek } from "../src/core/types.js";
@@ -295,6 +295,77 @@ describe("cover render", () => {
     expect(captionYs.length).toBeGreaterThan(0);
     expect(Math.min(...captionYs)).toBeGreaterThan(Math.max(...axisYs) + 20);
     expect(svg).toMatch(/Still shipping/);
+  });
+
+  it("staggers severed gap-to and last-release labels so they do not collide", () => {
+    const data: RepoData = {
+      ...base,
+      fullName: "debug-js/debug",
+      stars: 11470,
+      coverReleases: [
+        { tag: "2.3.0", date: "2016-11-07" },
+        { tag: "3.1.0", date: "2017-09-26" },
+        { tag: "4.1.1", date: "2018-12-22" },
+        { tag: "4.3.0", date: "2020-09-22" },
+        { tag: "4.3.4", date: "2022-03-17" },
+        { tag: "4.3.5", date: "2024-05-31" },
+        { tag: "4.4.3", date: "2025-09-13" },
+      ],
+      starHistory: weeksFrom("2020-01-12T00:00:00Z", Array(120).fill(8)),
+    };
+
+    const parseLabel = (svg: string, name: string) => {
+      const re = new RegExp(`<text[^>]*data-rbc-label="${name}"[^>]*>[^<]+</text>`);
+      const tag = svg.match(re)?.[0];
+      expect(tag, name).toBeTruthy();
+      const x = Number(tag!.match(/ x="([0-9.]+)"/)?.[1]);
+      const y = Number(tag!.match(/ y="([0-9.]+)"/)?.[1]);
+      const anchor = (tag!.match(/text-anchor="(start|middle|end)"/)?.[1] ?? "start") as "start" | "middle" | "end";
+      const text = tag!.replace(/<[^>]+>/g, "");
+      return { x, y, text, anchor, fontSize: 11 };
+    };
+
+    const boxesOverlap = (a: { x0: number; x1: number; y0: number; y1: number }, b: { x0: number; x1: number; y0: number; y1: number }) =>
+      a.x0 < b.x1 + 2 && a.x1 + 2 > b.x0 && a.y0 < b.y1 + 2 && a.y1 + 2 > b.y0;
+
+    for (const layout of ["cover", "cover-og"] as const) {
+      const svg = renderCoverCard(data, { layout }, new Date("2026-12-05T00:00:00Z"));
+      expect(svg).toContain("806-DAY CUT");
+      const from = parseLabel(svg, "gap-from");
+      const to = parseLabel(svg, "gap-to");
+      const last = parseLabel(svg, "last-release");
+      expect(to.text).toMatch(/4\.3\.5/);
+      expect(last.text).toMatch(/4\.4\.3/);
+      expect(Math.abs(to.y - last.y)).toBeGreaterThanOrEqual(16);
+      const labels = [from, to, last];
+      for (let i = 0; i < labels.length; i++) {
+        for (let j = i + 1; j < labels.length; j++) {
+          expect(boxesOverlap(annotationBox(labels[i]!), annotationBox(labels[j]!))).toBe(false);
+        }
+      }
+      const height = layout === "cover-og" ? CARD_HEIGHT_COVER_OG : CARD_HEIGHT_COVER;
+      const bands = coverBottomBands(layout === "cover-og" ? CARD_WIDTH_COVER_OG : CARD_WIDTH_COVER, height, { axisLabels: true });
+      for (const lab of labels) {
+        expect(lab.y).toBeLessThan(bands.captionTop);
+      }
+    }
+
+    // Compact 495-wide collision case (same labels, tighter axis).
+    const tight = staggerAnnotationYs(
+      [
+        { x: 280, y: 208, text: "4.3.4 · Mar 17, 2022", anchor: "end", fontSize: 11 },
+        { x: 320, y: 208, text: "4.3.5 · May 31, 2024", anchor: "start", fontSize: 11 },
+        { x: 467, y: 208, text: "last 4.4.3 · Sep 13, 2025", anchor: "end", fontSize: 11 },
+      ],
+      { minBaseline: 200, maxBaseline: 236, lineGap: 20 },
+    );
+    expect(Math.abs(tight[1]! - tight[2]!)).toBeGreaterThanOrEqual(18);
+    const compact = [
+      { x: 280, y: tight[0]!, text: "4.3.4 · Mar 17, 2022", anchor: "end" as const, fontSize: 11 },
+      { x: 320, y: tight[1]!, text: "4.3.5 · May 31, 2024", anchor: "start" as const, fontSize: 11 },
+      { x: 467, y: tight[2]!, text: "last 4.4.3 · Sep 13, 2025", anchor: "end" as const, fontSize: 11 },
+    ];
+    expect(boxesOverlap(annotationBox(compact[1]!), annotationBox(compact[2]!))).toBe(false);
   });
 
 });
