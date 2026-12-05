@@ -2,16 +2,31 @@ import { escapeXml, estimateWidth, daysSince, formatNumber, timeAgo, truncate, w
 import { icons } from "./icons.js";
 import { colorForLanguage, OTHER_LANGUAGE_COLOR } from "./languages.js";
 import { resolveTheme } from "./themes.js";
-import { COMPACT_DEFAULT_HIDE, DEFAULT_RENDER_OPTIONS } from "./types.js";
-import type { LanguageShare, RenderOptions, RepoData, Section, StarWeek, Theme } from "./types.js";
+import { COMPACT_DEFAULT_HIDE, DEFAULT_RENDER_OPTIONS, WIDE_DEFAULT_HIDE } from "./types.js";
+import type { LanguageShare, Layout, RenderOptions, RepoData, Section, StarWeek, Theme } from "./types.js";
 
 export const CARD_WIDTH_DEFAULT = 495;
 export const CARD_WIDTH_COMPACT = 380;
+export const CARD_WIDTH_WIDE = 600;
+export const CARD_WIDTH_HERO = 680;
 /** @deprecated use CARD_WIDTH_DEFAULT — kept for callers that import CARD_WIDTH. */
 export const CARD_WIDTH = CARD_WIDTH_DEFAULT;
 
 const ACTIVE_GREEN = "#2da44e";
 const RECENT_AMBER = "#d4a72c";
+
+export function cardWidthForLayout(layout: Layout): number {
+  switch (layout) {
+    case "compact":
+      return CARD_WIDTH_COMPACT;
+    case "wide":
+      return CARD_WIDTH_WIDE;
+    case "hero":
+      return CARD_WIDTH_HERO;
+    default:
+      return CARD_WIDTH_DEFAULT;
+  }
+}
 
 /** Small non-cryptographic hash so that gradient ids stay unique if SVGs are inlined. */
 function shortHash(input: string): string {
@@ -83,12 +98,12 @@ function pickLanguages(languages: LanguageShare[], count: number): { shown: Lang
 
 const pct = (n: number) => `${n.toFixed(1)}%`;
 
-/** Whether a section should be drawn, honouring hide / show / compact defaults. */
+/** Whether a section should be drawn, honouring hide / show / layout defaults. */
 export function isSectionVisible(section: Section, opts: RenderOptions): boolean {
   if (opts.hide.has(section)) return false;
-  if (opts.layout === "compact" && (COMPACT_DEFAULT_HIDE as readonly string[]).includes(section) && !opts.show.has(section)) {
-    return false;
-  }
+  if (opts.show.has(section)) return true;
+  if (opts.layout === "compact" && (COMPACT_DEFAULT_HIDE as readonly string[]).includes(section)) return false;
+  if (opts.layout === "wide" && (WIDE_DEFAULT_HIDE as readonly string[]).includes(section)) return false;
   return true;
 }
 
@@ -167,12 +182,14 @@ export function renderCard(
     colors: options.colors ?? DEFAULT_RENDER_OPTIONS.colors,
   };
   const theme = resolveTheme(opts.theme, opts.colors);
-  const compact = opts.layout === "compact";
-  const width = compact ? CARD_WIDTH_COMPACT : CARD_WIDTH_DEFAULT;
-  const PAD = compact ? 16 : 24;
+  const layout = opts.layout;
+  const compact = layout === "compact";
+  const hero = layout === "hero";
+  const width = cardWidthForLayout(layout);
+  const PAD = compact ? 16 : hero ? 28 : 24;
   const INNER_WIDTH = width - PAD * 2;
-  const titleSize = compact ? 15 : 19;
-  const bodySize = compact ? 12 : 14;
+  const titleSize = compact ? 15 : hero ? 24 : 19;
+  const bodySize = compact ? 12 : hero ? 15 : 14;
   const id = `rbc-${shortHash(`${data.fullName}|${theme.name}|${opts.layout}`)}`;
   const radius = Math.max(0, Math.min(40, opts.radius));
   const langsCount = Math.max(1, Math.min(6, Math.round(opts.langsCount)));
@@ -184,13 +201,13 @@ export function renderCard(
 
   // ── Header ────────────────────────────────────────────────────────────────
   const { title, subtitle } = resolveTitle(data, opts.titleMode);
-  const titleX = PAD + (compact ? 22 : 28);
+  const titleX = PAD + (compact ? 22 : hero ? 32 : 28);
   const titleText = truncate(title, width - PAD - titleX, titleSize, true);
-  parts.push(icon(icons.repo, PAD, y + 1, compact ? 16 : 20, theme.icon));
+  parts.push(icon(icons.repo, PAD, y + (hero ? 2 : 1), compact ? 16 : hero ? 24 : 20, theme.icon));
   parts.push(
-    `<text x="${titleX}" y="${y + (compact ? 13 : 16)}" font-size="${titleSize}" font-weight="700" fill="${theme.title}">${escapeXml(titleText)}</text>`,
+    `<text x="${titleX}" y="${y + (compact ? 13 : hero ? 20 : 16)}" font-size="${titleSize}" font-weight="700" fill="${theme.title}">${escapeXml(titleText)}</text>`,
   );
-  y += (compact ? 16 : 20) + (subtitle ? 4 : 10);
+  y += (compact ? 16 : hero ? 26 : 20) + (subtitle ? 4 : hero ? 12 : 10);
   if (subtitle) {
     parts.push(
       `<text x="${titleX}" y="${y + 11}" font-size="11" fill="${theme.muted}">${escapeXml(truncate(subtitle, width - PAD - titleX, 11))}</text>`,
@@ -201,11 +218,12 @@ export function renderCard(
   // ── Description ───────────────────────────────────────────────────────────
   const description = data.description?.trim();
   if (show("description") && description) {
-    const lines = wrapText(description, INNER_WIDTH, bodySize, compact ? 1 : 2);
+    const maxLines = compact ? 1 : hero ? 3 : 2;
+    const lines = wrapText(description, INNER_WIDTH, bodySize, maxLines);
     lines.forEach((line, i) => {
       parts.push(`<text x="${PAD}" y="${y + bodySize + i * (bodySize + 6)}" font-size="${bodySize}" fill="${theme.text}">${escapeXml(line)}</text>`);
     });
-    y += lines.length * (bodySize + 6) + 10;
+    y += lines.length * (bodySize + 6) + (hero ? 14 : 10);
   }
 
   // ── Stats row ─────────────────────────────────────────────────────────────
@@ -215,16 +233,21 @@ export function renderCard(
   if (show("issues") && data.openIssues !== undefined) {
     stats.push({ icon: icons.issue, label: formatNumber(data.openIssues) });
   }
+  if (show("prs") && data.openPulls !== undefined) {
+    stats.push({ icon: icons.pr, label: formatNumber(data.openPulls) });
+  }
   const ago = show("activity") ? timeAgo(data.pushedAt, now) : undefined;
 
   if (stats.length > 0 || ago) {
     let x = PAD;
+    const gap = compact ? 12 : 18;
+    const statSize = compact ? 13 : 14;
     for (const s of stats) {
-      parts.push(icon(s.icon, x, y, 16, theme.icon));
+      parts.push(icon(s.icon, x, y, compact ? 14 : 16, theme.icon));
       parts.push(
-        `<text x="${x + 22}" y="${y + 12.5}" font-size="14" font-weight="600" fill="${theme.text}">${escapeXml(s.label)}</text>`,
+        `<text x="${x + (compact ? 18 : 22)}" y="${y + 12.5}" font-size="${statSize}" font-weight="600" fill="${theme.text}">${escapeXml(s.label)}</text>`,
       );
-      x += 22 + estimateWidth(s.label, 14, true) + 18;
+      x += (compact ? 18 : 22) + estimateWidth(s.label, statSize, true) + gap;
     }
     if (ago) {
       const days = daysSince(data.pushedAt, now) ?? Infinity;
@@ -236,7 +259,7 @@ export function renderCard(
         `<text x="${width - PAD}" y="${y + 12}" font-size="12" text-anchor="end" fill="${theme.muted}">${escapeXml(label)}</text>`,
       );
     }
-    y += 16 + 12;
+    y += 16 + (hero ? 16 : 12);
   }
 
   // ── Meta chips: license + release ─────────────────────────────────────────
@@ -252,7 +275,7 @@ export function renderCard(
       );
       x += 18 + estimateWidth(c.label, 12) + 16;
     }
-    y += 14 + 10;
+    y += 14 + (hero ? 14 : 10);
   }
 
   // ── Sparkline ─────────────────────────────────────────────────────────────
@@ -260,15 +283,15 @@ export function renderCard(
   if (show("sparkline") && history.length >= 2) {
     const series = buildSparklineSeries(history, data.stars);
     const recent = recentStarsFromHistory(history, 4);
-    const chartH = compact ? 28 : 36;
+    const chartH = compact ? 28 : hero ? 56 : layout === "wide" ? 42 : 36;
     const label = recent > 0 ? `+${formatNumber(recent)} stars · last ~4 weeks` : "Star growth";
-    parts.push(`<text x="${PAD}" y="${y + 11}" font-size="11" fill="${theme.muted}">${escapeXml(label)}</text>`);
-    y += 14;
+    parts.push(`<text x="${PAD}" y="${y + 11}" font-size="${hero ? 12 : 11}" fill="${theme.muted}">${escapeXml(label)}</text>`);
+    y += hero ? 16 : 14;
     const { line, area } = sparklinePath(series, PAD, y, INNER_WIDTH, chartH);
     parts.push(`<path d="${area}" fill="url(#${id}-spark)"/>`);
-    parts.push(`<path d="${line}" fill="none" stroke="${theme.accent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
+    parts.push(`<path d="${line}" fill="none" stroke="${theme.accent}" stroke-width="${hero ? 2.5 : 2}" stroke-linecap="round" stroke-linejoin="round"/>`);
     defsExtra.push("spark");
-    y += chartH + 12;
+    y += chartH + (hero ? 16 : 12);
   }
 
   // ── Languages ─────────────────────────────────────────────────────────────
@@ -277,7 +300,7 @@ export function renderCard(
     if (shown.length > 0) {
       const slices: LangSlice[] = [...shown];
       if (otherPercent > 0) slices.push({ name: "Other", percent: otherPercent, color: OTHER_LANGUAGE_COLOR });
-      const barH = compact ? 6 : 8;
+      const barH = compact ? 6 : hero ? 10 : 8;
       parts.push(`<clipPath id="${id}-bar"><rect x="${PAD}" y="${y}" width="${INNER_WIDTH}" height="${barH}" rx="${barH / 2}"/></clipPath>`);
       parts.push(`<rect x="${PAD}" y="${y}" width="${INNER_WIDTH}" height="${barH}" rx="${barH / 2}" fill="${theme.barTrack}"/>`);
       const sum = slices.reduce((s, l) => s + l.percent, 0) || 1;
@@ -306,7 +329,7 @@ export function renderCard(
         );
         lx += w;
       }
-      y = rowY + 12 + 10;
+      y = rowY + 12 + (hero ? 14 : 10);
     }
   }
 
@@ -315,7 +338,7 @@ export function renderCard(
   if (show("contributors") && contributors.length > 0) {
     parts.push(`<text x="${PAD}" y="${y + 11}" font-size="11" fill="${theme.muted}">Contributors</text>`);
     y += 16;
-    const size = 22;
+    const size = hero ? 26 : 22;
     contributors.forEach((c, i) => {
       const cx = PAD + i * (size - 4);
       const clip = `${id}-av${i}`;
@@ -336,7 +359,7 @@ export function renderCard(
     y += size + 12;
   }
 
-  const height = Math.max(y - 10 + PAD, compact ? 64 : 72);
+  const height = Math.max(y - 10 + PAD, compact ? 64 : hero ? 96 : 72);
   const a11y = `${title}: ${formatNumber(data.stars)} stars, ${formatNumber(data.forks)} forks`;
   const sparkDef = defsExtra.includes("spark");
 
@@ -357,7 +380,7 @@ export function renderErrorCard(
   options: Partial<Pick<RenderOptions, "theme" | "colors" | "radius" | "hideBorder" | "layout">> = {},
 ): string {
   const theme = resolveTheme(options.theme ?? "light", options.colors);
-  const width = options.layout === "compact" ? CARD_WIDTH_COMPACT : CARD_WIDTH_DEFAULT;
+  const width = cardWidthForLayout(options.layout ?? "default");
   const PAD = options.layout === "compact" ? 16 : 24;
   const id = `rbc-err-${shortHash(`${title}|${message}|${theme.name}`)}`;
   const radius = Math.max(0, Math.min(40, options.radius ?? DEFAULT_RENDER_OPTIONS.radius));

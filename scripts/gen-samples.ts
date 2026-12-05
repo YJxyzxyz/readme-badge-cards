@@ -31,13 +31,15 @@ outputs["card-compact-dark"] = renderCard(
   { theme: "dark", layout: "compact", hide: new Set(["sparkline", "contributors", "license", "release"]) },
   FIXTURE_NOW,
 );
+outputs["card-hero-aurora"] = renderCard(fixtureRepo, { theme: "aurora", layout: "hero" }, FIXTURE_NOW);
+outputs["card-wide-dark"] = renderCard(fixtureBigRepo, { theme: "dark", layout: "wide", titleMode: "both" }, FIXTURE_NOW);
 outputs["card-story-vs-pin-story"] = renderCard(fixtureRepo, { theme: "aurora" }, FIXTURE_NOW);
 outputs["card-story-vs-pin-compact"] = renderCard(
   fixtureRepo,
   {
     theme: "dark",
     layout: "compact",
-    hide: new Set(["sparkline", "contributors", "license", "release", "languages", "activity"]),
+    hide: new Set(["sparkline", "contributors", "license", "release", "languages", "activity", "prs"]),
   },
   FIXTURE_NOW,
 );

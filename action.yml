@@ -14,7 +14,7 @@ inputs:
     required: false
     default: "light"
   layout:
-    description: "Layout: default (full story card) or compact (side-by-side pin)."
+    description: "Layout: default, compact, hero, or wide."
     required: false
     default: "default"
   title_mode:
@@ -22,7 +22,7 @@ inputs:
     required: false
     default: "canonical"
   hide:
-    description: "Comma-separated sections to hide: description, stars, forks, issues, languages, activity, sparkline, contributors, license, release."
+    description: "Comma-separated sections to hide: description, stars, forks, issues, prs, languages, activity, sparkline, contributors, license, release."
     required: false
     default: ""
   show:

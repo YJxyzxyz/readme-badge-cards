@@ -12,7 +12,7 @@ export interface Contributor {
   avatarUrl?: string;
 }
 
-/** Weekly star totals from `GET /repos/{owner}/{repo}/stargazers/history` (newest-first from API). */
+/** Weekly star totals from `GET /repos/{owner}/{repo}/stargazers/history`. */
 export interface StarWeek {
   /** Unix timestamp of the week's Sunday (seconds). */
   week: number;
@@ -31,8 +31,13 @@ export interface RepoData {
   description?: string | null;
   stars: number;
   forks: number;
-  /** Open issues (GitHub's REST API also counts open pull requests here). */
+  /**
+   * Open **issues** only (not PRs), when known.
+   * When GraphQL counts are unavailable, may fall back to REST `open_issues_count` (issues+PRs).
+   */
   openIssues?: number;
+  /** Open pull requests (GraphQL). */
+  openPulls?: number;
   /** Languages sorted by share, descending. */
   languages: LanguageShare[];
   /** ISO-8601 timestamp of the last push. */
@@ -45,7 +50,7 @@ export interface RepoData {
   contributors?: Contributor[];
   /**
    * Weekly star gains, **oldest → newest**, capped by `sparklineWeeks`.
-   * Used to draw the growth sparkline and the “recent stars” figure.
+   * Empty/omitted when history timed out or failed softly.
    */
   starHistory?: StarWeek[];
 }
@@ -55,6 +60,7 @@ export type Section =
   | "stars"
   | "forks"
   | "issues"
+  | "prs"
   | "languages"
   | "activity"
   | "sparkline"
@@ -67,6 +73,7 @@ export const ALL_SECTIONS: readonly Section[] = [
   "stars",
   "forks",
   "issues",
+  "prs",
   "languages",
   "activity",
   "sparkline",
@@ -76,10 +83,13 @@ export const ALL_SECTIONS: readonly Section[] = [
 ] as const;
 
 /** Sections that compact layout hides unless explicitly re-enabled with `show=`. */
-export const COMPACT_DEFAULT_HIDE: readonly Section[] = ["contributors", "release"] as const;
+export const COMPACT_DEFAULT_HIDE: readonly Section[] = ["contributors", "release", "prs"] as const;
+
+/** Sections that wide layout hides unless `show=` re-enables them. */
+export const WIDE_DEFAULT_HIDE: readonly Section[] = ["contributors"] as const;
 
 export type TitleMode = "canonical" | "requested" | "both";
-export type Layout = "default" | "compact";
+export type Layout = "default" | "compact" | "hero" | "wide";
 
 export interface ThemeColors {
   title: string;

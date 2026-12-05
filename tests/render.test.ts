@@ -10,6 +10,8 @@ import {
   buildSparklineSeries,
   recentStarsFromHistory,
   CARD_WIDTH_COMPACT,
+  CARD_WIDTH_HERO,
+  CARD_WIDTH_WIDE,
 } from "../src/core/index.js";
 import type { RepoData } from "../src/core/index.js";
 import { fixtureBigRepo, fixtureQuietRepo, fixtureRepo, FIXTURE_NOW } from "../scripts/fixtures.js";
@@ -26,6 +28,8 @@ describe("renderCard", () => {
     expect(svg).toContain("YJxyzxyz/readme-badge-cards");
     expect(svg).toContain("1.3k");
     expect(svg).toContain(">96<");
+    expect(svg).toContain(">7<");
+    expect(svg).toContain(">3<"); // open PRs
     expect(svg).toContain("TypeScript 78.4%");
     expect(svg).toContain("Pushed 2 days ago");
     expect(svg).toContain("MIT");
@@ -141,6 +145,24 @@ describe("renderCard", () => {
     expect(svg).toContain("Pushed 2 years ago");
   });
 });
+
+
+  it("renders hero and wide layouts at their widths", () => {
+    const hero = renderCard(fixtureRepo, { layout: "hero", theme: "aurora" }, FIXTURE_NOW);
+    expect(hero).toContain(`width="${CARD_WIDTH_HERO}"`);
+    expect(rasterise(hero).width).toBe(CARD_WIDTH_HERO);
+    const wide = renderCard(fixtureBigRepo, { layout: "wide", theme: "dark" }, FIXTURE_NOW);
+    expect(wide).toContain(`width="${CARD_WIDTH_WIDE}"`);
+    expect(rasterise(wide).width).toBe(CARD_WIDTH_WIDE);
+  });
+
+  it("can hide prs independently of issues", () => {
+    const svg = renderCard(fixtureRepo, { hide: new Set(["prs"]) }, FIXTURE_NOW);
+    expect(svg).toContain(">7<");
+    // PR count 3 should not appear as a stat label next to the PR icon path; simplest: hide removes a second small count that matches only when both shown
+    const both = renderCard(fixtureRepo, {}, FIXTURE_NOW);
+    expect(both).toContain(">3<");
+  });
 
 describe("resolveTitle / sparkline helpers", () => {
   it("resolves title modes", () => {

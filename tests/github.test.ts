@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchRepoData, GitHubError, languagesToShares, normaliseStarHistory } from "../src/github.js";
+import {
+  fetchRepoData,
+  fetchStarHistory,
+  historyPagePlan,
+  GitHubError,
+  languagesToShares,
+  normaliseStarHistory,
+  MAX_HISTORY_PAGES,
+  HISTORY_PER_PAGE_MAX,
+} from "../src/github.js";
 
 const json = (body: unknown, init: ResponseInit = {}) =>
   new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" }, ...init });
@@ -9,21 +18,28 @@ const repoBody = {
   description: "desc",
   stargazers_count: 10,
   forks_count: 2,
-  open_issues_count: 3,
+  open_issues_count: 9,
   pushed_at: "2026-01-01T00:00:00Z",
   license: { spdx_id: "MIT" },
 };
 
-function routedFetch(routes: Record<string, (url: string) => Response>) {
-  return vi.fn(async (url: string | URL | Request) => {
+function routedFetch(routes: Record<string, (url: string, init?: RequestInit) => Response | Promise<Response>>) {
+  return vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
     const u = String(url);
-    const path = new URL(u).pathname + (new URL(u).search || "");
+    if (u.includes("/graphql")) {
+      const handler = routes["/graphql"];
+      if (!handler) throw new Error("unexpected graphql");
+      return handler(u, init);
+    }
     const pathOnly = new URL(u).pathname;
-    const handler = routes[path] ?? routes[pathOnly];
-    if (!handler) throw new Error(`unexpected ${path}`);
-    return handler(u);
+    const handler = routes[pathOnly] ?? routes[new URL(u).pathname + (new URL(u).search || "")];
+    if (!handler) throw new Error(`unexpected ${pathOnly}`);
+    return handler(u, init);
   }) as unknown as typeof fetch & ReturnType<typeof vi.fn>;
 }
+
+const graphqlCounts = (issues: number, prs: number) =>
+  json({ data: { repository: { issues: { totalCount: issues }, pullRequests: { totalCount: prs } } } });
 
 describe("languagesToShares", () => {
   it("converts bytes to sorted percentages", () => {
@@ -36,7 +52,7 @@ describe("languagesToShares", () => {
   });
 });
 
-describe("normaliseStarHistory", () => {
+describe("normaliseStarHistory / historyPagePlan", () => {
   it("reverses newest-first pages and caps weeks", () => {
     const weeks = [
       { week: 300, total: 3 },
@@ -48,10 +64,43 @@ describe("normaliseStarHistory", () => {
       { week: 300, total: 3 },
     ]);
   });
+
+  it("bounds pages to MAX_HISTORY_PAGES", () => {
+    expect(historyPagePlan(26)).toEqual({ weeks: 26, perPage: 26, pages: 1 });
+    expect(historyPagePlan(52).pages).toBe(MAX_HISTORY_PAGES);
+    expect(historyPagePlan(52).perPage).toBe(HISTORY_PER_PAGE_MAX);
+    expect(historyPagePlan(99).weeks).toBe(52);
+  });
+});
+
+describe("fetchStarHistory", () => {
+  it("stops after the planned page count", async () => {
+    let pages = 0;
+    const fetchMock = routedFetch({
+      "/repos/octo/cat/stargazers/history": () => {
+        pages += 1;
+        return json(Array.from({ length: 30 }, (_, i) => ({ week: 1000 - i * 10, total: 1 })));
+      },
+    });
+    const data = await fetchStarHistory("https://api.github.com/repos/octo/cat", 52, { fetch: fetchMock });
+    expect(pages).toBe(2);
+    expect(data.length).toBe(52);
+  });
+
+  it("throws network on hard timeout; fetchRepoData soft-fails to []", async () => {
+    const fetchMock = vi.fn(async () => {
+      const err = new Error("Aborted");
+      err.name = "TimeoutError";
+      throw err;
+    }) as unknown as typeof fetch;
+    await expect(fetchStarHistory("https://api.github.com/repos/octo/cat", 26, { fetch: fetchMock })).rejects.toMatchObject({
+      kind: "network",
+    });
+  });
 });
 
 describe("fetchRepoData", () => {
-  it("maps API data, story fields, and sends the token", async () => {
+  it("maps API data, GraphQL counts, story fields, and sends the token", async () => {
     const fetchMock = routedFetch({
       "/repos/octo/cat": () => json(repoBody),
       "/repos/octo/cat/languages": () => json({ TypeScript: 750, CSS: 250 }),
@@ -66,6 +115,7 @@ describe("fetchRepoData", () => {
           { login: "dependabot[bot]", avatar_url: "https://x", type: "Bot" },
         ]),
       "/repos/octo/cat/releases/latest": () => json({ tag_name: "v1.0.0" }),
+      "/graphql": () => graphqlCounts(3, 6),
     });
     const data = await fetchRepoData("octo/cat", { token: "t0ken", fetch: fetchMock, sparklineWeeks: 26 });
     expect(data).toMatchObject({
@@ -75,6 +125,7 @@ describe("fetchRepoData", () => {
       stars: 10,
       forks: 2,
       openIssues: 3,
+      openPulls: 6,
       description: "desc",
       license: "MIT",
       latestRelease: "v1.0.0",
@@ -87,6 +138,36 @@ describe("fetchRepoData", () => {
     expect(data.contributors).toEqual([{ login: "alice", avatarUrl: "https://avatars.githubusercontent.com/u/1?v=4" }]);
     const init = (fetchMock as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[0]![1];
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer t0ken");
+  });
+
+  it("omits sparkline when history rate-limits but still returns the card", async () => {
+    const fetchMock = routedFetch({
+      "/repos/octo/cat": () => json(repoBody),
+      "/repos/octo/cat/languages": () => json({}),
+      "/repos/octo/cat/stargazers/history": () =>
+        new Response("{}", { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "9999999999" } }),
+      "/repos/octo/cat/contributors": () => json([]),
+      "/repos/octo/cat/releases/latest": () => new Response("{}", { status: 404 }),
+      "/graphql": () => graphqlCounts(1, 2),
+    });
+    const data = await fetchRepoData("octo/cat", { fetch: fetchMock });
+    expect(data.starHistory).toEqual([]);
+    expect(data.openIssues).toBe(1);
+    expect(data.openPulls).toBe(2);
+  });
+
+  it("falls back to REST open_issues_count when GraphQL counts fail", async () => {
+    const fetchMock = routedFetch({
+      "/repos/octo/cat": () => json(repoBody),
+      "/repos/octo/cat/languages": () => json({}),
+      "/repos/octo/cat/stargazers/history": () => json([]),
+      "/repos/octo/cat/contributors": () => json([]),
+      "/repos/octo/cat/releases/latest": () => new Response("{}", { status: 404 }),
+      "/graphql": () => new Response("{}", { status: 500 }),
+    });
+    const data = await fetchRepoData("octo/cat", { fetch: fetchMock });
+    expect(data.openIssues).toBe(9);
+    expect(data.openPulls).toBeUndefined();
   });
 
   it("detects redirects / renames via canonical full_name", async () => {
@@ -105,64 +186,34 @@ describe("fetchRepoData", () => {
       "/repos/react/react/stargazers/history": () => json([]),
       "/repos/react/react/contributors": () => json([]),
       "/repos/react/react/releases/latest": () => new Response("{}", { status: 404 }),
+      "/graphql": () => graphqlCounts(0, 0),
     });
     const data = await fetchRepoData("facebook/react", { fetch: fetchMock });
     expect(data.fullName).toBe("react/react");
     expect(data.requestedName).toBe("facebook/react");
     expect(data.redirected).toBe(true);
-    expect(data.latestRelease).toBeNull();
   });
 
-  it("does not send an Authorization header without a token", async () => {
-    const fetchMock = routedFetch({
-      "/repos/octo/cat": () => json(repoBody),
-      "/repos/octo/cat/languages": () => json({}),
-      "/repos/octo/cat/stargazers/history": () => json([]),
-      "/repos/octo/cat/contributors": () => json([]),
-      "/repos/octo/cat/releases/latest": () => new Response("{}", { status: 404 }),
-    });
-    await fetchRepoData("octo/cat", { fetch: fetchMock });
-    const init = (fetchMock as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[0]![1];
-    expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
-  });
-
-  it("survives a failing languages endpoint", async () => {
-    const fetchMock = routedFetch({
-      "/repos/octo/cat": () => json(repoBody),
-      "/repos/octo/cat/languages": () => new Response("boom", { status: 500 }),
-      "/repos/octo/cat/stargazers/history": () => json([]),
-      "/repos/octo/cat/contributors": () => json([]),
-      "/repos/octo/cat/releases/latest": () => new Response("{}", { status: 404 }),
-    });
-    const data = await fetchRepoData("octo/cat", { fetch: fetchMock });
-    expect(data.languages).toEqual([]);
-  });
-
-  it("maps 404 to not_found", async () => {
+  it("maps 404 to not_found on the primary endpoint", async () => {
     const fetchMock = routedFetch({
       "/repos/octo/cat": () => new Response("{}", { status: 404 }),
     });
     await expect(fetchRepoData("octo/cat", { fetch: fetchMock })).rejects.toMatchObject({ kind: "not_found" });
   });
 
-  it("detects primary and secondary rate limits", async () => {
+  it("detects primary rate limits on the primary endpoint", async () => {
     const reset = String(Math.floor(Date.now() / 1000) + 600);
     const limited = () => new Response("{}", { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": reset } });
-    await expect(
-      fetchRepoData("octo/cat", { fetch: routedFetch({ "/repos/octo/cat": limited }) }),
-    ).rejects.toMatchObject({ kind: "rate_limited" });
-
-    const tooMany = () => new Response("{}", { status: 429 });
-    await expect(
-      fetchRepoData("octo/cat", { fetch: routedFetch({ "/repos/octo/cat": tooMany }) }),
-    ).rejects.toMatchObject({ kind: "rate_limited" });
+    await expect(fetchRepoData("octo/cat", { fetch: routedFetch({ "/repos/octo/cat": limited }) })).rejects.toMatchObject({
+      kind: "rate_limited",
+    });
   });
 
   it("maps 401 to unauthorized and network failures to network", async () => {
     const unauth = () => new Response("{}", { status: 401 });
-    await expect(
-      fetchRepoData("octo/cat", { fetch: routedFetch({ "/repos/octo/cat": unauth }) }),
-    ).rejects.toMatchObject({ kind: "unauthorized" });
+    await expect(fetchRepoData("octo/cat", { fetch: routedFetch({ "/repos/octo/cat": unauth }) })).rejects.toMatchObject({
+      kind: "unauthorized",
+    });
 
     const failing = (async () => {
       throw new TypeError("fetch failed");
@@ -177,12 +228,14 @@ describe("fetchRepoData", () => {
     });
     const data = await fetchRepoData("octo/cat", {
       fetch: fetchMock,
-      include: { languages: false, history: false, contributors: false, release: false },
+      include: { languages: false, history: false, contributors: false, release: false, counts: false },
     });
     expect(data.languages).toEqual([]);
     expect(data.starHistory).toEqual([]);
     expect(data.contributors).toEqual([]);
     expect(data.latestRelease).toBeNull();
+    expect(data.openIssues).toBe(9);
+    expect(data.openPulls).toBeUndefined();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

@@ -109,6 +109,7 @@ var icons = {
   star: "M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Zm0 2.445L6.615 5.5a.75.75 0 0 1-.564.41l-3.097.45 2.24 2.184a.75.75 0 0 1 .216.664l-.528 3.084 2.769-1.456a.75.75 0 0 1 .698 0l2.77 1.456-.53-3.084a.75.75 0 0 1 .216-.664l2.24-2.183-3.096-.45a.75.75 0 0 1-.564-.41L8 2.694Z",
   fork: "M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z",
   issue: "M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z",
+  pr: "M1.5 3.25a2.25 2.25 0 1 1 3 2.122v5.256a2.251 2.251 0 1 1-1.5 0V5.372A2.25 2.25 0 0 1 1.5 3.25Zm5.677-.177L9.573.677A.25.25 0 0 1 10 .854V2.5h1A2.5 2.5 0 0 1 13.5 5v5.628a2.251 2.251 0 1 1-1.5 0V5a1 1 0 0 0-1-1h-1v1.646a.25.25 0 0 1-.427.177L7.177 3.427a.25.25 0 0 1 0-.354ZM3.75 2.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm0 9.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm8.25.75a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Z",
   alert: "M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z",
   tag: "M1 7.775V2.75C1 1.784 1.784 1 2.75 1h5.025c.464 0 .91.184 1.238.513l6.25 6.25a1.75 1.75 0 0 1 0 2.474l-5.026 5.026a1.75 1.75 0 0 1-2.474 0l-6.25-6.25A1.752 1.752 0 0 1 1 7.775Zm1.5 0c0 .066.026.13.073.177l6.25 6.25a.25.25 0 0 0 .353 0l5.025-5.025a.25.25 0 0 0 0-.354l-6.25-6.25a.25.25 0 0 0-.177-.073H2.75a.25.25 0 0 0-.25.25ZM6 5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z",
   law: "M8.75.75V2h.985c.304 0 .603.08.867.231l1.29.736c.038.022.08.033.124.033h2.234a.75.75 0 0 1 0 1.5h-.427l2.111 9.39a.75.75 0 0 1-.148.703l-.485.606a.749.749 0 0 1-.587.281H2.237a.749.749 0 0 1-.587-.281l-.485-.606a.75.75 0 0 1-.148-.703L3.128 4.5h-.427a.75.75 0 0 1 0-1.5h2.234a.249.249 0 0 0 .124-.033l1.29-.736A1.75 1.75 0 0 1 7.265 2h.985V.75a.75.75 0 0 1 1.5 0Zm2.895 12.75.74-3.292H3.615l.74 3.292ZM5.164 4.5l-.926 4.125h7.524l-.926-4.125Z"
@@ -254,6 +255,7 @@ var ALL_SECTIONS = [
   "stars",
   "forks",
   "issues",
+  "prs",
   "languages",
   "activity",
   "sparkline",
@@ -261,7 +263,8 @@ var ALL_SECTIONS = [
   "license",
   "release"
 ];
-var COMPACT_DEFAULT_HIDE = ["contributors", "release"];
+var COMPACT_DEFAULT_HIDE = ["contributors", "release", "prs"];
+var WIDE_DEFAULT_HIDE = ["contributors"];
 var DEFAULT_RENDER_OPTIONS = {
   theme: "light",
   hide: /* @__PURE__ */ new Set(),
@@ -279,8 +282,22 @@ var DEFAULT_RENDER_OPTIONS = {
 // src/core/render.ts
 var CARD_WIDTH_DEFAULT = 495;
 var CARD_WIDTH_COMPACT = 380;
+var CARD_WIDTH_WIDE = 600;
+var CARD_WIDTH_HERO = 680;
 var ACTIVE_GREEN = "#2da44e";
 var RECENT_AMBER = "#d4a72c";
+function cardWidthForLayout(layout) {
+  switch (layout) {
+    case "compact":
+      return CARD_WIDTH_COMPACT;
+    case "wide":
+      return CARD_WIDTH_WIDE;
+    case "hero":
+      return CARD_WIDTH_HERO;
+    default:
+      return CARD_WIDTH_DEFAULT;
+  }
+}
 function shortHash(input) {
   let h = 5381;
   for (let i = 0; i < input.length; i++) h = (h << 5) + h + input.charCodeAt(i) | 0;
@@ -332,9 +349,9 @@ function pickLanguages(languages, count) {
 var pct = (n) => `${n.toFixed(1)}%`;
 function isSectionVisible(section, opts) {
   if (opts.hide.has(section)) return false;
-  if (opts.layout === "compact" && COMPACT_DEFAULT_HIDE.includes(section) && !opts.show.has(section)) {
-    return false;
-  }
+  if (opts.show.has(section)) return true;
+  if (opts.layout === "compact" && COMPACT_DEFAULT_HIDE.includes(section)) return false;
+  if (opts.layout === "wide" && WIDE_DEFAULT_HIDE.includes(section)) return false;
   return true;
 }
 function resolveTitle(data, mode) {
@@ -392,12 +409,14 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
     colors: options.colors ?? DEFAULT_RENDER_OPTIONS.colors
   };
   const theme = resolveTheme(opts.theme, opts.colors);
-  const compact = opts.layout === "compact";
-  const width = compact ? CARD_WIDTH_COMPACT : CARD_WIDTH_DEFAULT;
-  const PAD = compact ? 16 : 24;
+  const layout = opts.layout;
+  const compact = layout === "compact";
+  const hero = layout === "hero";
+  const width = cardWidthForLayout(layout);
+  const PAD = compact ? 16 : hero ? 28 : 24;
   const INNER_WIDTH = width - PAD * 2;
-  const titleSize = compact ? 15 : 19;
-  const bodySize = compact ? 12 : 14;
+  const titleSize = compact ? 15 : hero ? 24 : 19;
+  const bodySize = compact ? 12 : hero ? 15 : 14;
   const id = `rbc-${shortHash(`${data.fullName}|${theme.name}|${opts.layout}`)}`;
   const radius = Math.max(0, Math.min(40, opts.radius));
   const langsCount = Math.max(1, Math.min(6, Math.round(opts.langsCount)));
@@ -406,13 +425,13 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
   const parts = [];
   let y = PAD;
   const { title, subtitle } = resolveTitle(data, opts.titleMode);
-  const titleX = PAD + (compact ? 22 : 28);
+  const titleX = PAD + (compact ? 22 : hero ? 32 : 28);
   const titleText = truncate(title, width - PAD - titleX, titleSize, true);
-  parts.push(icon(icons.repo, PAD, y + 1, compact ? 16 : 20, theme.icon));
+  parts.push(icon(icons.repo, PAD, y + (hero ? 2 : 1), compact ? 16 : hero ? 24 : 20, theme.icon));
   parts.push(
-    `<text x="${titleX}" y="${y + (compact ? 13 : 16)}" font-size="${titleSize}" font-weight="700" fill="${theme.title}">${escapeXml(titleText)}</text>`
+    `<text x="${titleX}" y="${y + (compact ? 13 : hero ? 20 : 16)}" font-size="${titleSize}" font-weight="700" fill="${theme.title}">${escapeXml(titleText)}</text>`
   );
-  y += (compact ? 16 : 20) + (subtitle ? 4 : 10);
+  y += (compact ? 16 : hero ? 26 : 20) + (subtitle ? 4 : hero ? 12 : 10);
   if (subtitle) {
     parts.push(
       `<text x="${titleX}" y="${y + 11}" font-size="11" fill="${theme.muted}">${escapeXml(truncate(subtitle, width - PAD - titleX, 11))}</text>`
@@ -421,11 +440,12 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
   }
   const description = data.description?.trim();
   if (show("description") && description) {
-    const lines = wrapText(description, INNER_WIDTH, bodySize, compact ? 1 : 2);
+    const maxLines = compact ? 1 : hero ? 3 : 2;
+    const lines = wrapText(description, INNER_WIDTH, bodySize, maxLines);
     lines.forEach((line, i) => {
       parts.push(`<text x="${PAD}" y="${y + bodySize + i * (bodySize + 6)}" font-size="${bodySize}" fill="${theme.text}">${escapeXml(line)}</text>`);
     });
-    y += lines.length * (bodySize + 6) + 10;
+    y += lines.length * (bodySize + 6) + (hero ? 14 : 10);
   }
   const stats = [];
   if (show("stars")) stats.push({ icon: icons.star, label: formatNumber(data.stars) });
@@ -433,15 +453,20 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
   if (show("issues") && data.openIssues !== void 0) {
     stats.push({ icon: icons.issue, label: formatNumber(data.openIssues) });
   }
+  if (show("prs") && data.openPulls !== void 0) {
+    stats.push({ icon: icons.pr, label: formatNumber(data.openPulls) });
+  }
   const ago = show("activity") ? timeAgo(data.pushedAt, now) : void 0;
   if (stats.length > 0 || ago) {
     let x = PAD;
+    const gap = compact ? 12 : 18;
+    const statSize = compact ? 13 : 14;
     for (const s of stats) {
-      parts.push(icon(s.icon, x, y, 16, theme.icon));
+      parts.push(icon(s.icon, x, y, compact ? 14 : 16, theme.icon));
       parts.push(
-        `<text x="${x + 22}" y="${y + 12.5}" font-size="14" font-weight="600" fill="${theme.text}">${escapeXml(s.label)}</text>`
+        `<text x="${x + (compact ? 18 : 22)}" y="${y + 12.5}" font-size="${statSize}" font-weight="600" fill="${theme.text}">${escapeXml(s.label)}</text>`
       );
-      x += 22 + estimateWidth(s.label, 14, true) + 18;
+      x += (compact ? 18 : 22) + estimateWidth(s.label, statSize, true) + gap;
     }
     if (ago) {
       const days = daysSince(data.pushedAt, now) ?? Infinity;
@@ -453,7 +478,7 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
         `<text x="${width - PAD}" y="${y + 12}" font-size="12" text-anchor="end" fill="${theme.muted}">${escapeXml(label)}</text>`
       );
     }
-    y += 16 + 12;
+    y += 16 + (hero ? 16 : 12);
   }
   const chips = [];
   if (show("license") && data.license) chips.push({ icon: icons.law, label: data.license });
@@ -467,28 +492,28 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
       );
       x += 18 + estimateWidth(c.label, 12) + 16;
     }
-    y += 14 + 10;
+    y += 14 + (hero ? 14 : 10);
   }
   const history = data.starHistory ?? [];
   if (show("sparkline") && history.length >= 2) {
     const series = buildSparklineSeries(history, data.stars);
     const recent = recentStarsFromHistory(history, 4);
-    const chartH = compact ? 28 : 36;
+    const chartH = compact ? 28 : hero ? 56 : layout === "wide" ? 42 : 36;
     const label = recent > 0 ? `+${formatNumber(recent)} stars \xB7 last ~4 weeks` : "Star growth";
-    parts.push(`<text x="${PAD}" y="${y + 11}" font-size="11" fill="${theme.muted}">${escapeXml(label)}</text>`);
-    y += 14;
+    parts.push(`<text x="${PAD}" y="${y + 11}" font-size="${hero ? 12 : 11}" fill="${theme.muted}">${escapeXml(label)}</text>`);
+    y += hero ? 16 : 14;
     const { line, area } = sparklinePath(series, PAD, y, INNER_WIDTH, chartH);
     parts.push(`<path d="${area}" fill="url(#${id}-spark)"/>`);
-    parts.push(`<path d="${line}" fill="none" stroke="${theme.accent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
+    parts.push(`<path d="${line}" fill="none" stroke="${theme.accent}" stroke-width="${hero ? 2.5 : 2}" stroke-linecap="round" stroke-linejoin="round"/>`);
     defsExtra.push("spark");
-    y += chartH + 12;
+    y += chartH + (hero ? 16 : 12);
   }
   if (show("languages")) {
     const { shown, otherPercent } = pickLanguages(data.languages, langsCount);
     if (shown.length > 0) {
       const slices = [...shown];
       if (otherPercent > 0) slices.push({ name: "Other", percent: otherPercent, color: OTHER_LANGUAGE_COLOR });
-      const barH = compact ? 6 : 8;
+      const barH = compact ? 6 : hero ? 10 : 8;
       parts.push(`<clipPath id="${id}-bar"><rect x="${PAD}" y="${y}" width="${INNER_WIDTH}" height="${barH}" rx="${barH / 2}"/></clipPath>`);
       parts.push(`<rect x="${PAD}" y="${y}" width="${INNER_WIDTH}" height="${barH}" rx="${barH / 2}" fill="${theme.barTrack}"/>`);
       const sum = slices.reduce((s, l) => s + l.percent, 0) || 1;
@@ -516,14 +541,14 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
         );
         lx += w;
       }
-      y = rowY + 12 + 10;
+      y = rowY + 12 + (hero ? 14 : 10);
     }
   }
   const contributors = (data.contributors ?? []).slice(0, Math.max(1, Math.min(12, opts.contributorsCount)));
   if (show("contributors") && contributors.length > 0) {
     parts.push(`<text x="${PAD}" y="${y + 11}" font-size="11" fill="${theme.muted}">Contributors</text>`);
     y += 16;
-    const size = 22;
+    const size = hero ? 26 : 22;
     contributors.forEach((c, i) => {
       const cx = PAD + i * (size - 4);
       const clip = `${id}-av${i}`;
@@ -543,7 +568,7 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
     });
     y += size + 12;
   }
-  const height = Math.max(y - 10 + PAD, compact ? 64 : 72);
+  const height = Math.max(y - 10 + PAD, compact ? 64 : hero ? 96 : 72);
   const a11y = `${title}: ${formatNumber(data.stars)} stars, ${formatNumber(data.forks)} forks`;
   const sparkDef = defsExtra.includes("spark");
   return [
@@ -566,6 +591,10 @@ var GitHubError = class extends Error {
   }
   name = "GitHubError";
 };
+var MAX_HISTORY_PAGES = 2;
+var HISTORY_PER_PAGE_MAX = 30;
+var HISTORY_TIMEOUT_MS = 4e3;
+var DEFAULT_TIMEOUT_MS = 1e4;
 function languagesToShares(bytes) {
   const entries = Object.entries(bytes).filter(([, n]) => Number.isFinite(n) && n > 0);
   const total = entries.reduce((sum, [, n]) => sum + n, 0);
@@ -576,22 +605,33 @@ function normaliseStarHistory(weeks, maxWeeks) {
   const clean = weeks.filter((w) => w && Number.isFinite(w.week) && Number.isFinite(w.total)).map((w) => ({ week: w.week, total: Math.max(0, w.total) }));
   return clean.slice(0, maxWeeks).reverse();
 }
+function historyPagePlan(weeks) {
+  const w = Math.max(1, Math.min(52, Math.round(weeks)));
+  const perPage = Math.min(HISTORY_PER_PAGE_MAX, w);
+  const pages = Math.min(MAX_HISTORY_PAGES, Math.ceil(w / perPage));
+  return { weeks: w, perPage, pages };
+}
 function describeRateLimit(resetAt) {
   if (!resetAt) return "GitHub API rate limit exceeded. Try again later.";
   const minutes = Math.max(1, Math.ceil((resetAt * 1e3 - Date.now()) / 6e4));
   return `GitHub API rate limit exceeded. Resets in about ${minutes} minute${minutes === 1 ? "" : "s"}.`;
 }
-async function getJson(url, opts, apiVersion = "2022-11-28") {
-  const doFetch = opts.fetch ?? fetch;
+function authHeaders(opts, apiVersion) {
   const headers = {
     Accept: "application/vnd.github+json",
     "User-Agent": "readme-badge-cards",
     "X-GitHub-Api-Version": apiVersion
   };
   if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
+  return headers;
+}
+async function getJson(url, opts, apiVersion = "2022-11-28", timeoutMs) {
+  const doFetch = opts.fetch ?? fetch;
+  const headers = authHeaders(opts, apiVersion);
+  const ms = timeoutMs ?? opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   let res;
   try {
-    res = await doFetch(url, { headers, signal: AbortSignal.timeout(opts.timeoutMs ?? 1e4), redirect: "follow" });
+    res = await doFetch(url, { headers, signal: AbortSignal.timeout(ms), redirect: "follow" });
   } catch (err) {
     const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
     throw new GitHubError("network", timedOut ? "Timed out while contacting the GitHub API." : "Could not reach the GitHub API.");
@@ -613,13 +653,72 @@ async function getJson(url, opts, apiVersion = "2022-11-28") {
   if (res.status === 403) throw new GitHubError("unauthorized", "Access to this repository is forbidden (403).", 403);
   throw new GitHubError("unknown", `GitHub API returned HTTP ${res.status}.`, res.status);
 }
-async function soft(promise, fallback) {
+async function softOptional(promise, fallback) {
   try {
     return await promise;
-  } catch (err) {
-    if (err instanceof GitHubError && (err.kind === "rate_limited" || err.kind === "unauthorized")) throw err;
+  } catch {
     return fallback;
   }
+}
+async function fetchStarHistory(path, weeks, opts = {}) {
+  const plan = historyPagePlan(weeks);
+  const budget = opts.historyTimeoutMs ?? HISTORY_TIMEOUT_MS;
+  const started = Date.now();
+  const all = [];
+  for (let page = 1; page <= plan.pages; page++) {
+    const remaining = budget - (Date.now() - started);
+    if (remaining <= 50) break;
+    const { data } = await getJson(
+      `${path}/stargazers/history?per_page=${plan.perPage}&page=${page}`,
+      opts,
+      "2026-03-10",
+      Math.min(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS, remaining)
+    );
+    if (!Array.isArray(data) || data.length === 0) break;
+    all.push(...data);
+    if (data.length < plan.perPage) break;
+  }
+  return normaliseStarHistory(all, plan.weeks);
+}
+async function fetchOpenCounts(owner, name, opts = {}) {
+  const base = (opts.apiBase ?? "https://api.github.com").replace(/\/$/, "");
+  const doFetch = opts.fetch ?? fetch;
+  const headers = {
+    ...authHeaders(opts, "2022-11-28"),
+    "Content-Type": "application/json",
+    Accept: "application/json"
+  };
+  const body = JSON.stringify({
+    query: "query($o:String!,$n:String!){repository(owner:$o,name:$n){issues(states:OPEN){totalCount} pullRequests(states:OPEN){totalCount}}}",
+    variables: { o: owner, n: name }
+  });
+  let res;
+  try {
+    res = await doFetch(`${base}/graphql`, {
+      method: "POST",
+      headers,
+      body,
+      signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS)
+    });
+  } catch (err) {
+    const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+    throw new GitHubError("network", timedOut ? "Timed out while contacting the GitHub API." : "Could not reach the GitHub API.");
+  }
+  if (!res.ok) {
+    if (res.status === 401) throw new GitHubError("unauthorized", "The configured GitHub token was rejected (401).", 401);
+    if (res.status === 403 || res.status === 429) {
+      const reset = Number(res.headers.get("x-ratelimit-reset")) || void 0;
+      throw new GitHubError("rate_limited", describeRateLimit(reset), res.status, reset);
+    }
+    throw new GitHubError("unknown", `GitHub GraphQL returned HTTP ${res.status}.`, res.status);
+  }
+  const json = await res.json();
+  const repo = json.data?.repository;
+  if (!repo) throw new GitHubError("unknown", "GitHub GraphQL returned no repository counts.");
+  return {
+    openIssues: Math.max(0, repo.issues?.totalCount ?? 0),
+    openPulls: Math.max(0, repo.pullRequests?.totalCount ?? 0)
+  };
 }
 async function fetchRepoData(repo, opts = {}) {
   const base = (opts.apiBase ?? "https://api.github.com").replace(/\/$/, "");
@@ -631,55 +730,37 @@ async function fetchRepoData(repo, opts = {}) {
     languages: opts.include?.languages !== false,
     history: opts.include?.history !== false,
     contributors: opts.include?.contributors !== false,
-    release: opts.include?.release !== false
+    release: opts.include?.release !== false,
+    counts: opts.include?.counts !== false
   };
   const { data: info } = await getJson(requestedPath, opts);
   const canonical = info.full_name;
   const redirected = canonical.toLowerCase() !== repo.toLowerCase();
   const [owner, name] = canonical.split("/");
   const path = `${base}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`;
-  const languagesP = include.languages ? soft(
-    getJson(`${path}/languages`, opts).then((r) => r.data),
-    {}
-  ) : Promise.resolve({});
-  const historyP = include.history ? soft(
-    (async () => {
-      const perPage = Math.min(30, weeks);
-      const pages = weeks <= 30 ? 1 : 2;
-      const all = [];
-      for (let page = 1; page <= pages && all.length < weeks; page++) {
-        const { data } = await getJson(
-          `${path}/stargazers/history?per_page=${perPage}&page=${page}`,
-          opts,
-          "2026-03-10"
-        );
-        if (!Array.isArray(data) || data.length === 0) break;
-        all.push(...data);
-        if (data.length < perPage) break;
-      }
-      return normaliseStarHistory(all, weeks);
-    })(),
-    []
-  ) : Promise.resolve([]);
-  const contributorsP = include.contributors ? soft(
+  const languagesP = include.languages ? softOptional(getJson(`${path}/languages`, opts).then((r) => r.data), {}) : Promise.resolve({});
+  const historyP = include.history ? softOptional(fetchStarHistory(path, weeks, opts), []) : Promise.resolve([]);
+  const contributorsP = include.contributors ? softOptional(
     getJson(`${path}/contributors?per_page=${contribN}&anon=false`, opts).then(({ data }) => {
       if (!Array.isArray(data)) return [];
       return data.filter((c) => c && c.login && c.type !== "Bot").slice(0, contribN).map((c) => ({ login: c.login, avatarUrl: c.avatar_url }));
     }),
     []
   ) : Promise.resolve([]);
-  const releaseP = include.release ? soft(
+  const releaseP = include.release ? softOptional(
     getJson(`${path}/releases/latest`, opts).then(({ data }) => data.tag_name ?? null).catch((err) => {
       if (err instanceof GitHubError && err.kind === "not_found") return null;
       throw err;
     }),
     null
   ) : Promise.resolve(null);
-  const [languages, starHistory, contributors, latestRelease] = await Promise.all([
+  const countsP = include.counts ? softOptional(fetchOpenCounts(owner, name, opts), null) : Promise.resolve(null);
+  const [languages, starHistory, contributors, latestRelease, counts] = await Promise.all([
     languagesP,
     historyP,
     contributorsP,
-    releaseP
+    releaseP,
+    countsP
   ]);
   const license = info.license?.spdx_id && info.license.spdx_id !== "NOASSERTION" ? info.license.spdx_id : null;
   return {
@@ -689,7 +770,9 @@ async function fetchRepoData(repo, opts = {}) {
     description: info.description,
     stars: info.stargazers_count,
     forks: info.forks_count,
-    openIssues: info.open_issues_count,
+    // Prefer GraphQL split counts; fall back to REST combined count for issues only.
+    openIssues: counts ? counts.openIssues : info.open_issues_count,
+    openPulls: counts ? counts.openPulls : void 0,
     languages: languagesToShares(languages),
     pushedAt: info.pushed_at,
     license,
@@ -704,6 +787,7 @@ var ParamError = class extends Error {
   name = "ParamError";
 };
 var REPO_PATTERN = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
+var LAYOUTS = ["default", "compact", "hero", "wide"];
 function getter(query) {
   if (query instanceof URLSearchParams) return (key) => query.get(key) ?? void 0;
   return (key) => {
@@ -764,8 +848,8 @@ function parseOptions(query) {
     throw new ParamError(`\u201Ctitle_mode\u201D must be canonical, requested or both.`);
   }
   const layoutRaw = (get("layout") ?? DEFAULT_RENDER_OPTIONS.layout).toLowerCase();
-  if (!["default", "compact"].includes(layoutRaw)) {
-    throw new ParamError(`\u201Clayout\u201D must be default or compact.`);
+  if (!LAYOUTS.includes(layoutRaw)) {
+    throw new ParamError(`\u201Clayout\u201D must be ${LAYOUTS.join(", ")}.`);
   }
   return {
     theme: (get("theme") ?? DEFAULT_RENDER_OPTIONS.theme).toLowerCase().slice(0, 30),
@@ -826,7 +910,8 @@ async function run(env, deps = {}) {
         history: !options.hide.has("sparkline"),
         contributors: !options.hide.has("contributors"),
         release: !options.hide.has("release"),
-        languages: !options.hide.has("languages")
+        languages: !options.hide.has("languages"),
+        counts: !options.hide.has("issues") || !options.hide.has("prs")
       }
     });
     const svg = renderCard(data, options, deps.now?.() ?? /* @__PURE__ */ new Date());

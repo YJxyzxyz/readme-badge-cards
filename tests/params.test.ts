@@ -27,13 +27,13 @@ describe("parseOptions", () => {
   it("parses hide, show, theme, layout, title_mode, numbers and colours", () => {
     const o = parseOptions(
       new URLSearchParams(
-        "theme=Dark&layout=compact&title_mode=both&hide=issues,forks,sparkline&show=contributors&langs_count=99&sparkline_weeks=52&contributors_count=8&hide_border=true&radius=-3&bg_color=0d1117",
+        "theme=Dark&layout=hero&title_mode=both&hide=issues,forks,sparkline,prs&show=contributors&langs_count=99&sparkline_weeks=52&contributors_count=8&hide_border=true&radius=-3&bg_color=0d1117",
       ),
     );
     expect(o.theme).toBe("dark");
-    expect(o.layout).toBe("compact");
+    expect(o.layout).toBe("hero");
     expect(o.titleMode).toBe("both");
-    expect([...o.hide].sort()).toEqual(["forks", "issues", "sparkline"]);
+    expect([...o.hide].sort()).toEqual(["forks", "issues", "prs", "sparkline"]);
     expect([...o.show]).toEqual(["contributors"]);
     expect(o.langsCount).toBe(6);
     expect(o.sparklineWeeks).toBe(52);
@@ -48,7 +48,7 @@ describe("parseOptions", () => {
     expect(() => parseOptions(new URLSearchParams("bg_color=notacolor"))).toThrow(ParamError);
     expect(() => parseOptions(new URLSearchParams("langs_count=abc"))).toThrow(ParamError);
     expect(() => parseOptions(new URLSearchParams("title_mode=alias"))).toThrow(ParamError);
-    expect(() => parseOptions(new URLSearchParams("layout=wide"))).toThrow(ParamError);
+    expect(() => parseOptions(new URLSearchParams("layout=ultrawide"))).toThrow(ParamError);
   });
   it("accepts plain objects (Vercel-style query)", () => {
     expect(parseOptions({ theme: ["aurora", "x"], hide: "stars" }).theme).toBe("aurora");
