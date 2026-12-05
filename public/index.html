@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>readme-badge-cards — project story cards</title>
-  <meta name="description" content="Open-source project story cards for GitHub READMEs — language mix, activity, and star growth." />
+  <meta name="description" content="Open-source project story cards for GitHub READMEs — language mix, activity, star growth, and year-end Repo Wrapped." />
   <style>
     :root { color-scheme: light dark; --bg:#f6f8fa; --fg:#1f2328; --muted:#656d76; --card:#fff; --line:#d0d7de; --accent:#0969da; --ok:#1a7f37; }
     @media (prefers-color-scheme: dark) { :root { --bg:#010409; --fg:#e6edf3; --muted:#8b949e; --card:#0d1117; --line:#30363d; --accent:#58a6ff; --ok:#3fb950; } }
@@ -35,7 +35,7 @@
 <body>
 <main>
   <h1>readme-badge-cards</h1>
-  <p class="lead">Project story cards for READMEs — language mix, activity, and star growth. Not a personal GitHub stats clone.</p>
+  <p class="lead">Project story cards for READMEs — language mix, activity, star growth, and year-end Repo Wrapped. Not a personal GitHub stats clone.</p>
 
   <form id="form" autocomplete="off">
     <label>Repository
@@ -52,7 +52,11 @@
         <option value="compact">compact</option>
         <option value="hero">hero</option>
         <option value="wide">wide</option>
+        <option value="wrapped">wrapped (Repo Wrapped)</option>
       </select>
+    </label>
+    <label>Year (wrapped)
+      <input type="number" id="year" min="2008" max="2100" placeholder="current" />
     </label>
     <label>Title mode
       <select id="title_mode">
@@ -91,7 +95,7 @@
   <footer>
     Open source on <a href="https://github.com/YJxyzxyz/readme-badge-cards">GitHub</a>.
     Try locally with <code>npm run dev</code>.
-    More options: <code>sparkline_weeks</code>, <code>contributors_count</code>, <code>langs_count</code>, colour overrides…
+    More options: <code>year</code> (for wrapped), <code>sparkline_weeks</code>, <code>contributors_count</code>, <code>langs_count</code>, colour overrides…
   </footer>
 </main>
 <script>
@@ -108,6 +112,8 @@
       layout: $("layout").value,
       title_mode: $("title_mode").value,
     });
+    const year = $("year").value.trim();
+    if (year) params.set("year", year);
     const hide = [...document.querySelectorAll("[data-hide]:checked")].map((c) => c.dataset.hide);
     const show = [...document.querySelectorAll("[data-show]:checked")].map((c) => c.dataset.show);
     if (hide.length) params.set("hide", hide.join(","));
@@ -151,6 +157,7 @@
   if (initial.get("repo")) $("repo").value = initial.get("repo");
   if (initial.get("theme")) $("theme").value = initial.get("theme");
   if (initial.get("layout")) $("layout").value = initial.get("layout");
+  if (initial.get("year")) $("year").value = initial.get("year");
   if (initial.get("title_mode")) $("title_mode").value = initial.get("title_mode");
   (initial.get("hide") || "").split(",").forEach((h) => { const el = document.querySelector(`[data-hide="${h}"]`); if (el) el.checked = true; });
   (initial.get("show") || "").split(",").forEach((h) => { const el = document.querySelector(`[data-show="${h}"]`); if (el) el.checked = true; });

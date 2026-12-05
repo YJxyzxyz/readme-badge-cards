@@ -10,6 +10,8 @@ export interface Contributor {
   login: string;
   /** GitHub avatar URL. Optional — renderer falls back to initials. */
   avatarUrl?: string;
+  /** Optional commit/contribution count (Wrapped year scoping). */
+  contributions?: number;
 }
 
 /** Weekly star totals from `GET /repos/{owner}/{repo}/stargazers/history`. */
@@ -18,6 +20,43 @@ export interface StarWeek {
   week: number;
   /** Stars gained that week. */
   total: number;
+}
+
+/** One week of commit activity (from `stats/commit_activity`). */
+export interface ActivityWeek {
+  /** Unix timestamp of the week's Sunday (seconds). */
+  week: number;
+  /** Commits that week. */
+  total: number;
+}
+
+/**
+ * Year-scoped story for Repo Wrapped (`layout=wrapped`).
+ * Every field except `year` is optional so soft-failures still render a card.
+ */
+export interface WrappedYearData {
+  year: number;
+  /** Stars gained during weeks that fall in `year`. */
+  starsGained?: number;
+  /**
+   * True when history covers from roughly the start of the year
+   * (oldest week on or before the first week of January).
+   */
+  starsGainedComplete?: boolean;
+  /** Approximate star total at year start (`current − gained`) when complete. */
+  starsAtYearStart?: number;
+  /** Releases published in `year`. */
+  releasesCount?: number;
+  /** Issues *opened* in `year` (Search API; not open-now counts). */
+  issuesOpened?: number;
+  /** Pull requests *opened* in `year`. */
+  pullsOpened?: number;
+  /** Weekly commit totals overlapping `year`, oldest → newest. */
+  commitWeeks?: ActivityWeek[];
+  /** Peak commit week inside `year`. */
+  busiestWeek?: { week: number; commits: number; label: string };
+  /** Top contributors by commits inside `year`. */
+  topContributors?: Contributor[];
 }
 
 /** Everything the renderer needs to know about a repository. */
@@ -53,6 +92,8 @@ export interface RepoData {
    * Empty/omitted when history timed out or failed softly.
    */
   starHistory?: StarWeek[];
+  /** Year-scoped Wrapped payload (only populated for `layout=wrapped`). */
+  wrapped?: WrappedYearData;
 }
 
 export type Section =
@@ -89,7 +130,7 @@ export const COMPACT_DEFAULT_HIDE: readonly Section[] = ["contributors", "releas
 export const WIDE_DEFAULT_HIDE: readonly Section[] = ["contributors"] as const;
 
 export type TitleMode = "canonical" | "requested" | "both";
-export type Layout = "default" | "compact" | "hero" | "wide";
+export type Layout = "default" | "compact" | "hero" | "wide" | "wrapped";
 
 export interface ThemeColors {
   title: string;
@@ -131,6 +172,11 @@ export interface RenderOptions {
   sparklineWeeks: number;
   /** Max contributor avatars (1–12). */
   contributorsCount: number;
+  /**
+   * Calendar year for Repo Wrapped (`layout=wrapped`).
+   * `undefined` → use the year of `now` at render/fetch time.
+   */
+  year?: number;
   /** Per-colour overrides, hex without `#`, validated by the caller. */
   colors: Partial<{
     background: string;
@@ -153,5 +199,6 @@ export const DEFAULT_RENDER_OPTIONS: RenderOptions = {
   layout: "default",
   sparklineWeeks: 26,
   contributorsCount: 5,
+  year: undefined,
   colors: {},
 };

@@ -2,7 +2,7 @@
 
 # readme-badge-cards
 
-**开源的「项目故事卡」：语言构成、活跃度、涨星曲线，一行 Markdown 贴进 README。**
+**开源的「项目故事卡」：语言构成、活跃度、涨星曲线，以及年末 Repo Wrapped，一行 Markdown 贴进 README。**
 
 [English](README.md) · 简体中文
 
@@ -19,6 +19,18 @@
 | 完整故事卡 (`layout=default`) | 紧凑 pin (`layout=compact`) |
 | --- | --- |
 | <img src="assets/card-story-vs-pin-story.svg" width="420" alt="故事卡" /> | <img src="assets/card-story-vs-pin-compact.svg" width="320" alt="紧凑卡" /> |
+
+## Repo Wrapped（v0.3）
+
+一张可分享的「仓库这一年」故事卡——讲的是**项目**，不是个人年报。
+
+```markdown
+[![Repo Wrapped 2026](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&layout=wrapped&theme=aurora&year=2026)](https://github.com/owner/name)
+```
+
+<img src="assets/card-wrapped-aurora.svg" width="360" alt="Repo Wrapped aurora" />
+
+卡片会尽量展示：本年涨星、发布次数、本年打开的 issues / PR、提交节奏与最忙一周、本年贡献者。单项接口超时/限流时软失败，卡片其余部分照常渲染。`year` 默认当前年。
 
 ## 两种用法
 
@@ -44,7 +56,8 @@
 | --- | --- |
 | `repo` | `owner/name`（会跟随重定向/改名） |
 | `theme` | `light` / `dark` / `aurora` / `minimal` |
-| `layout` | `default` / `compact` / `hero` / `wide`（compact 默认隐藏 contributors/release/prs；wide 默认隐藏 contributors） |
+| `layout` | `default` / `compact` / `hero` / `wide` / **`wrapped`**（年末 Repo Wrapped；compact 默认隐藏 contributors/release/prs；wide 默认隐藏 contributors） |
+| `year` | 仅 `layout=wrapped`：日历年，默认当前 UTC 年 |
 | `title_mode` | `canonical`（默认）/ `requested` / `both`（canonical + 小字 `was …`） |
 | `hide` / `show` | 区块：`description,stars,forks,issues,prs,languages,activity,sparkline,contributors,license,release`（issues 与 PRs 分开统计） |
 | `sparkline_weeks` | 涨星曲线周数 1–52（最多 2 页 API）；超时/限流时软失败，卡片其余部分照常渲染；**不抓 stargazer 身份列表** |

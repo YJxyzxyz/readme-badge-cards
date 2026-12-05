@@ -1,18 +1,38 @@
-import type { RepoData } from "../src/core/types.js";
+import type { ActivityWeek, RepoData, StarWeek } from "../src/core/types.js";
+import { pickBusiestWeek, summariseStarsForYear, weekLabel } from "../src/core/year.js";
 
 /** A fixed “now” so that generated samples are reproducible. */
 export const FIXTURE_NOW = new Date("2026-12-04T12:00:00Z");
 
-/** Synthetic weekly gains (oldest → newest), ~26 weeks. */
-function fakeHistory(weeks: number, seed = 12): { week: number; total: number }[] {
-  const out: { week: number; total: number }[] = [];
-  const start = 1_780_000_000;
+/** Last Sunday on or before FIXTURE_NOW (2026-11-29). */
+const END_SUNDAY = 1_795_910_400;
+
+/** Synthetic weekly gains (oldest → newest). */
+function fakeHistory(weeks: number, seed = 12, endSundayUnix = END_SUNDAY): StarWeek[] {
+  const out: StarWeek[] = [];
+  const start = endSundayUnix - (weeks - 1) * 604_800;
   for (let i = 0; i < weeks; i++) {
     const wave = Math.round(seed + (i % 7) * 3 + (i > weeks - 5 ? 18 : 0));
     out.push({ week: start + i * 604_800, total: wave });
   }
   return out;
 }
+
+function fakeCommits(weeks: number, endSundayUnix = END_SUNDAY): ActivityWeek[] {
+  const out: ActivityWeek[] = [];
+  const start = endSundayUnix - (weeks - 1) * 604_800;
+  for (let i = 0; i < weeks; i++) {
+    const total = Math.max(0, Math.round(4 + (i % 9) * 3 + (i === 30 ? 40 : 0) + (i % 5 === 0 ? 8 : 0)));
+    out.push({ week: start + i * 604_800, total });
+  }
+  return out;
+}
+
+const history26 = fakeHistory(26, 14);
+const history52 = fakeHistory(52, 10);
+const commits52 = fakeCommits(52);
+const starSummary2026 = summariseStarsForYear(history52, 2026, 1284);
+const busiest = pickBusiestWeek(commits52, 2026);
 
 export const fixtureRepo: RepoData = {
   fullName: "YJxyzxyz/readme-badge-cards",
@@ -40,7 +60,23 @@ export const fixtureRepo: RepoData = {
     { login: "dave" },
     { login: "erin" },
   ],
-  starHistory: fakeHistory(26, 14),
+  starHistory: history26,
+  wrapped: {
+    year: 2026,
+    ...starSummary2026,
+    releasesCount: 4,
+    issuesOpened: 18,
+    pullsOpened: 27,
+    commitWeeks: commits52.filter((w) => w.week + 604_800 > Date.UTC(2026, 0, 1) / 1000 && w.week < Date.UTC(2027, 0, 1) / 1000),
+    busiestWeek: busiest,
+    topContributors: [
+      { login: "alice", contributions: 120 },
+      { login: "bob", contributions: 64 },
+      { login: "carol", contributions: 41 },
+      { login: "dave", contributions: 22 },
+      { login: "erin", contributions: 11 },
+    ],
+  },
 };
 
 export const fixtureBigRepo: RepoData = {
@@ -71,6 +107,22 @@ export const fixtureBigRepo: RepoData = {
     { login: "trueadm" },
   ],
   starHistory: fakeHistory(26, 40),
+  wrapped: {
+    year: 2026,
+    ...summariseStarsForYear(fakeHistory(52, 40), 2026, 231_400),
+    releasesCount: 9,
+    issuesOpened: 1204,
+    pullsOpened: 980,
+    commitWeeks: commits52.filter((w) => w.week + 604_800 > Date.UTC(2026, 0, 1) / 1000 && w.week < Date.UTC(2027, 0, 1) / 1000),
+    busiestWeek: busiest,
+    topContributors: [
+      { login: "gaearon", contributions: 210 },
+      { login: "sebmarkbage", contributions: 180 },
+      { login: "acdlite", contributions: 150 },
+      { login: "sophiebits", contributions: 90 },
+      { login: "trueadm", contributions: 70 },
+    ],
+  },
 };
 
 export const fixtureQuietRepo: RepoData = {
@@ -88,4 +140,23 @@ export const fixtureQuietRepo: RepoData = {
   latestRelease: null,
   contributors: [],
   starHistory: [],
+  wrapped: { year: 2026 },
 };
+
+export const fixtureWrappedPartial: RepoData = {
+  ...fixtureRepo,
+  starHistory: history52.slice(-20),
+  wrapped: {
+    year: 2026,
+    ...summariseStarsForYear(history52.slice(-20), 2026, 1284),
+    releasesCount: 1,
+    issuesOpened: 5,
+    pullsOpened: 8,
+    commitWeeks: commits52.slice(-20),
+    busiestWeek: pickBusiestWeek(commits52.slice(-20), 2026),
+    topContributors: [{ login: "alice", contributions: 12 }],
+  },
+};
+
+// Silence unused in case tree-shaking analyzers complain in editors.
+void weekLabel;

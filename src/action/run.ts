@@ -33,7 +33,7 @@ export function readInputs(env: NodeJS.ProcessEnv): ActionInputs {
   if (repos.length === 0) throw new ParamError("Input “repos” is required (comma- or newline-separated owner/name list).");
 
   const query = new URLSearchParams(readInput(env, "options").replace(/^\?/, ""));
-  for (const key of ["theme", "hide", "show", "langs_count", "layout", "title_mode", "sparkline_weeks", "contributors_count"]) {
+  for (const key of ["theme", "hide", "show", "langs_count", "layout", "title_mode", "sparkline_weeks", "contributors_count", "year"]) {
     const v = readInput(env, key);
     if (v) query.set(key, v);
   }
@@ -68,21 +68,27 @@ export async function run(env: NodeJS.ProcessEnv, deps: RunDeps = {}): Promise<s
   mkdirSync(outDir, { recursive: true });
 
   const written: string[] = [];
+  const now = deps.now?.() ?? new Date();
+  const wrapped = options.layout === "wrapped";
+  const year = options.year ?? now.getUTCFullYear();
+  const renderOptions = { ...options, year };
   for (const repo of inputs.repos) {
     const data = await fetchRepoData(repo, {
       token: inputs.token,
       fetch: deps.fetch,
-      sparklineWeeks: options.sparklineWeeks,
+      sparklineWeeks: wrapped ? Math.max(options.sparklineWeeks, 52) : options.sparklineWeeks,
       contributorsCount: options.contributorsCount,
+      year,
       include: {
-        history: !options.hide.has("sparkline"),
-        contributors: !options.hide.has("contributors"),
-        release: !options.hide.has("release"),
-        languages: !options.hide.has("languages"),
-        counts: !options.hide.has("issues") || !options.hide.has("prs"),
+        history: wrapped || !options.hide.has("sparkline"),
+        contributors: wrapped || !options.hide.has("contributors"),
+        release: !wrapped && !options.hide.has("release"),
+        languages: !wrapped && !options.hide.has("languages"),
+        counts: !wrapped && (!options.hide.has("issues") || !options.hide.has("prs")),
+        wrapped,
       },
     });
-    const svg = renderCard(data, options, deps.now?.() ?? new Date());
+    const svg = renderCard(data, renderOptions, now);
     const file = join(outDir, fileNameForRepo(repo));
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, svg + "\n");

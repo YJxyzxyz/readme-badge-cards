@@ -31,8 +31,12 @@ function routedFetch(routes: Record<string, (url: string, init?: RequestInit) =>
       if (!handler) throw new Error("unexpected graphql");
       return handler(u, init);
     }
-    const pathOnly = new URL(u).pathname;
-    const handler = routes[pathOnly] ?? routes[new URL(u).pathname + (new URL(u).search || "")];
+    const parsed = new URL(u);
+    const pathOnly = parsed.pathname;
+    const handler =
+      routes[pathOnly] ??
+      routes[pathOnly + (parsed.search || "")] ??
+      (pathOnly.startsWith("/search/") ? routes["/search/issues"] : undefined);
     if (!handler) throw new Error(`unexpected ${pathOnly}`);
     return handler(u, init);
   }) as unknown as typeof fetch & ReturnType<typeof vi.fn>;
@@ -237,5 +241,82 @@ describe("fetchRepoData", () => {
     expect(data.openIssues).toBe(9);
     expect(data.openPulls).toBeUndefined();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("wrapped year fetch", () => {
+  it("assembles year-scoped stats and soft-fails optional endpoints", async () => {
+    const start = Date.UTC(2026, 0, 4) / 1000;
+    const history = Array.from({ length: 40 }, (_, i) => ({ week: start + i * 604_800, total: 2 }));
+    const fetchMock = routedFetch({
+      "/repos/octo/cat": () => json(repoBody),
+      "/repos/octo/cat/languages": () => json({}),
+      "/repos/octo/cat/stargazers/history": (url) => {
+        const page = Number(new URL(url).searchParams.get("page") || "1");
+        const perPage = Number(new URL(url).searchParams.get("per_page") || "30");
+        const newestFirst = [...history].reverse();
+        const slice = newestFirst.slice((page - 1) * perPage, page * perPage);
+        return json(slice.map((w) => ({ week: w.week, total: w.total })));
+      },
+      "/repos/octo/cat/releases": () =>
+        json([
+          { tag_name: "v1", published_at: "2026-03-01T00:00:00Z", draft: false },
+          { tag_name: "v0", published_at: "2025-03-01T00:00:00Z", draft: false },
+        ]),
+      "/search/issues": (url) => {
+        const u = new URL(url);
+        const q = u.searchParams.get("q") || "";
+        if (q.includes("type:issue")) return json({ total_count: 11 });
+        if (q.includes("type:pr")) return json({ total_count: 7 });
+        return json({ total_count: 0 });
+      },
+      "/repos/octo/cat/stats/commit_activity": () =>
+        json(history.map((w, i) => ({ week: w.week, total: i === 5 ? 30 : 2 }))),
+      "/repos/octo/cat/stats/contributors": () =>
+        json([
+          {
+            author: { login: "alice", avatar_url: "https://example.com/a.png", type: "User" },
+            weeks: history.map((w) => ({ w: w.week, c: 3 })),
+          },
+          {
+            author: { login: "bot", type: "Bot" },
+            weeks: history.map((w) => ({ w: w.week, c: 99 })),
+          },
+        ]),
+    });
+
+    const data = await fetchRepoData("octo/cat", {
+      fetch: fetchMock,
+      year: 2026,
+      sparklineWeeks: 52,
+      include: { wrapped: true, languages: false, contributors: false, release: false, counts: false },
+    });
+    expect(data.wrapped?.year).toBe(2026);
+    expect(data.wrapped?.starsGained).toBeGreaterThan(0);
+    expect(data.wrapped?.releasesCount).toBe(1);
+    expect(data.wrapped?.issuesOpened).toBe(11);
+    expect(data.wrapped?.pullsOpened).toBe(7);
+    expect(data.wrapped?.busiestWeek?.commits).toBe(30);
+    expect(data.wrapped?.topContributors?.[0]?.login).toBe("alice");
+  });
+
+  it("still returns a wrapped shell when optional year endpoints fail", async () => {
+    const fetchMock = routedFetch({
+      "/repos/octo/cat": () => json(repoBody),
+      "/repos/octo/cat/stargazers/history": () =>
+        new Response("{}", { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "9999999999" } }),
+      "/repos/octo/cat/releases": () => new Response("{}", { status: 500 }),
+      "/search/issues": () => new Response("{}", { status: 403, headers: { "x-ratelimit-remaining": "0" } }),
+      "/repos/octo/cat/stats/commit_activity": () => new Response("{}", { status: 202 }),
+      "/repos/octo/cat/stats/contributors": () => new Response("{}", { status: 202 }),
+    });
+    const data = await fetchRepoData("octo/cat", {
+      fetch: fetchMock,
+      year: 2026,
+      include: { wrapped: true, languages: false, contributors: false, release: false, counts: false, history: true },
+    });
+    expect(data.wrapped?.year).toBe(2026);
+    expect(data.wrapped?.starsGained).toBeUndefined();
+    expect(data.starHistory).toEqual([]);
   });
 });

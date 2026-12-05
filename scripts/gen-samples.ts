@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 import { renderCard, renderErrorCard, themeNames } from "../src/core/index.js";
-import { fixtureBigRepo, fixtureQuietRepo, fixtureRepo, FIXTURE_NOW } from "./fixtures.js";
+import { fixtureBigRepo, fixtureQuietRepo, fixtureRepo, fixtureWrappedPartial, FIXTURE_NOW } from "./fixtures.js";
 
 const assetsDir = resolve(import.meta.dirname, "../assets");
 const pngFlag = process.argv.indexOf("--png");
@@ -43,6 +43,11 @@ outputs["card-story-vs-pin-compact"] = renderCard(
   },
   FIXTURE_NOW,
 );
+outputs["card-wrapped-aurora"] = renderCard(fixtureRepo, { theme: "aurora", layout: "wrapped", year: 2026 }, FIXTURE_NOW);
+outputs["card-wrapped-dark"] = renderCard(fixtureBigRepo, { theme: "dark", layout: "wrapped", year: 2026, titleMode: "both" }, FIXTURE_NOW);
+outputs["card-wrapped-light"] = renderCard(fixtureRepo, { theme: "light", layout: "wrapped", year: 2026 }, FIXTURE_NOW);
+outputs["card-wrapped-minimal"] = renderCard(fixtureQuietRepo, { theme: "minimal", layout: "wrapped", year: 2026 }, FIXTURE_NOW);
+outputs["card-wrapped-partial"] = renderCard(fixtureWrappedPartial, { theme: "aurora", layout: "wrapped", year: 2026 }, FIXTURE_NOW);
 outputs["card-error"] = renderErrorCard(
   "Repository not found",
   "Could not find “someone/does-not-exist”. Check the spelling, or make sure the repository is public.",

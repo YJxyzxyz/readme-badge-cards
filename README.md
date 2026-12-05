@@ -2,7 +2,7 @@
 
 # readme-badge-cards
 
-**Open-source project story cards for GitHub READMEs — language mix, activity, and star growth in one SVG.**
+**Open-source project story cards for GitHub READMEs — language mix, activity, star growth, and year-end Repo Wrapped in one SVG.**
 
 [![CI](https://github.com/YJxyzxyz/readme-badge-cards/actions/workflows/ci.yml/badge.svg)](https://github.com/YJxyzxyz/readme-badge-cards/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -14,7 +14,7 @@ English · [简体中文](README.zh-CN.md)
 
 </div>
 
-One Markdown image URL gives you a **project** card: stars, forks, issues, language mix, last push, **star-growth sparkline**, license, latest release, and top contributors — hosted API or GitHub Action, zero JS on the viewer side.
+One Markdown image URL gives you a **project** card: stars, forks, issues, language mix, last push, **star-growth sparkline**, license, latest release, and top contributors — or a screenshot-friendly **Repo Wrapped** year story. Hosted API or GitHub Action, zero JS on the viewer side.
 
 > This is **not** a personal GitHub stats / streak / trophy clone (see [github-readme-stats](https://github.com/anuraghazra/github-readme-stats) and friends for that). We focus on **repositories** you want to showcase in a project README or docs site.
 
@@ -27,6 +27,28 @@ The images in this README are real fixture renders in [`assets/`](assets), so th
 | <img src="assets/card-story-vs-pin-story.svg" width="420" alt="story card" /> | <img src="assets/card-story-vs-pin-compact.svg" width="320" alt="compact pin" /> |
 
 Use the story card when you want growth + languages to sell the project; use compact when pinning several repos side by side.
+
+
+## Repo Wrapped (v0.3)
+
+A shareable **“this year in the repo”** card — project story, not a personal GitHub Wrapped.
+
+```markdown
+[![Repo Wrapped 2026](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&layout=wrapped&theme=aurora&year=2026)](https://github.com/owner/name)
+```
+
+| | |
+| --- | --- |
+| **aurora** <br> <img src="assets/card-wrapped-aurora.svg" width="360" alt="Repo Wrapped aurora" /> | **dark** <br> <img src="assets/card-wrapped-dark.svg" width="360" alt="Repo Wrapped dark" /> |
+
+What it highlights (soft-fail individually if an API is slow or rate-limited):
+
+- Stars gained this year (from the official star-history API; partial history is labelled)
+- Releases shipped · issues opened · PRs opened (year-scoped Search / releases list — **not** current open counts)
+- Commit activity rhythm + busiest week
+- Top contributors by commits this year
+
+`year` defaults to the current calendar year. Past years work when Search/releases still cover them; star/commit history is limited to the last ~52 weeks (2 history pages), so older years may omit growth/rhythm.
 
 ## Two ways to use it
 
@@ -45,7 +67,7 @@ A public instance is already running at [readme-badge-cards.vercel.app](https://
 [![my repo](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&theme=aurora)](https://github.com/owner/name)
 ```
 
-Open [`https://readme-badge-cards.vercel.app/`](https://readme-badge-cards.vercel.app/) for the interactive preview: theme, layout, title mode, block toggles, copy Markdown, and a redirect hint when `owner/name` was renamed.
+Open [`https://readme-badge-cards.vercel.app/`](https://readme-badge-cards.vercel.app/) for the interactive preview: theme, layout (including **wrapped**), year, title mode, block toggles, copy Markdown, and a redirect hint when `owner/name` was renamed.
 
 Locally: `npm run dev` then open http://localhost:3000.
 
@@ -92,7 +114,7 @@ All options work as query parameters on the hosted API; the Action accepts the s
 | --- | --- | --- |
 | `repo` | `facebook/react` | **Required** (API only). `owner/name` (redirects/renames are followed) |
 | `theme` | `aurora` | `light` (default), `dark`, `aurora`, `minimal` |
-| `layout` | `hero` | `default`, `compact` (narrow pin), `hero` (large screenshot card), `wide` |
+| `layout` | `wrapped` | `default`, `compact` (narrow pin), `hero` (large screenshot card), `wide`, **`wrapped`** (year-end Repo Wrapped) |
 | `title_mode` | `both` | `canonical` (default), `requested`, or `both` (canonical + small `was owner/name` when redirected) |
 | `hide` | `issues,sparkline` | Any of `description`, `stars`, `forks`, `issues`, `prs`, `languages`, `activity`, `sparkline`, `contributors`, `license`, `release`. Open issues and open PRs are fetched separately via GraphQL (not the combined REST `open_issues_count`). |
 | `show` | `contributors` | Force-show sections that compact would hide |

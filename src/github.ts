@@ -1,4 +1,11 @@
-import type { Contributor, LanguageShare, RepoData, StarWeek } from "./core/types.js";
+import type { ActivityWeek, Contributor, LanguageShare, RepoData, StarWeek, WrappedYearData } from "./core/types.js";
+import {
+  clampYear,
+  filterWeeksForYear,
+  pickBusiestWeek,
+  rankContributorsForYear,
+  summariseStarsForYear,
+} from "./core/year.js";
 
 export type GitHubErrorKind = "not_found" | "rate_limited" | "unauthorized" | "network" | "unknown";
 
@@ -49,7 +56,11 @@ export interface FetchRepoOptions {
     contributors: boolean;
     release: boolean;
     counts: boolean;
+    /** Year-scoped Wrapped stats (releases/search/commit activity/year contributors). */
+    wrapped: boolean;
   }>;
+  /** Calendar year for Wrapped stats. Default: current UTC year. */
+  year?: number;
 }
 
 interface ApiRepo {
@@ -254,19 +265,221 @@ export async function fetchOpenCounts(
   };
 }
 
+
+interface ApiReleaseListItem {
+  tag_name?: string;
+  published_at?: string | null;
+  created_at?: string | null;
+  draft?: boolean;
+}
+
+interface ApiCommitActivityWeek {
+  week: number;
+  total: number;
+  days?: number[];
+}
+
+interface ApiStatsContributor {
+  author?: { login?: string | null; avatar_url?: string | null; type?: string | null } | null;
+  total?: number;
+  weeks?: { w?: number; a?: number; d?: number; c?: number }[];
+}
+
+interface SearchCountBody {
+  total_count?: number;
+}
+
+/** Count releases published in `year` (soft-bounded pagination). */
+export async function fetchReleasesInYear(
+  path: string,
+  year: number,
+  opts: FetchRepoOptions = {},
+): Promise<number> {
+  let count = 0;
+  let page = 1;
+  const maxPages = 5; // up to 150 recent releases — soft-bound for large repos
+  while (page <= maxPages) {
+    const { data } = await getJson<ApiReleaseListItem[]>(
+      `${path}/releases?per_page=30&page=${page}`,
+      opts,
+    );
+    if (!Array.isArray(data) || data.length === 0) break;
+    let sawOlder = false;
+    for (const rel of data) {
+      if (rel.draft) continue;
+      const stamp = rel.published_at || rel.created_at;
+      if (!stamp) continue;
+      const y = new Date(stamp).getUTCFullYear();
+      if (y === year) count += 1;
+      if (y < year) sawOlder = true;
+    }
+    if (data.length < 30 || sawOlder) break;
+    page += 1;
+  }
+  return count;
+}
+
+/** Search API total_count for issues or PRs opened in `year`. */
+export async function fetchOpenedCount(
+  owner: string,
+  name: string,
+  year: number,
+  kind: "issue" | "pr",
+  opts: FetchRepoOptions = {},
+): Promise<number> {
+  const base = (opts.apiBase ?? "https://api.github.com").replace(/\/$/, "");
+  const q = `repo:${owner}/${name} type:${kind} created:${year}-01-01..${year}-12-31`;
+  const { data } = await getJson<SearchCountBody>(
+    `${base}/search/issues?q=${encodeURIComponent(q)}&per_page=1`,
+    opts,
+  );
+  return Math.max(0, data.total_count ?? 0);
+}
+
+/**
+ * Last ~52 weeks of commit activity.
+ * GitHub may respond 202 while computing — treated as empty (soft).
+ */
+export async function fetchCommitActivity(
+  path: string,
+  opts: FetchRepoOptions = {},
+): Promise<ActivityWeek[]> {
+  const doFetch = opts.fetch ?? fetch;
+  const headers = authHeaders(opts, "2022-11-28");
+  const ms = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  let res: Response;
+  try {
+    res = await doFetch(`${path}/stats/commit_activity`, {
+      headers,
+      signal: AbortSignal.timeout(ms),
+      redirect: "follow",
+    });
+  } catch (err) {
+    const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+    throw new GitHubError("network", timedOut ? "Timed out while contacting the GitHub API." : "Could not reach the GitHub API.");
+  }
+  if (res.status === 202) return [];
+  if (!res.ok) {
+    const remaining = res.headers.get("x-ratelimit-remaining");
+    const reset = Number(res.headers.get("x-ratelimit-reset")) || undefined;
+    if (res.status === 429 || (res.status === 403 && (remaining === "0" || res.headers.has("retry-after")))) {
+      throw new GitHubError("rate_limited", describeRateLimit(reset), res.status, reset);
+    }
+    if (res.status === 404) return [];
+    throw new GitHubError("unknown", `GitHub API returned HTTP ${res.status}.`, res.status);
+  }
+  const data = (await res.json()) as ApiCommitActivityWeek[];
+  if (!Array.isArray(data)) return [];
+  return data
+    .filter((w) => w && Number.isFinite(w.week) && Number.isFinite(w.total))
+    .map((w) => ({ week: w.week, total: Math.max(0, w.total) }));
+}
+
+/** Year-ranked contributors from `stats/contributors` (soft; 202 → []). */
+export async function fetchYearContributors(
+  path: string,
+  year: number,
+  limit: number,
+  opts: FetchRepoOptions = {},
+): Promise<Contributor[]> {
+  const doFetch = opts.fetch ?? fetch;
+  const headers = authHeaders(opts, "2022-11-28");
+  const ms = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  let res: Response;
+  try {
+    res = await doFetch(`${path}/stats/contributors`, {
+      headers,
+      signal: AbortSignal.timeout(ms),
+      redirect: "follow",
+    });
+  } catch (err) {
+    const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+    throw new GitHubError("network", timedOut ? "Timed out while contacting the GitHub API." : "Could not reach the GitHub API.");
+  }
+  if (res.status === 202) return [];
+  if (!res.ok) {
+    const remaining = res.headers.get("x-ratelimit-remaining");
+    const reset = Number(res.headers.get("x-ratelimit-reset")) || undefined;
+    if (res.status === 429 || (res.status === 403 && (remaining === "0" || res.headers.has("retry-after")))) {
+      throw new GitHubError("rate_limited", describeRateLimit(reset), res.status, reset);
+    }
+    if (res.status === 404) return [];
+    throw new GitHubError("unknown", `GitHub API returned HTTP ${res.status}.`, res.status);
+  }
+  const data = (await res.json()) as ApiStatsContributor[];
+  if (!Array.isArray(data)) return [];
+  const rows = data
+    .filter((row) => row?.author?.login && row.author.type !== "Bot")
+    .map((row) => ({
+      login: row.author!.login!,
+      avatarUrl: row.author!.avatar_url ?? undefined,
+      weeks: (row.weeks ?? [])
+        .filter((w) => w && Number.isFinite(w.w))
+        .map((w) => ({ w: w.w!, c: Math.max(0, w.c ?? 0) })),
+    }));
+  return rankContributorsForYear(rows, year, limit);
+}
+
+/** Assemble WrappedYearData from optional endpoints (all soft-fail upstream). */
+export async function fetchWrappedYearData(
+  path: string,
+  owner: string,
+  name: string,
+  year: number,
+  currentStars: number,
+  starHistory: StarWeek[],
+  opts: FetchRepoOptions = {},
+): Promise<WrappedYearData> {
+  const y = clampYear(year);
+  const contribN = Math.max(1, Math.min(12, Math.round(opts.contributorsCount ?? 5)));
+
+  const releasesP = softOptional(fetchReleasesInYear(path, y, opts), undefined as number | undefined);
+  const issuesP = softOptional(fetchOpenedCount(owner, name, y, "issue", opts), undefined as number | undefined);
+  const pullsP = softOptional(fetchOpenedCount(owner, name, y, "pr", opts), undefined as number | undefined);
+  const activityP = softOptional(fetchCommitActivity(path, opts), [] as ActivityWeek[]);
+  const yearContribP = softOptional(fetchYearContributors(path, y, contribN, opts), [] as Contributor[]);
+
+  const [releasesCount, issuesOpened, pullsOpened, commitActivity, topContributors] = await Promise.all([
+    releasesP,
+    issuesP,
+    pullsP,
+    activityP,
+    yearContribP,
+  ]);
+
+  const starSummary = summariseStarsForYear(starHistory, y, currentStars);
+  const commitWeeks = filterWeeksForYear(commitActivity, y);
+  const busiestWeek = pickBusiestWeek(commitActivity, y);
+
+  const wrapped: WrappedYearData = { year: y, ...starSummary };
+  if (releasesCount !== undefined) wrapped.releasesCount = releasesCount;
+  if (issuesOpened !== undefined) wrapped.issuesOpened = issuesOpened;
+  if (pullsOpened !== undefined) wrapped.pullsOpened = pullsOpened;
+  if (commitWeeks.length) wrapped.commitWeeks = commitWeeks;
+  if (busiestWeek) wrapped.busiestWeek = busiestWeek;
+  if (topContributors.length) wrapped.topContributors = topContributors;
+  return wrapped;
+}
+
 /** Fetches everything a story card needs for `owner/name` using the GitHub REST (+ GraphQL counts) API. */
 export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): Promise<RepoData> {
   const base = (opts.apiBase ?? "https://api.github.com").replace(/\/$/, "");
   const [reqOwner, reqName] = repo.split("/") as [string, string];
   const requestedPath = `${base}/repos/${encodeURIComponent(reqOwner)}/${encodeURIComponent(reqName)}`;
-  const weeks = Math.max(1, Math.min(52, Math.round(opts.sparklineWeeks ?? 26)));
+  const wantWrapped = opts.include?.wrapped === true;
+  const weeks = Math.max(
+    1,
+    Math.min(52, Math.round(opts.sparklineWeeks ?? (wantWrapped ? 52 : 26))),
+  );
   const contribN = Math.max(1, Math.min(12, Math.round(opts.contributorsCount ?? 5)));
+  const year = clampYear(opts.year ?? new Date().getUTCFullYear());
   const include = {
     languages: opts.include?.languages !== false,
-    history: opts.include?.history !== false,
+    history: opts.include?.history !== false || wantWrapped,
     contributors: opts.include?.contributors !== false,
     release: opts.include?.release !== false,
     counts: opts.include?.counts !== false,
+    wrapped: wantWrapped,
   };
 
   const { data: info } = await getJson<ApiRepo>(requestedPath, opts);
@@ -283,7 +496,7 @@ export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): 
     ? softOptional(fetchStarHistory(path, weeks, opts), [] as StarWeek[])
     : Promise.resolve([] as StarWeek[]);
 
-  const contributorsP = include.contributors
+  const contributorsP = include.contributors && !include.wrapped
     ? softOptional(
         getJson<ApiContributor[]>(`${path}/contributors?per_page=${contribN}&anon=false`, opts).then(({ data }) => {
           if (!Array.isArray(data)) return [] as Contributor[];
@@ -296,7 +509,7 @@ export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): 
       )
     : Promise.resolve([] as Contributor[]);
 
-  const releaseP = include.release
+  const releaseP = include.release && !include.wrapped
     ? softOptional(
         getJson<ApiRelease>(`${path}/releases/latest`, opts)
           .then(({ data }) => data.tag_name ?? null)
@@ -308,7 +521,7 @@ export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): 
       )
     : Promise.resolve(null as string | null);
 
-  const countsP = include.counts
+  const countsP = include.counts && !include.wrapped
     ? softOptional(fetchOpenCounts(owner, name, opts), null as OpenCounts | null)
     : Promise.resolve(null as OpenCounts | null);
 
@@ -320,6 +533,13 @@ export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): 
     countsP,
   ]);
 
+  const wrapped = include.wrapped
+    ? await softOptional(
+        fetchWrappedYearData(path, owner, name, year, info.stargazers_count, starHistory, opts),
+        { year } as WrappedYearData,
+      )
+    : undefined;
+
   const license = info.license?.spdx_id && info.license.spdx_id !== "NOASSERTION" ? info.license.spdx_id : null;
 
   return {
@@ -330,13 +550,14 @@ export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): 
     stars: info.stargazers_count,
     forks: info.forks_count,
     // Prefer GraphQL split counts; fall back to REST combined count for issues only.
-    openIssues: counts ? counts.openIssues : info.open_issues_count,
+    openIssues: counts ? counts.openIssues : include.wrapped ? undefined : info.open_issues_count,
     openPulls: counts ? counts.openPulls : undefined,
     languages: languagesToShares(languages),
     pushedAt: info.pushed_at,
     license,
     latestRelease,
-    contributors,
+    contributors: wrapped?.topContributors?.length ? wrapped.topContributors : contributors,
     starHistory,
+    wrapped,
   };
 }

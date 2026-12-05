@@ -14,6 +14,10 @@ const okFetch = (async (url: string | URL | Request) => {
   if (path.includes("/stargazers/history")) return json([{ week: 100, total: 2 }, { week: 200, total: 3 }]);
   if (path.endsWith("/contributors")) return json([{ login: "a", type: "User", avatar_url: "https://example.com/a.png" }]);
   if (path.endsWith("/releases/latest")) return json({ tag_name: "v1" });
+  if (path.endsWith("/releases")) return json([{ tag_name: "v1", published_at: "2026-02-01T00:00:00Z", draft: false }]);
+  if (path.startsWith("/search/issues")) return json({ total_count: 4 });
+  if (path.endsWith("/stats/commit_activity")) return json([{ week: Date.UTC(2026, 5, 7) / 1000, total: 9 }]);
+  if (path.endsWith("/stats/contributors")) return json([]);
   return json({
     full_name: "octo/cat",
     description: "A cat",
@@ -68,5 +72,16 @@ describe("handleCardRequest", () => {
     const res = await handleCardRequest(new URLSearchParams("repo=octo/cat"), { fetch: broken });
     expect(res.status).toBe(200);
     expect(res.body).toContain("<svg");
+  });
+
+  it("renders Repo Wrapped for layout=wrapped", async () => {
+    const res = await handleCardRequest(new URLSearchParams("repo=octo/cat&layout=wrapped&theme=aurora&year=2026"), {
+      fetch: okFetch,
+      now,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toContain("REPO WRAPPED");
+    expect(res.body).toContain("2026");
+    expect(res.body).toContain("octo/cat");
   });
 });

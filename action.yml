@@ -1,5 +1,5 @@
 name: "readme-badge-cards"
-description: "Render project story SVG cards for your README and commit them to your repository."
+description: "Render project story SVG cards (including year-end Repo Wrapped) and commit them to your repository."
 author: "YJxyzxyz"
 branding:
   icon: "credit-card"
@@ -14,9 +14,13 @@ inputs:
     required: false
     default: "light"
   layout:
-    description: "Layout: default, compact, hero, or wide."
+    description: "Layout: default, compact, hero, wide, or wrapped (year-end Repo Wrapped)."
     required: false
     default: "default"
+  year:
+    description: "Calendar year for layout=wrapped (default: current UTC year)."
+    required: false
+    default: ""
   title_mode:
     description: "canonical | requested | both — how to title renamed/redirected repos."
     required: false
