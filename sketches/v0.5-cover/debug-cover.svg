@@ -1,55 +1,65 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img">
-  <defs>
-    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="18" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-    <linearGradient id="fadeR" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#000" stop-opacity="0"/>
-      <stop offset="100%" stop-color="#000" stop-opacity="0.35"/>
-    </linearGradient>
-  </defs>
-  
-  <rect width="1200" height="630" fill="#04140f"/>
-  <circle cx="160" cy="120" r="180" fill="#34d399" opacity="0.10"/>
-  <circle cx="900" cy="420" r="300" fill="#064e3b" opacity="0.45"/>
+  <rect width="1200" height="630" fill="#071510"/>
 
-  
-  <text x="60" y="58" fill="#6ee7b7" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace" font-size="14" letter-spacing="3" opacity="0.8">PROJECT COVER · ARC SHAPE</text>
-  <text x="60" y="108" fill="#a7f3d0" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="42" font-weight="700">debug-js/debug</text>
-  
+  <text x="70" y="48" fill="#3f7866" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="13" letter-spacing="3">PROJECT COVER · SEVERED CHAIN</text>
+  <text x="70" y="96" fill="#a7f3d0" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="40" font-weight="700">debug-js/debug</text>
 
-  <!-- long quiet gap band -->
-  <rect x="405.3" y="180" width="340.0" height="340" fill="#064e3b" opacity="0.35" stroke="#10b981" stroke-width="1" stroke-dasharray="5 7"/>
-  <text x="575.3" y="196" fill="#6ee7b7" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" letter-spacing="1">806-DAY RELEASE GAP</text>
+  <!-- THE CUT (empty gap is structural) -->
+  <rect x="520" y="160" width="260" height="320" fill="#04110c"/>
+  <text x="650" y="300" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">806-DAY CUT</text>
+  <text x="650" y="324" fill="#4b7c6b" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">NO RELEASE</text>
+  <line x1="520" y1="160" x2="520" y2="480" stroke="#34d399" stroke-width="2" stroke-dasharray="6 6"/>
+  <line x1="780" y1="160" x2="780" y2="480" stroke="#34d399" stroke-width="2" stroke-dasharray="6 6"/>
+  <rect x="71.2" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="83.0" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="94.9" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="106.7" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="118.6" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="130.4" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="142.2" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="154.1" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="165.9" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="177.8" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="189.6" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="201.4" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="213.3" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="225.1" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="237.0" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="248.8" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="260.7" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="272.5" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="284.3" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="296.2" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="308.0" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="319.9" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="331.7" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="343.6" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="355.4" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="367.2" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="379.1" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="390.9" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="402.8" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="414.6" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="426.4" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="438.3" y="285.0" width="9.5" height="70.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="450.1" y="247.0" width="9.5" height="146.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="462.0" y="247.0" width="9.5" height="146.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="473.8" y="247.0" width="9.5" height="146.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="485.7" y="247.0" width="9.5" height="146.0" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="497.5" y="259.2" width="9.5" height="121.5" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="509.3" y="261.6" width="9.5" height="116.7" rx="2" fill="#10b981" opacity="0.85"/>
+  <rect x="785.8" y="280.2" width="46.7" height="79.6" rx="2" fill="#6ee7b7" opacity="0.75"/>
+  <rect x="844.2" y="280.2" width="46.7" height="79.6" rx="2" fill="#6ee7b7" opacity="0.75"/>
+  <rect x="902.5" y="280.2" width="46.7" height="79.6" rx="2" fill="#6ee7b7" opacity="0.75"/>
+  <rect x="960.8" y="280.2" width="46.7" height="79.6" rx="2" fill="#6ee7b7" opacity="0.75"/>
+  <rect x="1019.2" y="284.1" width="46.7" height="71.8" rx="2" fill="#6ee7b7" opacity="0.75"/>
+  <rect x="1077.5" y="284.1" width="46.7" height="71.8" rx="2" fill="#6ee7b7" opacity="0.75"/>
 
-  <!-- descending stroke -->
-  <path d="M 70.00,243.87 C 71.97,246.54 77.87,259.68 81.81,259.88 C 85.75,260.08 89.68,249.51 93.62,245.06 C 97.56,240.61 101.49,231.23 105.43,233.20 C 109.37,235.18 113.31,250.25 117.24,256.92 C 121.18,263.59 125.12,272.23 129.05,273.22 C 132.99,274.21 136.93,261.12 140.86,262.85 C 144.80,264.58 148.74,285.57 152.67,283.60 C 156.61,281.62 160.55,253.21 164.48,250.99 C 168.42,248.76 172.36,263.59 176.30,270.26 C 180.23,276.93 184.17,291.25 188.11,291.01 C 192.04,290.76 195.98,269.02 199.92,268.77 C 203.85,268.53 207.79,287.06 211.73,289.53 C 215.66,292.00 219.60,285.82 223.54,283.60 C 227.47,281.37 231.41,270.01 235.35,276.19 C 239.29,282.36 243.22,310.52 247.16,320.65 C 251.10,330.78 255.03,337.20 258.97,336.96 C 262.91,336.71 266.84,320.90 270.78,319.17 C 274.72,317.44 278.65,327.82 282.59,326.58 C 286.53,325.35 290.46,316.45 294.40,311.76 C 298.34,307.07 302.27,298.42 306.21,298.42 C 310.15,298.42 314.09,306.82 318.02,311.76 C 321.96,316.70 325.90,322.13 329.83,328.06 C 333.77,333.99 337.71,343.38 341.64,347.33 C 345.58,351.28 349.52,349.06 353.45,351.78 C 357.39,354.50 361.33,368.33 365.26,363.64 C 369.20,358.94 373.14,331.27 377.08,323.62 C 381.01,315.96 384.95,315.22 388.89,317.69 C 392.82,320.16 396.76,334.98 400.70,338.44 C 404.63,341.90 408.57,340.17 412.51,338.44 C 416.44,336.71 420.38,329.05 424.32,328.06 C 428.25,327.08 432.19,332.76 436.13,332.51 C 440.06,332.26 444.00,326.58 447.94,326.58 C 451.88,326.58 455.81,335.72 459.75,332.51 C 463.69,329.30 467.62,307.56 471.56,307.31 C 475.50,307.07 479.43,326.58 483.37,331.03 C 487.31,335.47 491.24,330.04 495.18,333.99 C 499.12,337.94 503.05,349.80 506.99,354.74 C 510.93,359.68 514.87,362.15 518.80,363.64 C 522.74,365.12 526.68,360.92 530.61,363.64 C 534.55,366.35 538.49,382.16 542.42,379.94 C 546.36,377.72 550.30,358.45 554.23,350.30 C 558.17,342.14 562.11,328.06 566.04,331.03 C 569.98,333.99 573.92,356.97 577.86,368.08 C 581.79,379.20 585.73,393.53 589.67,397.73 C 593.60,401.93 597.54,394.02 601.48,393.28 C 605.41,392.54 609.35,392.54 613.29,393.28 C 617.22,394.02 621.16,394.52 625.10,397.73 C 629.03,400.94 632.97,411.56 636.91,412.55 C 640.84,413.54 644.78,404.64 648.72,403.66 C 652.66,402.67 656.59,405.63 660.53,406.62 C 664.47,407.61 668.40,410.33 672.34,409.58 C 676.28,408.84 680.21,401.43 684.15,402.17 C 688.09,402.92 692.02,415.27 695.96,414.03 C 699.90,412.80 703.83,398.96 707.77,394.76 C 711.71,390.56 715.65,386.36 719.58,388.83 C 723.52,391.30 727.46,403.66 731.39,409.58 C 735.33,415.51 739.27,425.15 743.20,424.41 C 747.14,423.67 751.08,410.08 755.01,405.14 C 758.95,400.20 762.89,394.52 766.82,394.76 C 770.76,395.01 774.70,402.67 778.64,406.62 C 782.57,410.57 786.51,416.25 790.45,418.48 C 794.38,420.70 798.32,420.21 802.26,419.96 C 806.19,419.71 810.13,419.47 814.07,417.00 C 818.00,414.53 821.94,404.40 825.88,405.14 C 829.81,405.88 833.75,417.74 837.69,421.44 C 841.62,425.15 845.56,425.89 849.50,427.37 C 853.44,428.85 857.37,432.56 861.31,430.34 C 865.25,428.11 869.18,416.75 873.12,414.03 C 877.06,411.31 880.99,412.55 884.93,414.03 C 888.87,415.51 892.80,418.73 896.74,422.92 C 900.68,427.12 904.61,436.02 908.55,439.23 C 912.49,442.44 916.43,450.35 920.36,442.19 C 924.30,434.04 928.24,402.17 932.17,390.32 C 936.11,378.46 940.05,364.87 943.98,371.05 C 947.92,377.22 951.86,413.04 955.79,427.37 C 959.73,441.70 963.67,452.32 967.60,457.02 C 971.54,461.71 975.48,456.77 979.42,455.53 C 983.35,454.30 987.29,450.84 991.23,449.60 C 995.16,448.37 999.10,447.38 1003.04,448.12 C 1006.97,448.86 1010.91,452.57 1014.85,454.05 C 1018.78,455.53 1022.72,454.55 1026.66,457.02 C 1030.59,459.49 1034.53,467.39 1038.47,468.87 C 1042.40,470.36 1046.34,464.67 1050.28,465.91 C 1054.22,467.14 1058.15,474.31 1062.09,476.28 C 1066.03,478.26 1069.96,477.52 1073.90,477.77 C 1077.84,478.01 1081.77,477.77 1085.71,477.77 C 1089.65,477.77 1093.58,478.51 1097.52,477.77 C 1101.46,477.03 1105.39,476.56 1109.33,473.32 C 1113.27,470.08 1117.70,463.20 1121.14,458.31 C 1124.59,453.42 1128.52,446.36 1130.00,443.97" fill="none" stroke="#34d399" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="510" y="500" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="end">4.3.4 · Mar 17, 2022</text>
+  <text x="790" y="500" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="start">4.3.5 · May 31, 2024</text>
+  <text x="1130" y="500" fill="#4b7c6b" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="end">last 4.4.3 · Sep 13, 2025</text>
 
-  <!-- calm horizon on the right -->
-  <line x1="943.6" y1="496" x2="1130" y2="496" stroke="#6ee7b7" stroke-width="2" opacity="0.35"/>
-
-  <circle cx="943.6" cy="371.0" r="8" fill="#6ee7b7" stroke="#fff" stroke-width="2"/>
-  <line x1="177.1" y1="496" x2="177.1" y2="516" stroke="#6ee7b7" stroke-width="1.5" opacity="0.7"/>
-  <line x1="177.1" y1="496" x2="177.1" y2="516" stroke="#6ee7b7" stroke-width="1.5" opacity="0.7"/>
-  <line x1="210.0" y1="496" x2="210.0" y2="516" stroke="#6ee7b7" stroke-width="1.5" opacity="0.7"/>
-  <line x1="210.0" y1="496" x2="210.0" y2="516" stroke="#6ee7b7" stroke-width="1.5" opacity="0.7"/>
-  <line x1="358.9" y1="496" x2="358.9" y2="516" stroke="#6ee7b7" stroke-width="1.5" opacity="0.7"/>
-  <line x1="405.3" y1="496" x2="405.3" y2="516" stroke="#6ee7b7" stroke-width="1.5" opacity="0.7"/>
-  <line x1="745.3" y1="496" x2="745.3" y2="516" stroke="#6ee7b7" stroke-width="1.5" opacity="0.7"/>
-  <line x1="769.4" y1="496" x2="769.4" y2="516" stroke="#6ee7b7" stroke-width="1.5" opacity="0.7"/>
-  <line x1="786.6" y1="496" x2="786.6" y2="516" stroke="#6ee7b7" stroke-width="1.5" opacity="0.7"/>
-  <line x1="825.0" y1="496" x2="825.0" y2="516" stroke="#6ee7b7" stroke-width="1.5" opacity="0.7"/>
-  <line x1="891.7" y1="496" x2="891.7" y2="516" stroke="#6ee7b7" stroke-width="1.5" opacity="0.7"/>
-  <line x1="943.6" y1="496" x2="943.6" y2="516" stroke="#6ee7b7" stroke-width="1.5" opacity="0.7"/>
-  <text x="219.7" y="540" fill="#047857" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">2021</text>
-  <text x="373.7" y="540" fill="#047857" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">2022</text>
-  <text x="527.7" y="540" fill="#047857" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">2023</text>
-  <text x="681.6" y="540" fill="#047857" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">2024</text>
-  <text x="836.0" y="540" fill="#047857" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">2025</text>
-  <text x="990.0" y="540" fill="#047857" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">2026</text>
-
-  <text x="60" y="590" fill="#ecfdf5" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="20" font-weight="600">Quietly maintained: new stars fell from 890 in 2020 to 130 in 2026.</text>
+  <text x="70" y="590" fill="#ecfdf5" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="18" font-weight="600">Cut by silence: 806 days with no release between 4.3.4 (Mar 17, 2022) and 4.3.5 (May 31, 2024).</text>
 
 </svg>
