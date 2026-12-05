@@ -32,6 +32,8 @@ const repoBody = {
   license: { spdx_id: "MIT" },
 };
 
+const TINY_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+
 function routedFetch(routes: Record<string, (url: string, init?: RequestInit) => Response | Promise<Response>>) {
   return vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
     const u = String(url);
@@ -39,6 +41,10 @@ function routedFetch(routes: Record<string, (url: string, init?: RequestInit) =>
       const handler = routes["/graphql"];
       if (!handler) throw new Error("unexpected graphql");
       return handler(u, init);
+    }
+    // Soft avatar embedding hits non-API hosts; serve a tiny PNG so data: URIs work in tests.
+    if (/avatars\.githubusercontent\.com|example\.com\/.*\.png/i.test(u)) {
+      return new Response(TINY_PNG, { status: 200, headers: { "content-type": "image/png" } });
     }
     const parsed = new URL(u);
     const pathOnly = parsed.pathname;
@@ -148,7 +154,9 @@ describe("fetchRepoData", () => {
       { week: 100, total: 2 },
       { week: 200, total: 4 },
     ]);
-    expect(data.contributors).toEqual([{ login: "alice", avatarUrl: "https://avatars.githubusercontent.com/u/1?v=4" }]);
+    expect(data.contributors).toHaveLength(1);
+    expect(data.contributors![0]!.login).toBe("alice");
+    expect(data.contributors![0]!.avatarUrl).toMatch(/^data:image\/png;base64,/);
     const init = (fetchMock as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[0]![1];
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer t0ken");
   });
@@ -169,7 +177,7 @@ describe("fetchRepoData", () => {
     expect(data.openPulls).toBe(2);
   });
 
-  it("falls back to REST open_issues_count when GraphQL counts fail", async () => {
+  it("omits issues/PRs when GraphQL counts fail (never mislabels REST open_issues_count)", async () => {
     const fetchMock = routedFetch({
       "/repos/octo/cat": () => json(repoBody),
       "/repos/octo/cat/languages": () => json({}),
@@ -179,7 +187,7 @@ describe("fetchRepoData", () => {
       "/graphql": () => new Response("{}", { status: 500 }),
     });
     const data = await fetchRepoData("octo/cat", { fetch: fetchMock });
-    expect(data.openIssues).toBe(9);
+    expect(data.openIssues).toBeUndefined();
     expect(data.openPulls).toBeUndefined();
   });
 
@@ -247,7 +255,7 @@ describe("fetchRepoData", () => {
     expect(data.starHistory).toEqual([]);
     expect(data.contributors).toEqual([]);
     expect(data.latestRelease).toBeNull();
-    expect(data.openIssues).toBe(9);
+    expect(data.openIssues).toBeUndefined();
     expect(data.openPulls).toBeUndefined();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

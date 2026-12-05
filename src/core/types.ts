@@ -8,7 +8,7 @@ export interface LanguageShare {
 
 export interface Contributor {
   login: string;
-  /** GitHub avatar URL. Optional — renderer falls back to initials. */
+  /** Embedded `data:` URI (preferred) or omitted — renderer falls back to initials. */
   avatarUrl?: string;
   /** Optional commit/contribution count (Wrapped year scoping). */
   contributions?: number;
@@ -91,11 +91,11 @@ export interface RepoData {
   stars: number;
   forks: number;
   /**
-   * Open **issues** only (not PRs), when known.
-   * When GraphQL counts are unavailable, may fall back to REST `open_issues_count` (issues+PRs).
+   * Open **issues** only (not PRs), when GraphQL split counts are available.
+   * Omitted when GraphQL fails — never substitute REST `open_issues_count` (issues+PRs combined).
    */
   openIssues?: number;
-  /** Open pull requests (GraphQL). */
+  /** Open pull requests when GraphQL split counts are available. */
   openPulls?: number;
   /** Languages sorted by share, descending. */
   languages: LanguageShare[];
@@ -109,7 +109,7 @@ export interface RepoData {
   contributors?: Contributor[];
   /**
    * Weekly star gains, **oldest → newest**, capped by `sparklineWeeks`.
-   * Empty/omitted when history timed out or failed softly.
+   * Empty/omitted when history timed out or failed softly — renderer shows an unavailable placeholder.
    */
   starHistory?: StarWeek[];
   /** Year-scoped Wrapped payload (only populated for `layout=wrapped`). */

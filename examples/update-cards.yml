@@ -22,3 +22,8 @@ jobs:
           # hide: issues
           # show: contributors
           # sparkline_weeks: "26"
+
+# Repo Wrapped (emits both README + OG SVGs in one run):
+#          layout: wrapped
+#          year: "2026"
+# Files: cards/owner__name__wrapped-2026.svg and cards/owner__name__wrapped-og-2026.svg

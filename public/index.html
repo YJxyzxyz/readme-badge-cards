@@ -39,7 +39,7 @@
 
   <form id="form" autocomplete="off">
     <label>Repository
-      <input type="text" id="repo" value="facebook/react" placeholder="owner/name" spellcheck="false" />
+      <input type="text" id="repo" value="YJxyzxyz/readme-badge-cards" placeholder="owner/name" spellcheck="false" />
     </label>
     <label>Theme
       <select id="theme">
@@ -93,6 +93,11 @@
   <h2>HTML (clickable)</h2>
   <pre id="html"></pre>
 
+  <h2>Share / OG (PNG unfurl for X · Slack)</h2>
+  <p style="color:var(--muted);font-size:13px;margin:0 0 8px">X and Slack generally do not unfurl SVG. Copy the share page URL (HTML with <code>og:image</code> → PNG) or the direct PNG.</p>
+  <div class="row"><pre id="share"></pre><button id="copy-share" type="button">Copy share</button></div>
+  <pre id="png" style="margin-top:8px"></pre>
+
   <footer>
     Open source on <a href="https://github.com/YJxyzxyz/readme-badge-cards">GitHub</a>.
     Try locally with <code>npm run dev</code>.
@@ -128,6 +133,14 @@
     const abs = location.origin + path;
     $("md").textContent = `[![${repo}](${abs})](https://github.com/${repo})`;
     $("html").textContent = `<a href="https://github.com/${repo}"><img src="${abs}" alt="${repo}" /></a>`;
+    const shareParams = new URLSearchParams({ repo, theme: params.get("theme") || "dark", title_mode: params.get("title_mode") || "canonical" });
+    if (params.get("year")) shareParams.set("year", params.get("year"));
+    const shareAbs = location.origin + "/share?" + shareParams.toString();
+    const pngParams = new URLSearchParams(shareParams);
+    pngParams.set("layout", "wrapped-og");
+    const pngAbs = location.origin + "/api/card.png?" + pngParams.toString();
+    $("share").textContent = shareAbs;
+    $("png").textContent = pngAbs;
     history.replaceState(null, "", "?" + params.toString());
 
     try {
@@ -169,6 +182,10 @@
   $("copy").addEventListener("click", async () => {
     await navigator.clipboard.writeText($("md").textContent);
     $("copy").textContent = "Copied!"; setTimeout(() => ($("copy").textContent = "Copy"), 1500);
+  });
+  $("copy-share").addEventListener("click", async () => {
+    await navigator.clipboard.writeText($("share").textContent);
+    $("copy-share").textContent = "Copied!"; setTimeout(() => ($("copy-share").textContent = "Copy share"), 1500);
   });
   update();
 </script>

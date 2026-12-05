@@ -84,7 +84,8 @@ export async function run(env: NodeJS.ProcessEnv, deps: RunDeps = {}): Promise<s
   const now = deps.now?.() ?? new Date();
   const wrapped = isWrappedLayout(options.layout);
   const year = options.year ?? now.getUTCFullYear();
-  const renderOptions = { ...options, year };
+  // One Wrapped Action run emits both README + OG SVGs (distinct filenames).
+  const layouts: Layout[] = wrapped ? ["wrapped", "wrapped-og"] : [options.layout];
   for (const repo of inputs.repos) {
     const data = await fetchRepoData(repo, {
       token: inputs.token,
@@ -103,12 +104,15 @@ export async function run(env: NodeJS.ProcessEnv, deps: RunDeps = {}): Promise<s
         wrapped,
       },
     });
-    const svg = renderCard(data, renderOptions, now);
-    const file = join(outDir, fileNameForRepo(repo, renderOptions, now));
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, svg + "\n");
-    written.push(file);
-    log(`Rendered ${repo} → ${file}${data.redirected ? ` (canonical ${data.fullName})` : ""}`);
+    for (const layout of layouts) {
+      const renderOptions = { ...options, year, layout };
+      const svg = renderCard(data, renderOptions, now);
+      const file = join(outDir, fileNameForRepo(repo, renderOptions, now));
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, svg + "\n");
+      written.push(file);
+      log(`Rendered ${repo} (${layout}) → ${file}${data.redirected ? ` (canonical ${data.fullName})` : ""}`);
+    }
   }
 
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `files=${written.join(",")}\n`);

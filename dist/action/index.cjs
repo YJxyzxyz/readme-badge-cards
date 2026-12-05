@@ -26,21 +26,13 @@ function formatNumber(n) {
   }
   return String(n);
 }
-function timeAgo(then, now) {
+function formatUtcDate(then) {
   if (!then) return void 0;
   const t = Date.parse(then);
   if (Number.isNaN(t)) return void 0;
-  const seconds = Math.max(0, Math.floor((now.getTime() - t) / 1e3));
-  const plural = (n, unit) => `${n} ${unit}${n === 1 ? "" : "s"} ago`;
-  if (seconds < 60) return "just now";
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return plural(minutes, "minute");
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return plural(hours, "hour");
-  const days = Math.floor(hours / 24);
-  if (days < 30) return plural(days, "day");
-  if (days < 365) return plural(Math.floor(days / 30), "month");
-  return plural(Math.floor(days / 365), "year");
+  const d = new Date(t);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${months[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 }
 function daysSince(then, now) {
   if (!then) return void 0;
@@ -896,19 +888,19 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
     y += lines.length * (bodySize + 6) + (hero ? 14 : 10);
   }
   const stats = [];
-  if (show("stars")) stats.push({ icon: icons.star, label: formatNumber(data.stars) });
-  if (show("forks")) stats.push({ icon: icons.fork, label: formatNumber(data.forks) });
+  if (show("stars")) stats.push({ icon: icons.star, label: `${formatNumber(data.stars)} stars` });
+  if (show("forks")) stats.push({ icon: icons.fork, label: `${formatNumber(data.forks)} forks` });
   if (show("issues") && data.openIssues !== void 0) {
-    stats.push({ icon: icons.issue, label: formatNumber(data.openIssues) });
+    stats.push({ icon: icons.issue, label: `${formatNumber(data.openIssues)} issues` });
   }
   if (show("prs") && data.openPulls !== void 0) {
-    stats.push({ icon: icons.pr, label: formatNumber(data.openPulls) });
+    stats.push({ icon: icons.pr, label: `${formatNumber(data.openPulls)} PRs` });
   }
-  const ago = show("activity") ? timeAgo(data.pushedAt, now) : void 0;
-  if (stats.length > 0 || ago) {
+  const pushedDate = show("activity") ? formatUtcDate(data.pushedAt) : void 0;
+  if (stats.length > 0 || pushedDate) {
     let x = PAD;
-    const gap = compact ? 12 : 18;
-    const statSize = compact ? 13 : 14;
+    const gap = compact ? 10 : 16;
+    const statSize = compact ? 12 : 13;
     for (const s of stats) {
       parts.push(icon2(s.icon, x, y, compact ? 14 : 16, theme.icon));
       parts.push(
@@ -916,10 +908,10 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
       );
       x += (compact ? 18 : 22) + estimateWidth(s.label, statSize, true) + gap;
     }
-    if (ago) {
+    if (pushedDate) {
       const days = daysSince(data.pushedAt, now) ?? Infinity;
       const dot = days <= 30 ? ACTIVE_GREEN : days <= 180 ? RECENT_AMBER : theme.muted;
-      const label = compact ? ago : `Pushed ${ago}`;
+      const label = compact ? pushedDate : `Pushed ${pushedDate}`;
       const w = estimateWidth(label, 12);
       parts.push(`<circle cx="${width - PAD - w - 12}" cy="${y + 8}" r="4" fill="${dot}"/>`);
       parts.push(
@@ -943,18 +935,30 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
     y += 14 + (hero ? 14 : 10);
   }
   const history = data.starHistory ?? [];
-  if (show("sparkline") && history.length >= 2) {
-    const series = buildSparklineSeries(history, data.stars);
-    const recent = recentStarsFromHistory(history, 4);
+  if (show("sparkline")) {
     const chartH = compact ? 28 : hero ? 56 : layout === "wide" ? 42 : 36;
-    const label = recent > 0 ? `+${formatNumber(recent)} stars \xB7 last ~4 weeks` : "Star growth";
-    parts.push(`<text x="${PAD}" y="${y + 11}" font-size="${hero ? 12 : 11}" fill="${theme.muted}">${escapeXml(label)}</text>`);
-    y += hero ? 16 : 14;
-    const { line, area } = sparklinePath(series, PAD, y, INNER_WIDTH, chartH);
-    parts.push(`<path d="${area}" fill="url(#${id}-spark)"/>`);
-    parts.push(`<path d="${line}" fill="none" stroke="${theme.accent}" stroke-width="${hero ? 2.5 : 2}" stroke-linecap="round" stroke-linejoin="round"/>`);
-    defsExtra.push("spark");
-    y += chartH + (hero ? 16 : 12);
+    if (history.length >= 2) {
+      const series = buildSparklineSeries(history, data.stars);
+      const recent = recentStarsFromHistory(history, 4);
+      const label = recent > 0 ? `+${formatNumber(recent)} stars \xB7 last ~4 weeks` : "Star growth";
+      parts.push(`<text x="${PAD}" y="${y + 11}" font-size="${hero ? 12 : 11}" fill="${theme.muted}">${escapeXml(label)}</text>`);
+      y += hero ? 16 : 14;
+      const { line, area } = sparklinePath(series, PAD, y, INNER_WIDTH, chartH);
+      parts.push(`<path d="${area}" fill="url(#${id}-spark)"/>`);
+      parts.push(`<path d="${line}" fill="none" stroke="${theme.accent}" stroke-width="${hero ? 2.5 : 2}" stroke-linecap="round" stroke-linejoin="round"/>`);
+      defsExtra.push("spark");
+      y += chartH + (hero ? 16 : 12);
+    } else {
+      parts.push(`<text x="${PAD}" y="${y + 11}" font-size="${hero ? 12 : 11}" fill="${theme.muted}">Star growth unavailable</text>`);
+      y += hero ? 16 : 14;
+      parts.push(
+        `<rect x="${PAD}" y="${y}" width="${INNER_WIDTH}" height="${chartH}" rx="6" fill="none" stroke="${theme.border}" stroke-dasharray="4 3" opacity="0.7"/>`
+      );
+      parts.push(
+        `<text x="${PAD + INNER_WIDTH / 2}" y="${y + chartH / 2 + 4}" font-size="11" text-anchor="middle" fill="${theme.muted}">History timed out or rate-limited</text>`
+      );
+      y += chartH + (hero ? 16 : 12);
+    }
   }
   if (show("languages")) {
     const { shown, otherPercent } = pickLanguages(data.languages, langsCount);
@@ -1001,9 +1005,10 @@ function renderCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
       const cx = PAD + i * (size - 4);
       const clip = `${id}-av${i}`;
       parts.push(`<clipPath id="${clip}"><circle cx="${cx + size / 2}" cy="${y + size / 2}" r="${size / 2}"/></clipPath>`);
-      if (c.avatarUrl) {
+      if (c.avatarUrl && c.avatarUrl.startsWith("data:")) {
+        const href = escapeXml(c.avatarUrl);
         parts.push(
-          `<image href="${escapeXml(c.avatarUrl)}" x="${cx}" y="${y}" width="${size}" height="${size}" clip-path="url(#${clip})" preserveAspectRatio="xMidYMid slice"/>`
+          `<image href="${href}" xlink:href="${href}" x="${cx}" y="${y}" width="${size}" height="${size}" clip-path="url(#${clip})" preserveAspectRatio="xMidYMid slice"/>`
         );
       } else {
         const initial = (c.login[0] ?? "?").toUpperCase();
@@ -1473,6 +1478,45 @@ async function fetchWrappedYearData(path, owner, name, year, currentStars, starH
   if (starMilestone !== void 0) wrapped.starMilestone = starMilestone;
   return wrapped;
 }
+var AVATAR_FETCH_TIMEOUT_MS = 1500;
+var AVATAR_MAX_BYTES = 48e3;
+async function embedAvatarDataUri(url, opts = {}) {
+  if (!url) return void 0;
+  if (url.startsWith("data:")) return url;
+  try {
+    const u = new URL(url);
+    if (!u.searchParams.has("s")) u.searchParams.set("s", "64");
+    const doFetch = opts.fetch ?? fetch;
+    const left = remainingDeadlineMs(opts);
+    const ms = Math.min(AVATAR_FETCH_TIMEOUT_MS, left ?? AVATAR_FETCH_TIMEOUT_MS, opts.timeoutMs ?? AVATAR_FETCH_TIMEOUT_MS);
+    if (ms < 80) return void 0;
+    const headers = { Accept: "image/*" };
+    if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
+    const res = await doFetch(u.toString(), {
+      headers,
+      signal: AbortSignal.timeout(ms),
+      redirect: "follow"
+    });
+    if (!res.ok) return void 0;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.byteLength === 0 || buf.byteLength > AVATAR_MAX_BYTES) return void 0;
+    const ctype = (res.headers.get("content-type") ?? "image/png").split(";")[0].trim().toLowerCase();
+    if (!ctype.startsWith("image/")) return void 0;
+    return `data:${ctype};base64,${buf.toString("base64")}`;
+  } catch {
+    return void 0;
+  }
+}
+async function embedContributorAvatars(contributors, opts) {
+  if (contributors.length === 0) return contributors;
+  return Promise.all(
+    contributors.map(async (c) => ({
+      login: c.login,
+      contributions: c.contributions,
+      avatarUrl: await embedAvatarDataUri(c.avatarUrl, opts)
+    }))
+  );
+}
 async function fetchRepoData(repo, opts = {}) {
   const base = (opts.apiBase ?? "https://api.github.com").replace(/\/$/, "");
   const [reqOwner, reqName] = repo.split("/");
@@ -1533,6 +1577,7 @@ async function fetchRepoData(repo, opts = {}) {
     { year }
   ) : void 0;
   const license = info.license?.spdx_id && info.license.spdx_id !== "NOASSERTION" ? info.license.spdx_id : null;
+  const embeddedContributors = include.contributors && !include.wrapped ? await embedContributorAvatars(contributors, opts) : contributors;
   return {
     fullName: canonical,
     requestedName: `${reqOwner}/${reqName}`,
@@ -1540,14 +1585,14 @@ async function fetchRepoData(repo, opts = {}) {
     description: info.description,
     stars: info.stargazers_count,
     forks: info.forks_count,
-    // Prefer GraphQL split counts; fall back to REST combined count for issues only.
-    openIssues: counts ? counts.openIssues : include.wrapped ? void 0 : info.open_issues_count,
+    // Only GraphQL split counts — never label REST open_issues_count (issues+PRs) as “issues”.
+    openIssues: counts ? counts.openIssues : void 0,
     openPulls: counts ? counts.openPulls : void 0,
     languages: languagesToShares(languages),
     pushedAt: info.pushed_at,
     license,
     latestRelease,
-    contributors,
+    contributors: embeddedContributors,
     starHistory,
     wrapped
   };
@@ -1689,7 +1734,7 @@ async function run(env, deps = {}) {
   const now = deps.now?.() ?? /* @__PURE__ */ new Date();
   const wrapped = isWrappedLayout(options.layout);
   const year = options.year ?? now.getUTCFullYear();
-  const renderOptions = { ...options, year };
+  const layouts = wrapped ? ["wrapped", "wrapped-og"] : [options.layout];
   for (const repo of inputs.repos) {
     const data = await fetchRepoData(repo, {
       token: inputs.token,
@@ -1708,12 +1753,15 @@ async function run(env, deps = {}) {
         wrapped
       }
     });
-    const svg = renderCard(data, renderOptions, now);
-    const file = (0, import_node_path.join)(outDir, fileNameForRepo(repo, renderOptions, now));
-    (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(file), { recursive: true });
-    (0, import_node_fs.writeFileSync)(file, svg + "\n");
-    written.push(file);
-    log(`Rendered ${repo} \u2192 ${file}${data.redirected ? ` (canonical ${data.fullName})` : ""}`);
+    for (const layout of layouts) {
+      const renderOptions = { ...options, year, layout };
+      const svg = renderCard(data, renderOptions, now);
+      const file = (0, import_node_path.join)(outDir, fileNameForRepo(repo, renderOptions, now));
+      (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(file), { recursive: true });
+      (0, import_node_fs.writeFileSync)(file, svg + "\n");
+      written.push(file);
+      log(`Rendered ${repo} (${layout}) \u2192 ${file}${data.redirected ? ` (canonical ${data.fullName})` : ""}`);
+    }
   }
   if (env.GITHUB_OUTPUT) (0, import_node_fs.appendFileSync)(env.GITHUB_OUTPUT, `files=${written.join(",")}
 `);

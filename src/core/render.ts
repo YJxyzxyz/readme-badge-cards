@@ -1,4 +1,4 @@
-import { escapeXml, estimateWidth, daysSince, formatNumber, timeAgo, truncate, wrapText } from "./format.js";
+import { escapeXml, estimateWidth, daysSince, formatNumber, formatUtcDate, truncate, wrapText } from "./format.js";
 import { icons } from "./icons.js";
 import { colorForLanguage, OTHER_LANGUAGE_COLOR } from "./languages.js";
 import { resolveTheme } from "./themes.js";
@@ -251,22 +251,23 @@ export function renderCard(
     y += lines.length * (bodySize + 6) + (hero ? 14 : 10);
   }
 
-  // ── Stats row ─────────────────────────────────────────────────────────────
+  // ── Stats row (icon + number + noun so the card is not icon-only) ──────────
   const stats: { icon: string; label: string }[] = [];
-  if (show("stars")) stats.push({ icon: icons.star, label: formatNumber(data.stars) });
-  if (show("forks")) stats.push({ icon: icons.fork, label: formatNumber(data.forks) });
+  if (show("stars")) stats.push({ icon: icons.star, label: `${formatNumber(data.stars)} stars` });
+  if (show("forks")) stats.push({ icon: icons.fork, label: `${formatNumber(data.forks)} forks` });
   if (show("issues") && data.openIssues !== undefined) {
-    stats.push({ icon: icons.issue, label: formatNumber(data.openIssues) });
+    stats.push({ icon: icons.issue, label: `${formatNumber(data.openIssues)} issues` });
   }
   if (show("prs") && data.openPulls !== undefined) {
-    stats.push({ icon: icons.pr, label: formatNumber(data.openPulls) });
+    stats.push({ icon: icons.pr, label: `${formatNumber(data.openPulls)} PRs` });
   }
-  const ago = show("activity") ? timeAgo(data.pushedAt, now) : undefined;
+  // Absolute date stays correct for the ~4h CDN cache (relative “x ago” would go stale).
+  const pushedDate = show("activity") ? formatUtcDate(data.pushedAt) : undefined;
 
-  if (stats.length > 0 || ago) {
+  if (stats.length > 0 || pushedDate) {
     let x = PAD;
-    const gap = compact ? 12 : 18;
-    const statSize = compact ? 13 : 14;
+    const gap = compact ? 10 : 16;
+    const statSize = compact ? 12 : 13;
     for (const s of stats) {
       parts.push(icon(s.icon, x, y, compact ? 14 : 16, theme.icon));
       parts.push(
@@ -274,10 +275,10 @@ export function renderCard(
       );
       x += (compact ? 18 : 22) + estimateWidth(s.label, statSize, true) + gap;
     }
-    if (ago) {
+    if (pushedDate) {
       const days = daysSince(data.pushedAt, now) ?? Infinity;
       const dot = days <= 30 ? ACTIVE_GREEN : days <= 180 ? RECENT_AMBER : theme.muted;
-      const label = compact ? ago : `Pushed ${ago}`;
+      const label = compact ? pushedDate : `Pushed ${pushedDate}`;
       const w = estimateWidth(label, 12);
       parts.push(`<circle cx="${width - PAD - w - 12}" cy="${y + 8}" r="4" fill="${dot}"/>`);
       parts.push(
@@ -303,20 +304,32 @@ export function renderCard(
     y += 14 + (hero ? 14 : 10);
   }
 
-  // ── Sparkline ─────────────────────────────────────────────────────────────
+  // ── Sparkline (or explicit unavailable placeholder — never a silent gap) ──
   const history = data.starHistory ?? [];
-  if (show("sparkline") && history.length >= 2) {
-    const series = buildSparklineSeries(history, data.stars);
-    const recent = recentStarsFromHistory(history, 4);
+  if (show("sparkline")) {
     const chartH = compact ? 28 : hero ? 56 : layout === "wide" ? 42 : 36;
-    const label = recent > 0 ? `+${formatNumber(recent)} stars · last ~4 weeks` : "Star growth";
-    parts.push(`<text x="${PAD}" y="${y + 11}" font-size="${hero ? 12 : 11}" fill="${theme.muted}">${escapeXml(label)}</text>`);
-    y += hero ? 16 : 14;
-    const { line, area } = sparklinePath(series, PAD, y, INNER_WIDTH, chartH);
-    parts.push(`<path d="${area}" fill="url(#${id}-spark)"/>`);
-    parts.push(`<path d="${line}" fill="none" stroke="${theme.accent}" stroke-width="${hero ? 2.5 : 2}" stroke-linecap="round" stroke-linejoin="round"/>`);
-    defsExtra.push("spark");
-    y += chartH + (hero ? 16 : 12);
+    if (history.length >= 2) {
+      const series = buildSparklineSeries(history, data.stars);
+      const recent = recentStarsFromHistory(history, 4);
+      const label = recent > 0 ? `+${formatNumber(recent)} stars · last ~4 weeks` : "Star growth";
+      parts.push(`<text x="${PAD}" y="${y + 11}" font-size="${hero ? 12 : 11}" fill="${theme.muted}">${escapeXml(label)}</text>`);
+      y += hero ? 16 : 14;
+      const { line, area } = sparklinePath(series, PAD, y, INNER_WIDTH, chartH);
+      parts.push(`<path d="${area}" fill="url(#${id}-spark)"/>`);
+      parts.push(`<path d="${line}" fill="none" stroke="${theme.accent}" stroke-width="${hero ? 2.5 : 2}" stroke-linecap="round" stroke-linejoin="round"/>`);
+      defsExtra.push("spark");
+      y += chartH + (hero ? 16 : 12);
+    } else {
+      parts.push(`<text x="${PAD}" y="${y + 11}" font-size="${hero ? 12 : 11}" fill="${theme.muted}">Star growth unavailable</text>`);
+      y += hero ? 16 : 14;
+      parts.push(
+        `<rect x="${PAD}" y="${y}" width="${INNER_WIDTH}" height="${chartH}" rx="6" fill="none" stroke="${theme.border}" stroke-dasharray="4 3" opacity="0.7"/>`,
+      );
+      parts.push(
+        `<text x="${PAD + INNER_WIDTH / 2}" y="${y + chartH / 2 + 4}" font-size="11" text-anchor="middle" fill="${theme.muted}">History timed out or rate-limited</text>`,
+      );
+      y += chartH + (hero ? 16 : 12);
+    }
   }
 
   // ── Languages ─────────────────────────────────────────────────────────────
@@ -368,9 +381,11 @@ export function renderCard(
       const cx = PAD + i * (size - 4);
       const clip = `${id}-av${i}`;
       parts.push(`<clipPath id="${clip}"><circle cx="${cx + size / 2}" cy="${y + size / 2}" r="${size / 2}"/></clipPath>`);
-      if (c.avatarUrl) {
+      // Prefer embedded data: URIs (Camo / README proxies block hotlinked avatars).
+      if (c.avatarUrl && c.avatarUrl.startsWith("data:")) {
+        const href = escapeXml(c.avatarUrl);
         parts.push(
-          `<image href="${escapeXml(c.avatarUrl)}" x="${cx}" y="${y}" width="${size}" height="${size}" clip-path="url(#${clip})" preserveAspectRatio="xMidYMid slice"/>`,
+          `<image href="${href}" xlink:href="${href}" x="${cx}" y="${y}" width="${size}" height="${size}" clip-path="url(#${clip})" preserveAspectRatio="xMidYMid slice"/>`,
         );
       } else {
         const initial = (c.login[0] ?? "?").toUpperCase();

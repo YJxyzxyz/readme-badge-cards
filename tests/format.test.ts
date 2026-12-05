@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { escapeXml, estimateWidth, formatNumber, timeAgo, truncate, wrapText } from "../src/core/format.js";
+import { escapeXml, estimateWidth, formatNumber, formatUtcDate, timeAgo, truncate, wrapText } from "../src/core/format.js";
 
 describe("formatNumber", () => {
   it.each([
@@ -35,6 +35,17 @@ describe("timeAgo", () => {
   });
   it("never goes negative for future timestamps", () => {
     expect(timeAgo("2030-01-01T00:00:00Z", now)).toBe("just now");
+  });
+});
+
+describe("formatUtcDate", () => {
+  it("formats absolute UTC calendar dates for cache-safe cards", () => {
+    expect(formatUtcDate("2026-12-02T09:30:00Z")).toBe("Dec 2, 2026");
+    expect(formatUtcDate("2024-01-01T00:00:00Z")).toBe("Jan 1, 2024");
+  });
+  it("returns undefined for missing or invalid input", () => {
+    expect(formatUtcDate(undefined)).toBeUndefined();
+    expect(formatUtcDate("nope")).toBeUndefined();
   });
 });
 

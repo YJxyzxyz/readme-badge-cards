@@ -48,6 +48,19 @@ export function timeAgo(then: string | null | undefined, now: Date): string | un
   return plural(Math.floor(days / 365), "year");
 }
 
+/**
+ * Absolute UTC calendar date for cached SVG cards (e.g. "Dec 2, 2026").
+ * Prefer this over relative “x ago” phrases that go stale inside the ~4h cache.
+ */
+export function formatUtcDate(then: string | null | undefined): string | undefined {
+  if (!then) return undefined;
+  const t = Date.parse(then);
+  if (Number.isNaN(t)) return undefined;
+  const d = new Date(t);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+  return `${months[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+}
+
 /** Whole days between an ISO timestamp and `now` (or `undefined`). */
 export function daysSince(then: string | null | undefined, now: Date): number | undefined {
   if (!then) return undefined;

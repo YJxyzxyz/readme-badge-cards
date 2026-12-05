@@ -41,4 +41,4 @@ export {
 export { themes, themeNames, resolveTheme, normalizeHex } from "./themes.js";
 export { colorForLanguage, languageColors } from "./languages.js";
 export * from "./types.js";
-export { formatNumber, timeAgo, escapeXml } from "./format.js";
+export { formatNumber, timeAgo, formatUtcDate, escapeXml } from "./format.js";

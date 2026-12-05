@@ -238,7 +238,7 @@ async function softOptional<T>(promise: Promise<T>, fallback: T): Promise<T> {
 
 /**
  * Fetches star history with hard bounds on pages and a soft deadline.
- * Returns `[]` on timeout, rate limit, or any error — callers omit the sparkline.
+ * Returns `[]` on timeout, rate limit, or any error — callers show an unavailable placeholder.
  */
 export async function fetchStarHistory(
   path: string,
@@ -603,6 +603,61 @@ export async function fetchWrappedYearData(
   return wrapped;
 }
 
+
+const AVATAR_FETCH_TIMEOUT_MS = 1_500;
+/** Soft size cap so SVG cards stay reasonable for README embeds. */
+const AVATAR_MAX_BYTES = 48_000;
+
+/**
+ * Fetch an avatar and return a self-contained `data:` URI.
+ * Soft-fails (undefined) on timeout / non-image / oversized — renderer falls back to initials.
+ * External `https://` avatar URLs break under GitHub Camo / README hotlink rules.
+ */
+export async function embedAvatarDataUri(
+  url: string | undefined,
+  opts: FetchRepoOptions = {},
+): Promise<string | undefined> {
+  if (!url) return undefined;
+  if (url.startsWith("data:")) return url;
+  try {
+    const u = new URL(url);
+    if (!u.searchParams.has("s")) u.searchParams.set("s", "64");
+    const doFetch = opts.fetch ?? fetch;
+    const left = remainingDeadlineMs(opts);
+    const ms = Math.min(AVATAR_FETCH_TIMEOUT_MS, left ?? AVATAR_FETCH_TIMEOUT_MS, opts.timeoutMs ?? AVATAR_FETCH_TIMEOUT_MS);
+    if (ms < 80) return undefined;
+    const headers: Record<string, string> = { Accept: "image/*" };
+    if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
+    const res = await doFetch(u.toString(), {
+      headers,
+      signal: AbortSignal.timeout(ms),
+      redirect: "follow",
+    });
+    if (!res.ok) return undefined;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.byteLength === 0 || buf.byteLength > AVATAR_MAX_BYTES) return undefined;
+    const ctype = (res.headers.get("content-type") ?? "image/png").split(";")[0]!.trim().toLowerCase();
+    if (!ctype.startsWith("image/")) return undefined;
+    return `data:${ctype};base64,${buf.toString("base64")}`;
+  } catch {
+    return undefined;
+  }
+}
+
+async function embedContributorAvatars(
+  contributors: Contributor[],
+  opts: FetchRepoOptions,
+): Promise<Contributor[]> {
+  if (contributors.length === 0) return contributors;
+  return Promise.all(
+    contributors.map(async (c) => ({
+      login: c.login,
+      contributions: c.contributions,
+      avatarUrl: await embedAvatarDataUri(c.avatarUrl, opts),
+    })),
+  );
+}
+
 /** Fetches everything a story card needs for `owner/name` using the GitHub REST (+ GraphQL counts) API. */
 export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): Promise<RepoData> {
   const base = (opts.apiBase ?? "https://api.github.com").replace(/\/$/, "");
@@ -694,6 +749,11 @@ export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): 
 
   const license = info.license?.spdx_id && info.license.spdx_id !== "NOASSERTION" ? info.license.spdx_id : null;
 
+  // Embed avatars as data: URIs so README / Camo proxies do not show cracked images.
+  const embeddedContributors = include.contributors && !include.wrapped
+    ? await embedContributorAvatars(contributors, opts)
+    : contributors;
+
   return {
     fullName: canonical,
     requestedName: `${reqOwner}/${reqName}`,
@@ -701,14 +761,14 @@ export async function fetchRepoData(repo: string, opts: FetchRepoOptions = {}): 
     description: info.description,
     stars: info.stargazers_count,
     forks: info.forks_count,
-    // Prefer GraphQL split counts; fall back to REST combined count for issues only.
-    openIssues: counts ? counts.openIssues : include.wrapped ? undefined : info.open_issues_count,
+    // Only GraphQL split counts — never label REST open_issues_count (issues+PRs) as “issues”.
+    openIssues: counts ? counts.openIssues : undefined,
     openPulls: counts ? counts.openPulls : undefined,
     languages: languagesToShares(languages),
     pushedAt: info.pushed_at,
     license,
     latestRelease,
-    contributors,
+    contributors: embeddedContributors,
     starHistory,
     wrapped,
   };

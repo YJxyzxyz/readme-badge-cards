@@ -26,12 +26,12 @@ describe("renderCard", () => {
   it("contains the repo data and story blocks", () => {
     const svg = renderCard(fixtureRepo, {}, FIXTURE_NOW);
     expect(svg).toContain("YJxyzxyz/readme-badge-cards");
-    expect(svg).toContain("1.3k");
-    expect(svg).toContain(">96<");
-    expect(svg).toContain(">7<");
-    expect(svg).toContain(">3<"); // open PRs
+    expect(svg).toContain("1.3k stars");
+    expect(svg).toContain("96 forks");
+    expect(svg).toContain("7 issues");
+    expect(svg).toContain("3 PRs");
     expect(svg).toContain("TypeScript 78.4%");
-    expect(svg).toContain("Pushed 2 days ago");
+    expect(svg).toContain("Pushed Dec 2, 2026");
     expect(svg).toContain("MIT");
     expect(svg).toContain("v0.2.0");
     expect(svg).toContain("stars · last ~4 weeks");
@@ -90,7 +90,7 @@ describe("renderCard", () => {
     expect(svg).not.toContain("Contributors");
     expect(svg).not.toContain("MIT");
     expect(svg).not.toContain("v0.2.0");
-    expect(svg).toContain("1.3k");
+    expect(svg).toContain("1.3k stars");
   });
 
   it("hides contributors/release in compact unless show= re-enables them", () => {
@@ -142,10 +142,8 @@ describe("renderCard", () => {
 
   it("renders the quiet fixture (null description, no languages)", () => {
     const svg = renderCard(fixtureQuietRepo, { theme: "minimal" }, FIXTURE_NOW);
-    expect(svg).toContain("Pushed 2 years ago");
+    expect(svg).toContain("Pushed Mar 1, 2024");
   });
-});
-
 
   it("renders hero and wide layouts at their widths", () => {
     const hero = renderCard(fixtureRepo, { layout: "hero", theme: "aurora" }, FIXTURE_NOW);
@@ -158,11 +156,45 @@ describe("renderCard", () => {
 
   it("can hide prs independently of issues", () => {
     const svg = renderCard(fixtureRepo, { hide: new Set(["prs"]) }, FIXTURE_NOW);
-    expect(svg).toContain(">7<");
-    // PR count 3 should not appear as a stat label next to the PR icon path; simplest: hide removes a second small count that matches only when both shown
+    expect(svg).toContain("7 issues");
+    expect(svg).not.toContain("3 PRs");
     const both = renderCard(fixtureRepo, {}, FIXTURE_NOW);
-    expect(both).toContain(">3<");
+    expect(both).toContain("3 PRs");
   });
+
+  it("shows an explicit unavailable sparkline when history is empty", () => {
+    const svg = renderCard({ ...fixtureRepo, starHistory: [] }, {}, FIXTURE_NOW);
+    expect(svg).toContain("Star growth unavailable");
+    expect(svg).toContain("History timed out or rate-limited");
+    expect(svg).not.toContain("stars · last ~4 weeks");
+  });
+
+  it("labels stats with nouns, not icon-only numbers", () => {
+    const svg = renderCard(fixtureRepo, {}, FIXTURE_NOW);
+    expect(svg).toContain("1.3k stars");
+    expect(svg).toContain("96 forks");
+    expect(svg).toContain("7 issues");
+    expect(svg).toContain("3 PRs");
+  });
+
+  it("embeds data-URI avatars and falls back to initials otherwise", () => {
+    const dataUri =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    const withData = renderCard(
+      { ...fixtureRepo, contributors: [{ login: "alice", avatarUrl: dataUri }] },
+      {},
+      FIXTURE_NOW,
+    );
+    expect(withData).toContain('href="data:image/png;base64,');
+    const withHttp = renderCard(
+      { ...fixtureRepo, contributors: [{ login: "alice", avatarUrl: "https://avatars.githubusercontent.com/u/1?v=4" }] },
+      {},
+      FIXTURE_NOW,
+    );
+    expect(withHttp).not.toContain("avatars.githubusercontent.com");
+    expect(withHttp).toContain(">A<");
+  });
+});
 
 describe("resolveTitle / sparkline helpers", () => {
   it("resolves title modes", () => {

@@ -103,4 +103,26 @@ describe("action", () => {
     );
     expect(calls2).toHaveLength(0);
   });
+
+  it("emits both wrapped and wrapped-og SVGs in a single Wrapped run", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "rbc-wrap-"));
+    const written = await run(
+      {
+        INPUT_REPOS: "a/b",
+        INPUT_LAYOUT: "wrapped",
+        INPUT_YEAR: "2026",
+        INPUT_COMMIT: "false",
+        GITHUB_WORKSPACE: dir,
+        INPUT_TOKEN: "x",
+      },
+      { fetch: okFetch, log: () => {}, now: () => new Date("2026-12-04T00:00:00Z") },
+    );
+    expect(written).toHaveLength(2);
+    expect(readdirSync(join(dir, "cards")).sort()).toEqual([
+      "a__b__wrapped-2026.svg",
+      "a__b__wrapped-og-2026.svg",
+    ]);
+    expect(readFileSync(written[0]!, "utf8")).toContain("REPO WRAPPED");
+    expect(readFileSync(written[1]!, "utf8")).toContain("REPO WRAPPED");
+  });
 });

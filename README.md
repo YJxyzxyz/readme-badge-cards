@@ -2,7 +2,7 @@
 
 # readme-badge-cards
 
-**Open-source project story cards for GitHub READMEs — language mix, activity, star growth, and year-end Repo Wrapped in one SVG.**
+**Open-source project story cards for GitHub READMEs — language mix, activity, star growth, year-end Repo Wrapped, and shareable PNG/OG.**
 
 [![CI](https://github.com/YJxyzxyz/readme-badge-cards/actions/workflows/ci.yml/badge.svg)](https://github.com/YJxyzxyz/readme-badge-cards/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -29,7 +29,7 @@ The images in this README are real fixture renders in [`assets/`](assets), so th
 Use the story card when you want growth + languages to sell the project; use compact when pinning several repos side by side.
 
 
-## Repo Wrapped (v0.3)
+## Repo Wrapped
 
 A shareable **“this year in the repo”** card — project story, not a personal GitHub Wrapped. The hero is a **fixed-pattern year conclusion** (e.g. star-growth multiplier, first release, community influx, or quiet maintenance), not a raw `+N stars` number.
 
@@ -37,15 +37,40 @@ A shareable **“this year in the repo”** card — project story, not a person
 [![Repo Wrapped 2026](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&layout=wrapped&theme=aurora&year=2026)](https://github.com/owner/name)
 ```
 
-Share / OG image (1200×630) uses a **separate** layout so Action filenames never collide with the README card:
+### Share on X / Slack (PNG + share page)
 
-```markdown
-![Repo Wrapped OG](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&layout=wrapped-og&theme=aurora&year=2026)
+X and Slack generally **do not unfurl SVG**. Copy the **share page** (HTML with `og:image` → PNG) or the direct PNG:
+
+```text
+https://readme-badge-cards.vercel.app/share?repo=owner/name&theme=aurora&year=2026
+https://readme-badge-cards.vercel.app/api/card.png?repo=owner/name&layout=wrapped-og&theme=aurora&year=2026
 ```
 
-| README (`layout=wrapped`) | Share (`layout=wrapped-og`) |
+The Action still writes SVG artifacts (`layout=wrapped` **or** `wrapped-og` emits **both** README + OG files in one run). Use the hosted PNG / share URL when posting outside GitHub.
+
+| README (`layout=wrapped`) | Share PNG (`layout=wrapped-og`) |
 | --- | --- |
 | <img src="assets/card-wrapped-aurora.svg" width="360" alt="Repo Wrapped aurora" /> | <img src="assets/card-wrapped-og-aurora.svg" width="480" alt="Repo Wrapped OG aurora" /> |
+
+**Example repos** (mid-size, complete-enough 2026 stories — not mega-repos):
+
+```markdown
+[![Wrapped](https://readme-badge-cards.vercel.app/api/card?repo=YJxyzxyz/readme-badge-cards&layout=wrapped&theme=aurora&year=2026)](https://github.com/YJxyzxyz/readme-badge-cards)
+```
+
+Cover examples (mid-size, visually complete 2026 stories — not mega-repos):
+
+```markdown
+[![Wrapped · marked](https://readme-badge-cards.vercel.app/api/card?repo=markedjs/marked&layout=wrapped&theme=aurora&year=2026)](https://github.com/markedjs/marked)
+[![Wrapped · clsx](https://readme-badge-cards.vercel.app/api/card?repo=lukeed/clsx&layout=wrapped&theme=aurora&year=2026)](https://github.com/lukeed/clsx)
+```
+
+Share URLs to copy:
+
+```text
+https://readme-badge-cards.vercel.app/share?repo=markedjs/marked&theme=aurora&year=2026
+https://readme-badge-cards.vercel.app/share?repo=lukeed/clsx&theme=aurora&year=2026
+```
 
 What it highlights (soft-fail individually if an API is slow or rate-limited):
 
@@ -55,7 +80,7 @@ What it highlights (soft-fail individually if an API is slow or rate-limited):
 - First-time vs returning contributors (**counts / % only**, no leaderboard)
 - Project milestone when data supports it (e.g. crossed 1k stars)
 
-`year` defaults to the current calendar year. Action files: `owner__name__wrapped-2026.svg` / `owner__name__wrapped-og-2026.svg`. The hosted API keeps a tight ~8s budget (under Vercel’s 10s cap); the GitHub Action uses a longer budget so first-run `stats/*` 202 retries can finish.
+`year` defaults to the current calendar year. Action files: `owner__name__wrapped-2026.svg` / `owner__name__wrapped-og-2026.svg` — **one Action run with `layout=wrapped` (or `wrapped-og`) writes both**. The hosted API keeps a tight ~8s budget (under Vercel’s 10s cap); the GitHub Action uses a longer budget so first-run `stats/*` 202 retries can finish.
 
 ## Two ways to use it
 
@@ -107,9 +132,11 @@ jobs:
           theme: aurora
           layout: default
           title_mode: both
+          # For Repo Wrapped, set layout: wrapped (emits both README + OG SVGs)
+          # year: "2026"
 ```
 
-Then reference the generated files (`cards/<owner>__<name>.svg`) from your README.
+Then reference the generated files (`cards/<owner>__<name>.svg`, or `…__wrapped-2026.svg` / `…__wrapped-og-2026.svg`) from your README.
 
 **Inputs** (also: `hide`, `show`, `langs_count`, `sparkline_weeks`, `contributors_count`, `options`, `output-dir`, `token`, `commit`, `commit-message`) — see [`action.yml`](action.yml).
 
@@ -126,7 +153,7 @@ All options work as query parameters on the hosted API; the Action accepts the s
 | `hide` | `issues,sparkline` | Any of `description`, `stars`, `forks`, `issues`, `prs`, `languages`, `activity`, `sparkline`, `contributors`, `license`, `release`. Open issues and open PRs are fetched separately via GraphQL (not the combined REST `open_issues_count`). |
 | `show` | `contributors` | Force-show sections that compact would hide |
 | `langs_count` | `5` | Languages in the legend, 1–6 |
-| `sparkline_weeks` | `26` | Weeks of star history (1–52, max 2 API pages). History soft-fails (timeout/rate-limit → card without sparkline). Privacy-safe [`stargazers/history`](https://docs.github.com/en/rest/activity/starring) — **no stargazer identity scraping** |
+| `sparkline_weeks` | `26` | Weeks of star history (1–52, max 2 API pages). History soft-fails with an explicit **“Star growth unavailable”** placeholder (not a silent gap). Privacy-safe [`stargazers/history`](https://docs.github.com/en/rest/activity/starring) — **no stargazer identity scraping** |
 | `contributors_count` | `5` | Max contributor avatars, 1–12 |
 | `hide_border` | `true` | Remove the border |
 | `radius` | `8` | Corner radius, 0–40 |
@@ -137,7 +164,9 @@ Errors are rendered as a themed SVG card with **HTTP 200** so GitHub's image pro
 
 Response headers on success: `X-RBC-Requested`, `X-RBC-Canonical`, `X-RBC-Redirected` (used by the preview page).
 
-> Open **issues** and open **PRs** are shown separately (GraphQL). If GraphQL is unavailable we fall back to REST `open_issues_count` for the issues field only.
+> Open **issues** and open **PRs** are shown separately (GraphQL). If GraphQL is unavailable those fields are **omitted** — we never label REST `open_issues_count` (issues+PRs combined) as “issues”.
+>
+> Everyday story cards use **noun labels** (`1.2k stars`, `3 PRs`), **absolute push dates** (cache-safe for ~4h CDN TTL), **embedded contributor avatars** (`data:` URIs so Camo/README proxies do not crack), and an explicit sparkline unavailable state when history times out.
 
 ## Theme gallery
 
