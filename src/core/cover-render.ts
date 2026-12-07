@@ -325,14 +325,22 @@ ${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal
   }
 
   let cap = "";
+  let lookAt = "";
   if (arc.lastRelease) {
     const lt = Date.parse(`${arc.lastRelease.date}T00:00:00Z`) / 1000;
     const lx = Math.min(x1, Math.max(x0, xAt(lt)));
     const ly = yCum(arc.currentStars);
-    cap = `  <rect x="${(lx - 5).toFixed(1)}" y="${(ly - 14).toFixed(1)}" width="10" height="14" fill="${pal.cap}"/>\n`;
+    cap = `  <rect data-rbc-lookat="1" x="${(lx - 5).toFixed(1)}" y="${(ly - 14).toFixed(1)}" width="10" height="14" fill="${pal.cap}"/>\n`;
+    // Lineage cue: which release to look at now — not a turning-point invention.
+    const label = `NOW · ${arc.lastRelease.tag} · ${formatCoverDate(arc.lastRelease.date)}`;
+    // Prefer left of the marker when near the right edge so the tag stays on-card.
+    const nearRight = lx > x0 + (x1 - x0) * 0.72;
+    const labelX = nearRight ? Math.max(x0 + 4, lx - 12) : Math.min(x1 - 4, lx + 12);
+    const anchor = nearRight ? "end" : "start";
+    lookAt = `  <text data-rbc-role="axis" data-rbc-label="look-at" x="${labelX.toFixed(1)}" y="${Math.max(yTop + 14, ly - 18).toFixed(1)}" fill="${pal.cap}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="${anchor}">${escapeXml(label)}</text>\n`;
   }
 
-  const titleSize = width === CARD_WIDTH_COVER_OG ? 36 : 26;
+  const titleSize = width >= 1100 ? 36 : 26;
   const body = `
   <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("volume")}</text>
   <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
@@ -340,7 +348,7 @@ ${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal
   <path class="rbc-deck rbc-deck-stroke" d="${top}" fill="none" stroke="${pal.stroke}" stroke-width="3" stroke-linecap="round"/>
   <g class="rbc-cols" id="release-mass">
 ${cols}  </g>
-${years}${cap}${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal.title, 15)}
+${years}${cap}${lookAt}${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal.title, 15)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
 }
@@ -387,16 +395,20 @@ ${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal
     const quietLabel = arc.daysSinceLastRelease !== undefined ? `${arc.daysSinceLastRelease} DAYS · NO RELEASE` : "NO RELEASE";
     const titleSize = width === CARD_WIDTH_COVER_OG ? 36 : 26;
     const leftW = Math.max(8, splitX - x0);
+    const firstTag = firstRelease.tag !== last.tag ? firstRelease : undefined;
+    const shippedNote = firstTag
+      ? `SHIPPED · ${firstTag.tag} → ${last.tag}`
+      : "SHIPPED";
     const body = `
-  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}</text>
+  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}${arc.transition ? " · TRANSITION" : ""}</text>
   <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
   <rect class="rbc-mass" x="${x0.toFixed(1)}" y="${yTop}" width="${leftW.toFixed(1)}" height="${(yBot - yTop).toFixed(1)}" fill="${pal.mass}" opacity="0.55"/>
   <rect class="rbc-field" x="${splitX.toFixed(1)}" y="110" width="${(x1 - splitX).toFixed(1)}" height="${(yBot - 90).toFixed(1)}" fill="${pal.field}"/>
   <line class="rbc-cut" x1="${splitX.toFixed(1)}" y1="110" x2="${splitX.toFixed(1)}" y2="${yBot + 20}" stroke="${pal.cut}" stroke-width="3"/>
-  <text x="${(x0 + splitX) / 2}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.bright}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle" letter-spacing="2">SHIPPED</text>
-  <text x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">QUIET FIELD</text>
+  <text data-rbc-label="shipped" x="${(x0 + splitX) / 2}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.bright}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle" letter-spacing="2">${escapeXml(shippedNote)}</text>
+  <text data-rbc-label="quiet-field" x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">QUIET FIELD</text>
   <text x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2 + 24).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(quietLabel)}</text>
-  <text x="${splitX.toFixed(1)}" y="102" fill="${pal.cap}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(last.tag)} · ${escapeXml(formatCoverDate(last.date))}</text>
+  <text data-rbc-lookat="1" data-rbc-label="turning-point" x="${splitX.toFixed(1)}" y="102" fill="${pal.cap}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">LAST RELEASE · ${escapeXml(last.tag)} · ${escapeXml(formatCoverDate(last.date))}</text>
 ${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal.title, 15)}
 `;
     return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
@@ -432,22 +444,30 @@ ${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal
     if (rt < t0 || rt > lastT) continue;
     const tx = xAt(rt);
     const tickEnd = bands.axisBaseline ?? yBot + 14;
-    ticks += `  <line data-rbc-role="axis" x1="${tx.toFixed(1)}" y1="${yBot}" x2="${tx.toFixed(1)}" y2="${tickEnd.toFixed(1)}" stroke="${pal.bright}" stroke-width="2"/>\n`;
+    const isLast = r.tag === last.tag && r.date === last.date;
+    ticks += `  <line data-rbc-role="axis" data-rbc-lineage="1"${isLast ? ' data-rbc-lookat="1"' : ""} x1="${tx.toFixed(1)}" y1="${yBot}" x2="${tx.toFixed(1)}" y2="${tickEnd.toFixed(1)}" stroke="${isLast ? pal.cap : pal.bright}" stroke-width="${isLast ? 3 : 2}"/>\n`;
   }
 
   const midX = (splitX + x1) / 2;
+  const leftMid = (x0 + splitX) / 2;
   const quietLabel = arc.daysSinceLastRelease !== undefined ? `${arc.daysSinceLastRelease} DAYS · NO RELEASE` : "NO RELEASE";
-  const titleSize = width === CARD_WIDTH_COVER_OG ? 36 : 26;
+  const titleSize = width >= 1100 ? 36 : 26;
+  const first = arc.firstRelease ?? firstRelease;
+  const shippedNote =
+    first && first.tag !== last.tag
+      ? `SHIPPED · ${first.tag} → ${last.tag}`
+      : "SHIPPED";
   const body = `
-  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}</text>
+  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}${arc.transition ? " · TRANSITION" : ""}</text>
   <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
   <rect class="rbc-field" x="${splitX.toFixed(1)}" y="110" width="${(x1 - splitX).toFixed(1)}" height="${(yBot - 90).toFixed(1)}" fill="${pal.field}"/>
   <line class="rbc-cut" x1="${splitX.toFixed(1)}" y1="110" x2="${splitX.toFixed(1)}" y2="${yBot + 20}" stroke="${pal.cut}" stroke-width="3"/>
   <path class="rbc-mass" d="${area}" fill="${pal.mass}" opacity="0.85"/>
   <path class="rbc-mass-stroke" d="${top}" fill="none" stroke="${pal.stroke}" stroke-width="3"/>
-${ticks}  <text x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">QUIET FIELD</text>
+${ticks}  <text data-rbc-label="shipped" x="${leftMid.toFixed(1)}" y="${(yTop + 18).toFixed(1)}" fill="${pal.bright}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle" letter-spacing="2">${escapeXml(shippedNote)}</text>
+  <text data-rbc-label="quiet-field" x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">QUIET FIELD</text>
   <text x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2 + 24).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(quietLabel)}</text>
-  <text x="${splitX.toFixed(1)}" y="102" fill="${pal.cap}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(last.tag)} · ${escapeXml(formatCoverDate(last.date))}</text>
+  <text data-rbc-lookat="1" data-rbc-label="turning-point" x="${splitX.toFixed(1)}" y="102" fill="${pal.cap}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">LAST RELEASE · ${escapeXml(last.tag)} · ${escapeXml(formatCoverDate(last.date))}</text>
 ${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal.title, 15)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
@@ -527,7 +547,7 @@ function renderSevered(arc: CoverArc, fullName: string, width: number, height: n
   <g class="rbc-chain">${blocks}  </g>
   <text data-rbc-role="axis" data-rbc-label="gap-from" x="${gapLeft.toFixed(1)}" y="${yFrom!.toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="${axisFont}" text-anchor="end">${escapeXml(anns[0]!.text)}</text>
   <text data-rbc-role="axis" data-rbc-label="gap-to" x="${gapRight.toFixed(1)}" y="${yTo!.toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="${axisFont}" text-anchor="start">${escapeXml(anns[1]!.text)}</text>
-  <text data-rbc-role="axis" data-rbc-label="last-release" x="${x1}" y="${yLast!.toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="${axisFont}" text-anchor="end">${escapeXml(anns[2]!.text)}</text>
+  <text data-rbc-role="axis" data-rbc-label="last-release" data-rbc-lookat="1" x="${x1}" y="${yLast!.toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="${axisFont}" text-anchor="end">${escapeXml(anns[2]!.text)}</text>
 ${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal.title, 14)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);

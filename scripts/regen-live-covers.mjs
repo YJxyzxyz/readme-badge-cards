@@ -15,7 +15,7 @@ const samples = [
   { repo: "debug-js/debug", slug: "debug" },
 ];
 
-const outDir = "previews/v0.5-cover";
+const outDir = process.env.COVER_PREVIEW_DIR || "previews/v0.5-cover";
 const publicDir = "public/covers";
 
 for (const s of samples) {

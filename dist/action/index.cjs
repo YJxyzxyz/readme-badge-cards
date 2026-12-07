@@ -71,8 +71,26 @@ function truncate(text, maxWidth, fontSize, bold = false) {
   }
   return chars.join("").trimEnd() + "\u2026";
 }
+var ABSOLUTE_DATE_TOKEN = /\(?((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}, \d{4})\)?[.,;:]?/g;
+function wrapTokens(text) {
+  const normalized = text.replace(/\s+/g, " ").trim();
+  if (!normalized) return [];
+  const tokens = [];
+  const re = new RegExp(ABSOLUTE_DATE_TOKEN.source, "g");
+  let last = 0;
+  for (const m of normalized.matchAll(re)) {
+    const at = m.index ?? 0;
+    const before = normalized.slice(last, at).trim();
+    if (before) tokens.push(...before.split(" ").filter(Boolean));
+    tokens.push(m[0]);
+    last = at + m[0].length;
+  }
+  const rest = normalized.slice(last).trim();
+  if (rest) tokens.push(...rest.split(" ").filter(Boolean));
+  return tokens;
+}
 function wrapText(text, maxWidth, fontSize, maxLines, bold = false) {
-  const words = text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  const words = wrapTokens(text);
   const lines = [];
   let current = "";
   for (const word of words) {
@@ -343,16 +361,34 @@ function placeReleaseXs(dates, x0, x1, t0, t1, blockW) {
 function utcToday(now) {
   return now.toISOString().slice(0, 10);
 }
-function classifyCoverStructure(releases, history, currentStars, now, opts = {}) {
+function hasPriorShipping(releases) {
+  if (releases.length < 3) return false;
+  const first = releases[0];
+  const last = releases[releases.length - 1];
+  const shippingSpan = daysBetween(first.date, last.date);
+  return shippingSpan >= 180;
+}
+function classifyCoverStructureDetailed(releases, history, currentStars, now, opts = {}) {
   const today = utcToday(now);
   const last = releases[releases.length - 1];
   const trailing = last ? daysBetween(last.date, today) : 0;
   const gap = findMaxReleaseGap(releases);
+  const prior = hasPriorShipping(releases);
   if (gap.days >= 365 && releases.length >= 6 && gap.days >= trailing) {
-    return "severed";
+    return {
+      structure: "severed",
+      reason: `internal gap ${gap.days}d \u2265365 between ${gap.from?.tag ?? "?"} and ${gap.to?.tag ?? "?"} (\u2265 trailing ${trailing}d; ${releases.length} releases)`,
+      transition: false
+    };
   }
-  if (last && trailing >= 365 && releases.length >= 3) {
-    return "split";
+  if (last && trailing >= 365 && prior) {
+    return {
+      structure: "split",
+      reason: `trailing silence ${trailing}d after ${last.tag} with prior shipping (${releases.length} releases, span \u2265180d)`,
+      transition: true
+    };
+  }
+  if (last && trailing >= 365 && !prior) {
   }
   const first = releases[0];
   const releaseAgeDays = first ? daysBetween(first.date, today) : void 0;
@@ -360,21 +396,56 @@ function classifyCoverStructure(releases, history, currentStars, now, opts = {})
   const historyAgeDays = historyTrustworthy ? history.length * 7 : void 0;
   const ageDays = releaseAgeDays ?? historyAgeDays;
   if (currentStars < 500) {
-    if (ageDays !== void 0 && ageDays < 500) return "maiden";
-    if (ageDays === void 0 && !opts.historyIncomplete) return "maiden";
+    if (ageDays !== void 0 && ageDays < 500) {
+      return {
+        structure: "maiden",
+        reason: `young/low-stars (stars=${currentStars}, age\u2248${ageDays}d)`,
+        transition: false
+      };
+    }
+    if (ageDays === void 0 && !opts.historyIncomplete) {
+      return {
+        structure: "maiden",
+        reason: `low stars (${currentStars}) without trustworthy age evidence`,
+        transition: false
+      };
+    }
   }
   if (releases.length > 0 && releases.length <= 3 && ageDays !== void 0 && ageDays < 400) {
-    return "maiden";
+    return {
+      structure: "maiden",
+      reason: `few releases (${releases.length}) and age\u2248${ageDays}d <400`,
+      transition: false
+    };
   }
   if (releases.length <= 2 && historyTrustworthy && history.length < 26 && currentStars < 2e3) {
-    return "maiden";
+    return {
+      structure: "maiden",
+      reason: `short trustworthy history (${history.length}w) and \u22642 releases`,
+      transition: false
+    };
   }
-  return "volume";
+  if (last && trailing >= 365 && !prior) {
+    return {
+      structure: "volume",
+      reason: `trailing quiet ${trailing}d but no prior-shipping evidence \u2014 not a split transition`,
+      transition: false
+    };
+  }
+  return {
+    structure: "volume",
+    reason: last ? `still shipping (trailing ${trailing}d after ${last.tag}; no severed/split/maiden rule matched)` : `continuous deck without release turning points`,
+    transition: false
+  };
 }
-function buildCoverSentence(structure, releases, currentStars, history, now) {
+function buildCoverSentence(structure, releases, currentStars, history, now, opts = {}) {
   const last = releases[releases.length - 1];
+  const first = releases[0];
   const gap = findMaxReleaseGap(releases);
   if (structure === "split" && last) {
+    if (opts.transition && first && first.tag !== last.tag) {
+      return `Used to ship, then quiet since ${last.tag} on ${formatCoverDate(last.date)}.`;
+    }
     return `Quiet since ${last.tag} on ${formatCoverDate(last.date)}.`;
   }
   if (structure === "severed" && gap.from && gap.to && gap.days > 0) {
@@ -383,6 +454,18 @@ function buildCoverSentence(structure, releases, currentStars, history, now) {
   if (structure === "maiden") {
     if (last) return `Maiden voyage: latest release ${last.tag} on ${formatCoverDate(last.date)}.`;
     return `Maiden voyage: ${currentStars.toLocaleString("en-US")} stars and climbing.`;
+  }
+  if (last && daysBetween(last.date, utcToday(now)) >= 365) {
+    const head = `Last release ${last.tag} on ${formatCoverDate(last.date)}`;
+    const n = releases.length;
+    if (n < 3) {
+      return `${head}; only ${n} ${n === 1 ? "release" : "releases"}, too few to call it a transition.`;
+    }
+    const span = first ? daysBetween(first.date, last.date) : void 0;
+    if (span !== void 0 && span < 180) {
+      return `${head}; releases spanned only ${span} days, too short to call it a transition.`;
+    }
+    return `${head}; no release since.`;
   }
   if (last) {
     return `Still shipping: ${last.tag} landed ${formatCoverDate(last.date)}.`;
@@ -397,19 +480,32 @@ function buildCoverArc(input) {
   const releases = [...input.releases].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.tag.localeCompare(b.tag));
   const { baseline, cumulative } = buildCumulative(input.history, input.currentStars);
   const historyIncomplete = Boolean(input.historyIncomplete) || input.history.length < 2;
-  const structure = classifyCoverStructure(releases, input.history, input.currentStars, now, {
+  const classified = classifyCoverStructureDetailed(releases, input.history, input.currentStars, now, {
     historyIncomplete
   });
   const gap = findMaxReleaseGap(releases);
   const last = releases[releases.length - 1];
+  const first = releases[0];
   const daysSinceLastRelease = last ? daysBetween(last.date, utcToday(now)) : void 0;
-  let sentence = buildCoverSentence(structure, releases, input.currentStars, input.history, now);
+  let sentence = buildCoverSentence(classified.structure, releases, input.currentStars, input.history, now, {
+    transition: classified.transition
+  });
   if (historyIncomplete && input.history.length < 52) {
     sentence = `${sentence} Star history incomplete.`;
   }
+  let turningFrom;
+  let turningTo;
+  if (classified.structure === "severed" && gap.from && gap.to) {
+    turningFrom = gap.from;
+    turningTo = gap.to;
+  } else if (classified.structure === "split" && last) {
+    turningFrom = last;
+  }
   return {
-    structure,
+    structure: classified.structure,
     sentence,
+    reason: classified.reason,
+    transition: classified.transition,
     baselineStars: baseline,
     cumulative,
     currentStars: input.currentStars,
@@ -418,7 +514,11 @@ function buildCoverArc(input) {
     historyPartial: historyIncomplete || input.history.length < 52,
     maxGapDays: gap.days || void 0,
     daysSinceLastRelease,
-    lastRelease: last
+    lastRelease: last,
+    firstRelease: first,
+    lookAt: last,
+    turningFrom,
+    turningTo
   };
 }
 
@@ -664,14 +764,21 @@ ${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal
 `;
   }
   let cap = "";
+  let lookAt = "";
   if (arc.lastRelease) {
     const lt = Date.parse(`${arc.lastRelease.date}T00:00:00Z`) / 1e3;
     const lx = Math.min(x1, Math.max(x0, xAt(lt)));
     const ly = yCum(arc.currentStars);
-    cap = `  <rect x="${(lx - 5).toFixed(1)}" y="${(ly - 14).toFixed(1)}" width="10" height="14" fill="${pal.cap}"/>
+    cap = `  <rect data-rbc-lookat="1" x="${(lx - 5).toFixed(1)}" y="${(ly - 14).toFixed(1)}" width="10" height="14" fill="${pal.cap}"/>
+`;
+    const label = `NOW \xB7 ${arc.lastRelease.tag} \xB7 ${formatCoverDate(arc.lastRelease.date)}`;
+    const nearRight = lx > x0 + (x1 - x0) * 0.72;
+    const labelX = nearRight ? Math.max(x0 + 4, lx - 12) : Math.min(x1 - 4, lx + 12);
+    const anchor = nearRight ? "end" : "start";
+    lookAt = `  <text data-rbc-role="axis" data-rbc-label="look-at" x="${labelX.toFixed(1)}" y="${Math.max(yTop + 14, ly - 18).toFixed(1)}" fill="${pal.cap}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="${anchor}">${escapeXml(label)}</text>
 `;
   }
-  const titleSize = width === CARD_WIDTH_COVER_OG ? 36 : 26;
+  const titleSize = width >= 1100 ? 36 : 26;
   const body = `
   <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("volume")}</text>
   <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
@@ -679,7 +786,7 @@ ${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal
   <path class="rbc-deck rbc-deck-stroke" d="${top}" fill="none" stroke="${pal.stroke}" stroke-width="3" stroke-linecap="round"/>
   <g class="rbc-cols" id="release-mass">
 ${cols}  </g>
-${years}${cap}${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal.title, 15)}
+${years}${cap}${lookAt}${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal.title, 15)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
 }
@@ -717,16 +824,18 @@ ${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal
     const quietLabel2 = arc.daysSinceLastRelease !== void 0 ? `${arc.daysSinceLastRelease} DAYS \xB7 NO RELEASE` : "NO RELEASE";
     const titleSize2 = width === CARD_WIDTH_COVER_OG ? 36 : 26;
     const leftW = Math.max(8, splitX - x0);
+    const firstTag = firstRelease.tag !== last.tag ? firstRelease : void 0;
+    const shippedNote2 = firstTag ? `SHIPPED \xB7 ${firstTag.tag} \u2192 ${last.tag}` : "SHIPPED";
     const body2 = `
-  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}</text>
+  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}${arc.transition ? " \xB7 TRANSITION" : ""}</text>
   <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize2}" font-weight="700">${escapeXml(fullName)}</text>
   <rect class="rbc-mass" x="${x0.toFixed(1)}" y="${yTop}" width="${leftW.toFixed(1)}" height="${(yBot - yTop).toFixed(1)}" fill="${pal.mass}" opacity="0.55"/>
   <rect class="rbc-field" x="${splitX.toFixed(1)}" y="110" width="${(x1 - splitX).toFixed(1)}" height="${(yBot - 90).toFixed(1)}" fill="${pal.field}"/>
   <line class="rbc-cut" x1="${splitX.toFixed(1)}" y1="110" x2="${splitX.toFixed(1)}" y2="${yBot + 20}" stroke="${pal.cut}" stroke-width="3"/>
-  <text x="${(x0 + splitX) / 2}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.bright}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle" letter-spacing="2">SHIPPED</text>
-  <text x="${midX2.toFixed(1)}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">QUIET FIELD</text>
+  <text data-rbc-label="shipped" x="${(x0 + splitX) / 2}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.bright}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle" letter-spacing="2">${escapeXml(shippedNote2)}</text>
+  <text data-rbc-label="quiet-field" x="${midX2.toFixed(1)}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">QUIET FIELD</text>
   <text x="${midX2.toFixed(1)}" y="${((yTop + yBot) / 2 + 24).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(quietLabel2)}</text>
-  <text x="${splitX.toFixed(1)}" y="102" fill="${pal.cap}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(last.tag)} \xB7 ${escapeXml(formatCoverDate(last.date))}</text>
+  <text data-rbc-lookat="1" data-rbc-label="turning-point" x="${splitX.toFixed(1)}" y="102" fill="${pal.cap}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">LAST RELEASE \xB7 ${escapeXml(last.tag)} \xB7 ${escapeXml(formatCoverDate(last.date))}</text>
 ${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal.title, 15)}
 `;
     return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body2, id);
@@ -759,22 +868,27 @@ ${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal
     if (rt < t0 || rt > lastT) continue;
     const tx = xAt(rt);
     const tickEnd = bands.axisBaseline ?? yBot + 14;
-    ticks += `  <line data-rbc-role="axis" x1="${tx.toFixed(1)}" y1="${yBot}" x2="${tx.toFixed(1)}" y2="${tickEnd.toFixed(1)}" stroke="${pal.bright}" stroke-width="2"/>
+    const isLast = r.tag === last.tag && r.date === last.date;
+    ticks += `  <line data-rbc-role="axis" data-rbc-lineage="1"${isLast ? ' data-rbc-lookat="1"' : ""} x1="${tx.toFixed(1)}" y1="${yBot}" x2="${tx.toFixed(1)}" y2="${tickEnd.toFixed(1)}" stroke="${isLast ? pal.cap : pal.bright}" stroke-width="${isLast ? 3 : 2}"/>
 `;
   }
   const midX = (splitX + x1) / 2;
+  const leftMid = (x0 + splitX) / 2;
   const quietLabel = arc.daysSinceLastRelease !== void 0 ? `${arc.daysSinceLastRelease} DAYS \xB7 NO RELEASE` : "NO RELEASE";
-  const titleSize = width === CARD_WIDTH_COVER_OG ? 36 : 26;
+  const titleSize = width >= 1100 ? 36 : 26;
+  const first = arc.firstRelease ?? firstRelease;
+  const shippedNote = first && first.tag !== last.tag ? `SHIPPED \xB7 ${first.tag} \u2192 ${last.tag}` : "SHIPPED";
   const body = `
-  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}</text>
+  <text x="${padX}" y="40" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">${structureLabel("split")}${arc.transition ? " \xB7 TRANSITION" : ""}</text>
   <text x="${padX}" y="84" fill="${pal.title}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="${titleSize}" font-weight="700">${escapeXml(fullName)}</text>
   <rect class="rbc-field" x="${splitX.toFixed(1)}" y="110" width="${(x1 - splitX).toFixed(1)}" height="${(yBot - 90).toFixed(1)}" fill="${pal.field}"/>
   <line class="rbc-cut" x1="${splitX.toFixed(1)}" y1="110" x2="${splitX.toFixed(1)}" y2="${yBot + 20}" stroke="${pal.cut}" stroke-width="3"/>
   <path class="rbc-mass" d="${area}" fill="${pal.mass}" opacity="0.85"/>
   <path class="rbc-mass-stroke" d="${top}" fill="none" stroke="${pal.stroke}" stroke-width="3"/>
-${ticks}  <text x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">QUIET FIELD</text>
+${ticks}  <text data-rbc-label="shipped" x="${leftMid.toFixed(1)}" y="${(yTop + 18).toFixed(1)}" fill="${pal.bright}" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle" letter-spacing="2">${escapeXml(shippedNote)}</text>
+  <text data-rbc-label="quiet-field" x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2).toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="14" text-anchor="middle" letter-spacing="3">QUIET FIELD</text>
   <text x="${midX.toFixed(1)}" y="${((yTop + yBot) / 2 + 24).toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(quietLabel)}</text>
-  <text x="${splitX.toFixed(1)}" y="102" fill="${pal.cap}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">${escapeXml(last.tag)} \xB7 ${escapeXml(formatCoverDate(last.date))}</text>
+  <text data-rbc-lookat="1" data-rbc-label="turning-point" x="${splitX.toFixed(1)}" y="102" fill="${pal.cap}" font-family="ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">LAST RELEASE \xB7 ${escapeXml(last.tag)} \xB7 ${escapeXml(formatCoverDate(last.date))}</text>
 ${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal.title, 15)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
@@ -846,7 +960,7 @@ function renderSevered(arc, fullName, width, height, theme, id) {
   <g class="rbc-chain">${blocks}  </g>
   <text data-rbc-role="axis" data-rbc-label="gap-from" x="${gapLeft.toFixed(1)}" y="${yFrom.toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="${axisFont}" text-anchor="end">${escapeXml(anns[0].text)}</text>
   <text data-rbc-role="axis" data-rbc-label="gap-to" x="${gapRight.toFixed(1)}" y="${yTo.toFixed(1)}" fill="${pal.muted}" font-family="ui-monospace, Menlo, monospace" font-size="${axisFont}" text-anchor="start">${escapeXml(anns[1].text)}</text>
-  <text data-rbc-role="axis" data-rbc-label="last-release" x="${x1}" y="${yLast.toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="${axisFont}" text-anchor="end">${escapeXml(anns[2].text)}</text>
+  <text data-rbc-role="axis" data-rbc-label="last-release" data-rbc-lookat="1" x="${x1}" y="${yLast.toFixed(1)}" fill="${pal.cut}" font-family="ui-monospace, Menlo, monospace" font-size="${axisFont}" text-anchor="end">${escapeXml(anns[2].text)}</text>
 ${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX * 2, pal.title, 14)}
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);

@@ -22,7 +22,7 @@
 
 ## 项目封面（`layout=cover`）
 
-主交付：用仓库自己的弧线形状当主角（持续发版的高台、上次发版后的安静留白、被空档切开的发版链），不是 stars/forks 统计行。
+主交付：用仓库自己的弧线形状当主角（持续发版的高台、曾经在发→后来静默的左实右空、被空档切开的发版链），不是 stars/forks 统计行。结构有硬边界；「曾经在发、后来静默」必须有 prior-shipping 证据，不会用残缺 star history 编造转折。发版谱系（链、空档、现在该看哪一版）写在**静态帧**上。
 
 ```markdown
 [![Project cover](https://readme-badge-cards.vercel.app/api/card?repo=owner/name&layout=cover&theme=dark)](https://github.com/owner/name)

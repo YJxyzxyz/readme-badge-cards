@@ -22,9 +22,9 @@ The images in this README are real fixture renders in [`assets/`](assets), so th
 
 ## Project cover (`layout=cover`)
 
-The main deliverable. Shape is the protagonist — not a stars/forks stats row. Three structures (examples):
+The main deliverable. Shape is the protagonist — not a stars/forks stats row. Classification uses hard boundaries (volume / split transition / severed / maiden). A quiet present is a **transition** only with prior-shipping evidence. Turning-point lineage (release chain, quiet gaps, which line to look at now) is readable on the **static frame** itself.
 
-| Volume (still shipping) | Split (quiet after last release) | Severed chain (cut by silence) |
+| Volume (still shipping) | Split · transition (used to ship → quiet) | Severed chain (cut by silence) |
 | --- | --- | --- |
 | <img src="assets/card-cover-marked.svg" width="280" alt="marked cover" /> | <img src="assets/card-cover-clsx.svg" width="280" alt="clsx cover" /> | <img src="assets/card-cover-debug.svg" width="280" alt="debug cover" /> |
 
