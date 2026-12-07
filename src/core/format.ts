@@ -113,9 +113,33 @@ export function truncate(text: string, maxWidth: number, fontSize: number, bold 
   return chars.join("").trimEnd() + "…";
 }
 
+/**
+ * Tokenize for wrapping, keeping English absolute dates (`May 31, 2024`) — including
+ * surrounding parentheses / trailing punctuation — as a single unbreakable token.
+ */
+const ABSOLUTE_DATE_TOKEN = /\(?((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}, \d{4})\)?[.,;:]?/g;
+
+export function wrapTokens(text: string): string[] {
+  const normalized = text.replace(/\s+/g, " ").trim();
+  if (!normalized) return [];
+  const tokens: string[] = [];
+  const re = new RegExp(ABSOLUTE_DATE_TOKEN.source, "g");
+  let last = 0;
+  for (const m of normalized.matchAll(re)) {
+    const at = m.index ?? 0;
+    const before = normalized.slice(last, at).trim();
+    if (before) tokens.push(...before.split(" ").filter(Boolean));
+    tokens.push(m[0]);
+    last = at + m[0].length;
+  }
+  const rest = normalized.slice(last).trim();
+  if (rest) tokens.push(...rest.split(" ").filter(Boolean));
+  return tokens;
+}
+
 /** Greedy word wrap into at most `maxLines` lines; the last line is ellipsised if text remains. */
 export function wrapText(text: string, maxWidth: number, fontSize: number, maxLines: number, bold = false): string[] {
-  const words = text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  const words = wrapTokens(text);
   const lines: string[] = [];
   let current = "";
 

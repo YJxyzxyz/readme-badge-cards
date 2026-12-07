@@ -27,3 +27,13 @@ Release ticks / chain, quiet gaps, and `data-rbc-lookat` mark which line to look
 ## Files
 
 Live renders: `live-{marked,clsx,debug}-cover(.og).{svg,png}` (generated via `scripts/regen-live-covers.mjs` into this folder after copy from `previews/v0.5-cover` paths or regen).
+
+## Caption copy (follow-up)
+
+Volume + trailing silence ≥365d is **not** a transition, and the sentence must not say “Still shipping”:
+
+- fewer than 3 releases: `Last release {tag} on {date}; only N releases, too few to call it a transition.`
+- 3+ releases whose first→last span is under 180d: `…; releases spanned only N days, too short to call it a transition.`
+- otherwise: `Last release {tag} on {date}; no release since.`
+
+Absolute dates in captions (`May 31, 2024`) are unbreakable wrap tokens, so the 840px debug sentence no longer splits a date across lines.

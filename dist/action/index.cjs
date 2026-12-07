@@ -71,8 +71,26 @@ function truncate(text, maxWidth, fontSize, bold = false) {
   }
   return chars.join("").trimEnd() + "\u2026";
 }
+var ABSOLUTE_DATE_TOKEN = /\(?((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}, \d{4})\)?[.,;:]?/g;
+function wrapTokens(text) {
+  const normalized = text.replace(/\s+/g, " ").trim();
+  if (!normalized) return [];
+  const tokens = [];
+  const re = new RegExp(ABSOLUTE_DATE_TOKEN.source, "g");
+  let last = 0;
+  for (const m of normalized.matchAll(re)) {
+    const at = m.index ?? 0;
+    const before = normalized.slice(last, at).trim();
+    if (before) tokens.push(...before.split(" ").filter(Boolean));
+    tokens.push(m[0]);
+    last = at + m[0].length;
+  }
+  const rest = normalized.slice(last).trim();
+  if (rest) tokens.push(...rest.split(" ").filter(Boolean));
+  return tokens;
+}
 function wrapText(text, maxWidth, fontSize, maxLines, bold = false) {
-  const words = text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  const words = wrapTokens(text);
   const lines = [];
   let current = "";
   for (const word of words) {
@@ -436,6 +454,18 @@ function buildCoverSentence(structure, releases, currentStars, history, now, opt
   if (structure === "maiden") {
     if (last) return `Maiden voyage: latest release ${last.tag} on ${formatCoverDate(last.date)}.`;
     return `Maiden voyage: ${currentStars.toLocaleString("en-US")} stars and climbing.`;
+  }
+  if (last && daysBetween(last.date, utcToday(now)) >= 365) {
+    const head = `Last release ${last.tag} on ${formatCoverDate(last.date)}`;
+    const n = releases.length;
+    if (n < 3) {
+      return `${head}; only ${n} ${n === 1 ? "release" : "releases"}, too few to call it a transition.`;
+    }
+    const span = first ? daysBetween(first.date, last.date) : void 0;
+    if (span !== void 0 && span < 180) {
+      return `${head}; releases spanned only ${span} days, too short to call it a transition.`;
+    }
+    return `${head}; no release since.`;
   }
   if (last) {
     return `Still shipping: ${last.tag} landed ${formatCoverDate(last.date)}.`;

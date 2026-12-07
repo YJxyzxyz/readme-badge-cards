@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { escapeXml, estimateWidth, formatCountLabel, formatNumber, formatUtcDate, timeAgo, truncate, wrapText } from "../src/core/format.js";
+import { escapeXml, estimateWidth, formatCountLabel, formatNumber, formatUtcDate, timeAgo, truncate, wrapText, wrapTokens } from "../src/core/format.js";
 
 describe("formatNumber", () => {
   it.each([
@@ -96,5 +96,25 @@ describe("text measuring", () => {
   it("breaks long unspaced tokens", () => {
     const lines = wrapText("x".repeat(200), 100, 14, 3);
     expect(lines).toHaveLength(3);
+  });
+
+  it("keeps an absolute date (and its surrounding punctuation) as one wrap token", () => {
+    expect(wrapTokens("Cut between 4.3.4 (Mar 17, 2022) and 4.3.5 (May 31, 2024).")).toEqual([
+      "Cut", "between", "4.3.4", "(Mar 17, 2022)", "and", "4.3.5", "(May 31, 2024).",
+    ]);
+  });
+
+  it("does not split a date like May 31, 2024 across wrap lines", () => {
+    // Matches the 840px cover caption band: padX=48, usable=(840-96)*0.92, font 14 bold.
+    const sentence =
+      "Cut by silence: 806 days with no release between 4.3.4 (Mar 17, 2022) and 4.3.5 (May 31, 2024).";
+    const lines = wrapText(sentence, Math.max(120, Math.floor((840 - 48 * 2) * 0.92)), 14, 3, true);
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.join(" | ")).toContain("Mar 17, 2022");
+    expect(lines.join(" | ")).toContain("May 31, 2024");
+    for (const line of lines) {
+      expect(line).not.toMatch(/,\s*$/); // no hanging "May 31,"
+      expect(line).not.toMatch(/^\d{4}/); // no orphan year at the start of a line
+    }
   });
 });

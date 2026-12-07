@@ -55,6 +55,49 @@ describe("cover data helpers", () => {
     expect(detailed.transition).toBe(false);
   });
 
+  it("does not say Still shipping after a year of silence with fewer than 3 releases", () => {
+    const releases: CoverRelease[] = [
+      { tag: "v0.1.0", date: "2021-03-01" },
+      { tag: "v0.1.1", date: "2021-03-04" },
+    ];
+    const arc = buildCoverArc({
+      history: [],
+      releases,
+      currentStars: 4200,
+      now: new Date("2026-12-05T00:00:00Z"),
+      historyIncomplete: true,
+    });
+    expect(arc.structure).toBe("volume");
+    expect(arc.transition).toBe(false);
+    expect(arc.sentence).toBe(
+      "Last release v0.1.1 on Mar 4, 2021; only 2 releases, too few to call it a transition. Star history incomplete.",
+    );
+    expect(arc.sentence).not.toMatch(/Still shipping/);
+  });
+
+  it("does not say Still shipping after a year of silence when 3+ releases span under 180 days", () => {
+    const releases: CoverRelease[] = [
+      { tag: "v0.1.0", date: "2024-01-01" },
+      { tag: "v0.1.1", date: "2024-01-15" },
+      { tag: "v0.2.0", date: "2024-03-01" },
+    ];
+    const arc = buildCoverArc({
+      history: [],
+      releases,
+      currentStars: 8000,
+      now: new Date("2026-12-05T00:00:00Z"),
+      historyIncomplete: true,
+    });
+    expect(arc.structure).toBe("volume");
+    expect(arc.transition).toBe(false);
+    expect(hasPriorShipping(releases)).toBe(false);
+    expect(daysBetween("2024-01-01", "2024-03-01")).toBe(60);
+    expect(arc.sentence).toBe(
+      "Last release v0.2.0 on Mar 1, 2024; releases spanned only 60 days, too short to call it a transition. Star history incomplete.",
+    );
+    expect(arc.sentence).not.toMatch(/Still shipping/);
+  });
+
   it("does not invent a transition from incomplete history alone", () => {
     // Incomplete history + trailing quiet but only two close releases → not split.
     const releases: CoverRelease[] = [
@@ -352,6 +395,14 @@ describe("cover render", () => {
     // Multi-line wrap via sentenceBlock — long absolute-date sentence stays fully present.
     expect(svg).toMatch(/Mar 17, 2022/);
     expect(svg).toMatch(/May 31, 2024/);
+    const captions = [...svg.matchAll(/<text data-rbc-role="caption"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]!);
+    expect(captions.length).toBeGreaterThanOrEqual(2);
+    expect(captions.join(" ")).toContain("Mar 17, 2022");
+    expect(captions.join(" ")).toContain("May 31, 2024");
+    for (const line of captions) {
+      expect(line).not.toMatch(/,\s*$/);
+      expect(line).not.toMatch(/^\d{4}/);
+    }
     const textTags = [...svg.matchAll(/<text [^>]*font-weight="600"/g)];
     expect(textTags.length).toBeGreaterThanOrEqual(2);
   });

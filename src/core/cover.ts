@@ -307,7 +307,21 @@ export function buildCoverSentence(
     if (last) return `Maiden voyage: latest release ${last.tag} on ${formatCoverDate(last.date)}.`;
     return `Maiden voyage: ${currentStars.toLocaleString("en-US")} stars and climbing.`;
   }
-  // volume / still shipping — never invent a turning point.
+  // volume / still shipping — never invent a turning point, and never say
+  // "still shipping" when the last release is already a year in the past.
+  // This path is the non-transition leftover (no prior-shipping evidence).
+  if (last && daysBetween(last.date, utcToday(now)) >= 365) {
+    const head = `Last release ${last.tag} on ${formatCoverDate(last.date)}`;
+    const n = releases.length;
+    if (n < 3) {
+      return `${head}; only ${n} ${n === 1 ? "release" : "releases"}, too few to call it a transition.`;
+    }
+    const span = first ? daysBetween(first.date, last.date) : undefined;
+    if (span !== undefined && span < 180) {
+      return `${head}; releases spanned only ${span} days, too short to call it a transition.`;
+    }
+    return `${head}; no release since.`;
+  }
   if (last) {
     return `Still shipping: ${last.tag} landed ${formatCoverDate(last.date)}.`;
   }

@@ -57,7 +57,7 @@
   <text data-rbc-role="axis" data-rbc-label="gap-from" x="506.3" y="300.0" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">4.3.4 · Mar 17, 2022</text>
   <text data-rbc-role="axis" data-rbc-label="gap-to" x="683.8" y="300.0" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="start">4.3.5 · May 31, 2024</text>
   <text data-rbc-role="axis" data-rbc-label="last-release" data-rbc-lookat="1" x="792" y="320.0" fill="#34d399" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="end">last 4.4.3 · Sep 13, 2025</text>
-  <text data-rbc-role="caption" x="48" y="399" fill="#a7f3d0" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="14" font-weight="600">Cut by silence: 806 days with no release between 4.3.4 (Mar 17, 2022) and 4.3.5 (May 31,</text>
-  <text data-rbc-role="caption" x="48" y="418" fill="#a7f3d0" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="14" font-weight="600">2024).</text>
+  <text data-rbc-role="caption" x="48" y="399" fill="#a7f3d0" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="14" font-weight="600">Cut by silence: 806 days with no release between 4.3.4 (Mar 17, 2022) and 4.3.5</text>
+  <text data-rbc-role="caption" x="48" y="418" fill="#a7f3d0" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="14" font-weight="600">(May 31, 2024).</text>
 
 </svg>
