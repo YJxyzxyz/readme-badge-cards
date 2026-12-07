@@ -12,7 +12,7 @@
  * exactly one camera of that scene.
  */
 import { findMaxReleaseGap, placeReleaseXs, type CoverArc, type CoverStructure } from "./cover.js";
-import { buildStrata, refitStrata, type Stratum } from "./cover-strata.js";
+import { BASELINE_BAND, buildStrata, type Stratum } from "./cover-strata.js";
 
 export type Vec3 = [number, number, number];
 
@@ -44,8 +44,10 @@ export interface MeshFace {
   stratum?: "baseline" | number;
   /** Releases in that year (0 for baseline); drives light/dark tone. */
   releases?: number;
-  /** 0..1 light/dark from release count (baseline is 0). */
+  /** 0..1 stepped rank of this year's release count (shipping years only). */
   tone?: number;
+  /** Year shipped nothing — paint with the quiet-grey fill. */
+  quiet?: boolean;
 }
 
 export type TickKind = "quarter" | "year" | "layer-seam" | "year-seam";
@@ -297,86 +299,186 @@ function stripTerrain(
 /** z divisions used to shade side caps darker toward the back (per-quad lighting). */
 export const SIDE_Z_DIVS: number[] = [-DECK_DEPTH, -13.5, -9, -4.5, 0];
 
-function stamp(f: MeshFace | null, s: import("./cover-strata.js").Stratum): MeshFace | null {
-  return f ? { ...f, stratum: s.key, releases: s.releases, tone: s.tone } : null;
+function stamp(f: MeshFace | null, s: Stratum): MeshFace | null {
+  return f ? { ...f, stratum: s.key, releases: s.releases, tone: s.tone, quiet: s.quiet } : null;
+}
+
+function zCaps(x: number, y0: number, y1: number, side: "left" | "right", role: FaceRole, part: MeshPart, zDivs: number[]): MeshFace[] {
+  const outward: Vec3 = side === "left" ? [-1, 0, 0] : [1, 0, 0];
+  const out: MeshFace[] = [];
+  for (let i = 0; i < zDivs.length - 1; i++) {
+    const za = zDivs[i]!;
+    const zb = zDivs[i + 1]!;
+    const pts: Vec3[] =
+      side === "left"
+        ? [[x, y0, za], [x, y0, zb], [x, y1, zb], [x, y1, za]]
+        : [[x, y0, za], [x, y1, za], [x, y1, zb], [x, y0, zb]];
+    const f = face(pts, outward, role, part);
+    if (f) out.push(f);
+  }
+  return out;
+}
+
+/** Clip year segments to a mass [xMin, xMax]; first/last overlapping years pad to the mass ends so there are no gaps. */
+export function clipYearSpans(
+  years: Stratum[],
+  xAt: (t: number) => number,
+  xMin: number,
+  xMax: number,
+): { s: Stratum; x0: number; x1: number }[] {
+  const raw = years
+    .map((s) => ({ s, x0: xAt(s.tStart), x1: xAt(s.tEnd) }))
+    .filter((r) => r.x1 > xMin + 1e-4 && r.x0 < xMax - 1e-4)
+    .map((r) => ({ ...r, x0: Math.max(xMin, r.x0), x1: Math.min(xMax, r.x1) }))
+    .filter((r) => r.x1 - r.x0 > 1e-4);
+  if (!raw.length) return raw;
+  raw[0]!.x0 = xMin;
+  raw[raw.length - 1]!.x1 = xMax;
+  return raw;
 }
 
 /**
- * Front / back / end-cap walls for a sediment stack. A layer only exists for
- * x >= xAt(tStart) (wedding-cake): later years are deposited on top, starting
- * when they begin. End caps are split along SIDE_Z_DIVS so the side is a real
- * depth gradient, not a flat fill.
+ * Front / back / end-cap walls as full-height vertical year segments, plus a
+ * thin full-width baseline foot. No wedding-cake steps: every year band runs
+ * from the deck top down to the baseline, solid-filled, with no gaps.
+ * End caps are split along SIDE_Z_DIVS so the side is a real depth gradient.
  */
-export function emitStrataWalls(opts: {
-  strata: import("./cover-strata.js").Stratum[];
+export function emitYearWalls(opts: {
+  strata: Stratum[];
   xMin: number;
   xMax: number;
   z0: number;
   z1: number;
   xAt: (t: number) => number;
   deckAt: (x: number) => number;
+  yBase: number;
+  baseTop: number;
   part: MeshPart;
-  roleFor: (s: import("./cover-strata.js").Stratum) => FaceRole;
+  roleFor: (s: Stratum) => FaceRole;
   front?: boolean;
   back?: boolean;
   left?: boolean;
   right?: boolean;
   zDivs?: number[];
+  sampleXs?: number[];
+  /** When false, skip the thin baseline foot (e.g. a sunk quiet field). */
+  baseline?: boolean;
 }): MeshFace[] {
   const zDivs = opts.zDivs ?? SIDE_Z_DIVS;
   const faces: MeshFace[] = [];
-  const yTop = (s: import("./cover-strata.js").Stratum, x: number) => Math.min(s.y1, opts.deckAt(x));
+  const years = opts.strata.filter((s) => s.key !== "baseline");
+  const baseline = opts.strata.find((s) => s.key === "baseline");
+  const spans = clipYearSpans(years, opts.xAt, opts.xMin, opts.xMax);
+  const sampleXs = [...(opts.sampleXs ?? [])].sort((a, b) => a - b);
 
-  for (const s of opts.strata) {
-    const xStart = Math.max(opts.xMin, opts.xAt(s.tStart));
-    const xEnd = opts.xMax;
-    if (xEnd - xStart <= 1e-4) continue;
-    const role = opts.roleFor(s);
-    const xs = [xStart];
-    const mid = (xStart + xEnd) / 2;
-    if (mid - xStart > 2 && xEnd - mid > 2) xs.push(mid);
-    xs.push(xEnd);
-    const emitWall = (z: number, outward: Vec3, front: boolean) => {
-      for (let i = 0; i < xs.length - 1; i++) {
-        const xa = xs[i]!;
-        const xb = xs[i + 1]!;
-        const ha = yTop(s, xa);
-        const hb = yTop(s, xb);
-        if (ha - s.y0 <= 0.03 && hb - s.y0 <= 0.03) continue;
-        const ya = Math.max(s.y0, ha);
-        const yb = Math.max(s.y0, hb);
-        const pts: Vec3[] = front
-          ? [[xa, s.y0, z], [xb, s.y0, z], [xb, yb, z], [xa, ya, z]]
-          : [[xa, s.y0, z], [xa, ya, z], [xb, yb, z], [xb, s.y0, z]];
-        const f = stamp(face(pts, outward, role, opts.part), s);
-        if (f) faces.push(f);
-      }
-    };
-    if (opts.front !== false) emitWall(opts.z1, [0, 0, 1], true);
-    if (opts.back !== false) emitWall(opts.z0, [0, 0, -1], false);
-  }
+  const xsFor = (x0: number, x1: number): number[] => {
+    const xs = [x0];
+    for (const x of sampleXs) {
+      if (x > x0 + 0.04 && x < x1 - 0.04) xs.push(x);
+    }
+    xs.push(x1);
+    return xs;
+  };
 
-  const capAt = (x: number, side: "left" | "right") => {
-    const outward: Vec3 = side === "left" ? [-1, 0, 0] : [1, 0, 0];
-    for (const s of opts.strata) {
-      if (opts.xAt(s.tStart) > x + 1e-4) continue;
-      const y1 = yTop(s, x);
-      if (y1 - s.y0 <= 0.03) continue;
-      const role = opts.roleFor(s);
-      for (let i = 0; i < zDivs.length - 1; i++) {
-        const za = zDivs[i]!;
-        const zb = zDivs[i + 1]!;
-        const pts: Vec3[] =
-          side === "left"
-            ? [[x, s.y0, za], [x, s.y0, zb], [x, y1, zb], [x, y1, za]]
-            : [[x, s.y0, za], [x, y1, za], [x, y1, zb], [x, s.y0, zb]];
-        const f = stamp(face(pts, outward, role, opts.part), s);
-        if (f) faces.push(f);
-      }
+  const emitSloped = (x0: number, x1: number, yBottom: number, s: Stratum, z: number, outward: Vec3, front: boolean, role: FaceRole) => {
+    const xs = xsFor(x0, x1);
+    for (let i = 0; i < xs.length - 1; i++) {
+      const xa = xs[i]!;
+      const xb = xs[i + 1]!;
+      const ha = Math.max(yBottom + 0.04, opts.deckAt(xa));
+      const hb = Math.max(yBottom + 0.04, opts.deckAt(xb));
+      const pts: Vec3[] = front
+        ? [[xa, yBottom, z], [xb, yBottom, z], [xb, hb, z], [xa, ha, z]]
+        : [[xa, yBottom, z], [xa, ha, z], [xb, hb, z], [xb, yBottom, z]];
+      const f = stamp(face(pts, outward, role, opts.part), s);
+      if (f) faces.push(f);
     }
   };
-  if (opts.left) capAt(opts.xMin, "left");
-  if (opts.right) capAt(opts.xMax, "right");
+
+  const emitFlat = (x0: number, x1: number, y0: number, y1: number, s: Stratum, z: number, outward: Vec3, front: boolean, role: FaceRole) => {
+    const pts: Vec3[] = front
+      ? [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]]
+      : [[x0, y0, z], [x0, y1, z], [x1, y1, z], [x1, y0, z]];
+    const f = stamp(face(pts, outward, role, opts.part), s);
+    if (f) faces.push(f);
+  };
+
+  // Thin baseline foot, full width of this mass (flat top).
+  if (opts.baseline !== false && baseline && opts.baseTop - opts.yBase > 0.05) {
+    const s = baseline;
+    const role: FaceRole = "baseline";
+    if (opts.front !== false) emitFlat(opts.xMin, opts.xMax, opts.yBase, opts.baseTop, s, opts.z1, [0, 0, 1], true, role);
+    if (opts.back !== false) emitFlat(opts.xMin, opts.xMax, opts.yBase, opts.baseTop, s, opts.z0, [0, 0, -1], false, role);
+    if (opts.left) faces.push(...zCaps(opts.xMin, opts.yBase, opts.baseTop, "left", role, opts.part, zDivs).map((f) => stamp(f, s)!).filter(Boolean));
+    if (opts.right) faces.push(...zCaps(opts.xMax, opts.yBase, opts.baseTop, "right", role, opts.part, zDivs).map((f) => stamp(f, s)!).filter(Boolean));
+  }
+
+  for (const { s, x0, x1 } of spans) {
+    const role = opts.roleFor(s);
+    if (opts.front !== false) emitSloped(x0, x1, opts.baseTop, s, opts.z1, [0, 0, 1], true, role);
+    if (opts.back !== false) emitSloped(x0, x1, opts.baseTop, s, opts.z0, [0, 0, -1], false, role);
+  }
+
+  if (spans.length) {
+    if (opts.left) {
+      const first = spans[0]!;
+      const y1 = Math.max(opts.baseTop + 0.04, opts.deckAt(opts.xMin));
+      faces.push(
+        ...zCaps(opts.xMin, opts.baseTop, y1, "left", opts.roleFor(first.s), opts.part, zDivs)
+          .map((f) => stamp(f, first.s)!)
+          .filter(Boolean),
+      );
+    }
+    if (opts.right) {
+      const last = spans[spans.length - 1]!;
+      const y1 = Math.max(opts.baseTop + 0.04, opts.deckAt(opts.xMax));
+      faces.push(
+        ...zCaps(opts.xMax, opts.baseTop, y1, "right", opts.roleFor(last.s), opts.part, zDivs)
+          .map((f) => stamp(f, last.s)!)
+          .filter(Boolean),
+      );
+    }
+  }
+  return faces;
+}
+
+/** Plain unsegmented walls (incomplete history: no invented years). */
+export function emitPlainWalls(opts: {
+  xMin: number;
+  xMax: number;
+  z0: number;
+  z1: number;
+  deckAt: (x: number) => number;
+  yBase: number;
+  part: MeshPart;
+  role: FaceRole;
+  front?: boolean;
+  back?: boolean;
+  left?: boolean;
+  right?: boolean;
+  zDivs?: number[];
+  sampleXs?: number[];
+}): MeshFace[] {
+  const zDivs = opts.zDivs ?? SIDE_Z_DIVS;
+  const faces: MeshFace[] = [];
+  const xs = [opts.xMin, ...(opts.sampleXs ?? []).filter((x) => x > opts.xMin + 0.04 && x < opts.xMax - 0.04), opts.xMax];
+  const emit = (z: number, outward: Vec3, front: boolean) => {
+    for (let i = 0; i < xs.length - 1; i++) {
+      const xa = xs[i]!;
+      const xb = xs[i + 1]!;
+      const ha = opts.deckAt(xa);
+      const hb = opts.deckAt(xb);
+      const pts: Vec3[] = front
+        ? [[xa, opts.yBase, z], [xb, opts.yBase, z], [xb, hb, z], [xa, ha, z]]
+        : [[xa, opts.yBase, z], [xa, ha, z], [xb, hb, z], [xb, opts.yBase, z]];
+      const f = face(pts, outward, opts.role, opts.part);
+      if (f) faces.push(f);
+    }
+  };
+  if (opts.front !== false) emit(opts.z1, [0, 0, 1], true);
+  if (opts.back !== false) emit(opts.z0, [0, 0, -1], false);
+  if (opts.left) faces.push(...zCaps(opts.xMin, opts.yBase, opts.deckAt(opts.xMin), "left", opts.role, opts.part, zDivs));
+  if (opts.right) faces.push(...zCaps(opts.xMax, opts.yBase, opts.deckAt(opts.xMax), "right", opts.role, opts.part, zDivs));
   return faces;
 }
 
@@ -398,26 +500,23 @@ export function deckTicks(t0: number, t1: number, xAt: (t: number) => number, yA
 }
 
 export function wallSeams(
-  strata: import("./cover-strata.js").Stratum[],
+  strata: Stratum[],
   xAt: (t: number) => number,
   xMin: number,
   xMax: number,
   deckAt: (x: number) => number,
+  yBottom: number,
   z = 0,
 ): CoverTick[] {
   const ticks: CoverTick[] = [];
-  for (const s of strata) {
-    const xStart = Math.max(xMin, xAt(s.tStart));
-    if (xMax - xStart <= 1e-4) continue;
-    // Horizontal seam at the top of this layer (front face), clipped to where the deck still covers it.
-    if (deckAt((xStart + xMax) / 2) >= s.y1 - 0.02) {
-      ticks.push({ a: [xStart, s.y1, z], b: [xMax, s.y1, z], kind: "layer-seam" });
-    }
-    if (s.key !== "baseline") {
-      const x = Math.max(xMin, Math.min(xMax, xAt(s.tStart)));
-      const y1 = Math.min(s.y1, deckAt(x));
-      ticks.push({ a: [x, s.y0, z], b: [x, Math.max(s.y0, y1), z], kind: "year-seam" });
-    }
+  const years = strata.filter((s) => s.key !== "baseline");
+  const spans = clipYearSpans(years, xAt, xMin, xMax);
+  // Vertical seams at interior year joints (aligned with Jan 1 year ticks). Skip the mass ends.
+  for (const sp of spans.slice(1)) {
+    const x = sp.x0;
+    if (x <= xMin + 1e-4 || x >= xMax - 1e-4) continue;
+    const y1 = Math.max(yBottom, deckAt(x));
+    ticks.push({ a: [x, yBottom, z], b: [x, y1, z], kind: "year-seam" });
   }
   return ticks;
 }
@@ -427,7 +526,6 @@ export function wallSeams(
 function volumeMesh(arc: CoverArc, now: Date): CoverMesh {
   const hist = arc.history;
   const yBase = -3;
-  const yTopMax = 22;
   const t0 = hist.length ? hist[0]!.week : dayT(arc.firstRelease?.date ?? now.toISOString().slice(0, 10));
   const t1 = hist.length ? hist[hist.length - 1]!.week : now.getTime() / 1000;
   const xAt = (t: number) => ((t - t0) / Math.max(1, t1 - t0)) * WORLD_X;
@@ -440,12 +538,14 @@ function volumeMesh(arc: CoverArc, now: Date): CoverMesh {
     t0,
     t1,
     yBase,
-    yTop: yTopMax,
     historyTrustworthy: trustworthy,
   });
-  const baseTop = strata[0]?.y1 ?? (yBase + 5);
-  // Deck height tracks the same scale as the stack: cumulative stars → y.
-  const hOf = (c: number) => yBase + (Math.max(0, c) / cMax) * (yTopMax - yBase);
+  const baseTop = yBase + BASELINE_BAND;
+  // Star growth lives only on the deck-top rise, above a thin baseline foot.
+  const bodyMin = 6;
+  const growthH = 16;
+  const grown = Math.max(1e-6, cMax - arc.baselineStars);
+  const hOf = (c: number) => baseTop + bodyMin + (Math.max(0, c - arc.baselineStars) / grown) * growthH;
   const cumAt = cumAtFactory(arc);
 
   const faces: MeshFace[] = [];
@@ -453,27 +553,49 @@ function volumeMesh(arc: CoverArc, now: Date): CoverMesh {
   if (trustworthy) {
     samples = downsample(hist.map((w, i) => [xAt(w.week), hOf(arc.cumulative[i]!)] as [number, number]), 90);
   } else {
-    samples = [[0, baseTop], [WORLD_X, baseTop]]; // flat: no invented growth when history is missing
+    samples = [[0, baseTop + bodyMin], [WORLD_X, baseTop + bodyMin]]; // flat: no invented growth
   }
-  // Tops only — front and end caps are the sediment walls.
+  // Tops only — front and end caps are the year-segment walls.
   faces.push(...stripTerrain(samples, yBase, "deck", "plateau", { front: false, back: false, left: false, right: false }));
-  const deckAt = (x: number) => sampleHeight(samples, x, baseTop);
+  const deckAt = (x: number) => sampleHeight(samples, x, baseTop + bodyMin);
+  const sampleXs = samples.map((p) => p[0]);
 
-  faces.push(
-    ...emitStrataWalls({
-      strata,
-      xMin: 0,
-      xMax: WORLD_X,
-      z0: -DECK_DEPTH,
-      z1: 0,
-      xAt,
-      deckAt,
-      part: "plateau",
-      roleFor: (st) => (st.key === "baseline" ? "baseline" : "deck"),
-      left: true,
-      right: true,
-    }),
-  );
+  if (trustworthy) {
+    faces.push(
+      ...emitYearWalls({
+        strata,
+        xMin: 0,
+        xMax: WORLD_X,
+        z0: -DECK_DEPTH,
+        z1: 0,
+        xAt,
+        deckAt,
+        yBase,
+        baseTop,
+        part: "plateau",
+        roleFor: () => "deck",
+        left: true,
+        right: true,
+        sampleXs,
+      }),
+    );
+  } else {
+    faces.push(
+      ...emitPlainWalls({
+        xMin: 0,
+        xMax: WORLD_X,
+        z0: -DECK_DEPTH,
+        z1: 0,
+        deckAt,
+        yBase,
+        part: "plateau",
+        role: "deck",
+        left: true,
+        right: true,
+        sampleXs,
+      }),
+    );
+  }
   void cumAt;
 
   // Monthly release columns standing on the deck; current year lit.
@@ -516,14 +638,13 @@ function volumeMesh(arc: CoverArc, now: Date): CoverMesh {
   return {
     structure: "volume",
     faces,
-    anchors: { lookAt, baseline: [1.5, (yBase + baseTop) / 2, 0] },
+    anchors: { lookAt, baseline: [1.5, (yBase + baseTop) / 2, 0] },  // mid-height of the thin foot
     years: yearTicks(t0, t1, xAt, (x) => deckAt(x)),
     turning: {},
     floorY: yBase,
-    ticks: [
-      ...deckTicks(t0, t1, xAt, (x) => deckAt(x)),
-      ...wallSeams(strata, xAt, 0, WORLD_X, deckAt),
-    ],
+    ticks: trustworthy
+      ? [...deckTicks(t0, t1, xAt, (x) => deckAt(x)), ...wallSeams(strata, xAt, 0, WORLD_X, deckAt, baseTop)]
+      : [...deckTicks(t0, t1, xAt, (x) => deckAt(x))],
     strata,
   };
 }
@@ -543,7 +664,6 @@ function splitMesh(arc: CoverArc, now: Date): CoverMesh {
   const cumAt = cumAtFactory(arc);
   const c0 = cumAt(t0);
   const c1 = Math.max(c0 + 1, cumAt(lastT));
-  const yTopMax = 4 + 10;
   const hOf = (c: number) => 4 + ((c - c0) / (c1 - c0)) * 10;
   const trustworthy = hist.length >= 2;
   const allStrata = buildStrata({
@@ -553,14 +673,13 @@ function splitMesh(arc: CoverArc, now: Date): CoverMesh {
     t0,
     t1,
     yBase,
-    yTop: yTopMax,
     historyTrustworthy: trustworthy,
   });
-  // Plateau carries layers deposited up to the last release; the field gets later years.
-  const plateauStrata = allStrata.filter((st) => st.key === "baseline" || (st.tStart <= lastT + 1));
-  const fieldStrataSrc = allStrata.filter((st) => st.key !== "baseline" && st.tStart >= lastT - 86400);
-  // If the last-release year straddles the cut, keep it on the plateau only.
-  const fieldStrata = (fieldStrataSrc.length ? fieldStrataSrc : allStrata.filter((st) => st.key !== "baseline" && (st.year ?? 0) > new Date(lastT * 1000).getUTCFullYear() - 1));
+  const baseTop = yBase + BASELINE_BAND;
+  const lastYear = new Date(lastT * 1000).getUTCFullYear();
+  // Plateau keeps the baseline + years that begin at or before the last release; later years go to the field.
+  const plateauStrata = allStrata.filter((st) => st.key === "baseline" || (st.year ?? 0) <= lastYear);
+  const fieldStrata = allStrata.filter((st) => st.key !== "baseline" && (st.year ?? 0) > lastYear);
 
   const pts: [number, number][] = [[0, hOf(c0)]];
   for (let i = 0; i < hist.length; i++) {
@@ -598,9 +717,9 @@ function splitMesh(arc: CoverArc, now: Date): CoverMesh {
   });
   const fieldAt = (x: number) => fieldTop + ((x - cutX) / Math.max(1e-6, WORLD_X - cutX)) * -1.5;
   const yearY = (x: number) => (x >= cutX ? fieldAt(x) : deckAt(x));
-  const fieldLayers = refitStrata(fieldStrata.length ? fieldStrata : [], fieldFloor, fieldTop);
+  const sampleXs = [...samples.map((p) => p[0]), cutX, WORLD_X];
   faces.push(
-    ...emitStrataWalls({
+    ...emitYearWalls({
       strata: plateauStrata,
       xMin: 0,
       xMax: cutX,
@@ -608,23 +727,30 @@ function splitMesh(arc: CoverArc, now: Date): CoverMesh {
       z1: 0,
       xAt,
       deckAt,
+      yBase,
+      baseTop,
       part: "plateau",
-      roleFor: (st) => (st.key === "baseline" ? "baseline" : "deck"),
+      roleFor: () => "deck",
       left: true,
-      right: true, // the cliff — shipping stack ends here
+      right: true, // the cliff — last shipping year on this wall
+      sampleXs,
     }),
-    ...emitStrataWalls({
-      strata: fieldLayers,
+    ...emitYearWalls({
+      strata: fieldStrata,
       xMin: cutX,
       xMax: WORLD_X,
       z0: -DECK_DEPTH,
       z1: 0,
       xAt,
       deckAt: fieldAt,
+      yBase: fieldFloor,
+      baseTop: fieldFloor, // field fills its whole front; no baseline foot
       part: "field",
       roleFor: () => "field",
       left: false, // hidden against the cliff
       right: true,
+      sampleXs,
+      baseline: false,
     }),
   );
   return {
@@ -642,8 +768,8 @@ function splitMesh(arc: CoverArc, now: Date): CoverMesh {
     ticks: [
       ...deckTicks(t0, lastT, xAt, (x) => deckAt(x)),
       ...deckTicks(lastT, t1, xAt, fieldAt),
-      ...wallSeams(plateauStrata, xAt, 0, cutX, deckAt),
-      ...wallSeams(fieldLayers, xAt, cutX, WORLD_X, fieldAt),
+      ...wallSeams(plateauStrata, xAt, 0, cutX, deckAt, baseTop),
+      ...wallSeams(fieldStrata, xAt, cutX, WORLD_X, fieldAt, fieldFloor),
     ],
     strata: allStrata,
   };
@@ -688,19 +814,19 @@ function severedMesh(arc: CoverArc): CoverMesh {
     t0,
     t1,
     yBase,
-    yTop: bedTop,
     historyTrustworthy: trustworthy,
   });
+  const baseTop = yBase + BASELINE_BAND;
   const leftTop: [number, number][] = [[-2, bedTop], [gapLeftX, bedTop]];
   const rightTop: [number, number][] = [[gapRightX, bedTop], [WORLD_X + 2, bedTop]];
   faces.push(...stripTerrain(leftTop, yBase, "deck", "left", { front: false, back: false, left: false, right: false }));
   faces.push(...stripTerrain(rightTop, yBase, "deck", "right", { front: false, back: false, left: false, right: false }));
   const deckFlat = () => bedTop;
-  const roleFor = (st: Stratum) => (st.key === "baseline" ? "baseline" : "deck");
-  // Same stack on both masses; a layer only exists for x >= its year, so the
-  // canyon walls show the strata interrupted at the break years.
+  const roleFor = () => "deck" as const;
+  // Same year segments on both masses, clipped to each side so nothing spans the gap.
+  // Canyon walls take the colour of the year that meets the cut.
   faces.push(
-    ...emitStrataWalls({
+    ...emitYearWalls({
       strata,
       xMin: -2,
       xMax: gapLeftX,
@@ -708,12 +834,14 @@ function severedMesh(arc: CoverArc): CoverMesh {
       z1: 0,
       xAt,
       deckAt: deckFlat,
+      yBase,
+      baseTop,
       part: "left",
       roleFor,
       left: true,
       right: true, // left canyon wall
     }),
-    ...emitStrataWalls({
+    ...emitYearWalls({
       strata,
       xMin: gapRightX,
       xMax: WORLD_X + 2,
@@ -721,6 +849,8 @@ function severedMesh(arc: CoverArc): CoverMesh {
       z1: 0,
       xAt,
       deckAt: deckFlat,
+      yBase,
+      baseTop,
       part: "right",
       roleFor,
       left: true, // right canyon wall
@@ -752,8 +882,8 @@ function severedMesh(arc: CoverArc): CoverMesh {
     floorY: chasmY - 0.5,
     ticks: [
       ...deckTicks(tFirst, tLast, xAt, () => bedTop).filter((t) => t.a[0] <= gapLeftX || t.a[0] >= gapRightX),
-      ...wallSeams(strata, xAt, -2, gapLeftX, () => bedTop),
-      ...wallSeams(strata, xAt, gapRightX, WORLD_X + 2, () => bedTop),
+      ...wallSeams(strata, xAt, -2, gapLeftX, () => bedTop, baseTop),
+      ...wallSeams(strata, xAt, gapRightX, WORLD_X + 2, () => bedTop, baseTop),
     ],
     strata,
   };
@@ -851,6 +981,8 @@ export interface ProjectedFace {
 export function wallDepthShade(c: Vec3, normal: Vec3, light: Vec3 = COVER_LIGHT): number {
   const lambert = shadeFactor(normal, light);
   if (normal[1] > 0.6) return lambert; // deck top: keep even lighting so ticks stay readable
+  // Front face: keep year colours comparable (a y-gradient would crush tight count steps).
+  if (normal[2] > 0.6) return lambert;
   const zNorm = (c[2] - -DECK_DEPTH) / DECK_DEPTH;
   const yNorm = (c[1] - -19) / (32 - -19);
   const zK = 0.68 + 0.32 * Math.max(0, Math.min(1, zNorm));

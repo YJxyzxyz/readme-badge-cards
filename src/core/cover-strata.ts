@@ -1,34 +1,38 @@
 /**
- * Annual sediment mapping for the 3D cover slab.
+ * Year-segment mapping for the 3D cover slab front.
  *
- * Thickness of each layer is proportional to stars gained that year (baseline is
- * the bottom layer, proportional to pre-window stars). Tone (light/dark) is
- * proportional to the number of releases that year — not mere alternation — and
- * a seam is always drawn so two adjacent years with the same count still read as
- * two layers. Years with no star samples are not invented: incomplete / empty
- * history yields only the baseline layer.
- *
- * A year that falls in the window but gained 0 stars (e.g. a quiet-field year)
- * keeps a minimum visible band so it still reads as a thin layer.
+ * The front face is split vertically by calendar year: each segment is a
+ * full-height band from the deck top down to the thin baseline. Thickness no
+ * longer encodes stars — star growth lives only on the deck-top rise. Segment
+ * colour encodes that year's release count on a stepped scale (see faceFill).
+ * Years with 0 releases are marked quiet. Incomplete / empty history yields
+ * only the baseline, with no invented years.
  */
 import type { CoverArc, CoverRelease } from "./cover.js";
 import type { StarWeek } from "./types.js";
 
-export const MIN_QUIET_BAND = 0.22;
+/** Thin full-width foot under the year segments, in world units. Tall enough for the baseline label. */
+export const BASELINE_BAND = 3.25;
 
 export type StratumKey = "baseline" | number;
 
 export interface Stratum {
   key: StratumKey;
-  /** Calendar year; omitted for the baseline layer. */
+  /** Calendar year; omitted for the baseline band. */
   year?: number;
   stars: number;
   releases: number;
-  /** 0 = darkest (0 releases), 1 = lightest (most releases in any window year). Baseline is 0. */
+  /**
+   * For shipping years: rank of this year's release count among the unique
+   * positive counts in the window, 0 = fewest, 1 = most. Quiet / baseline = 0.
+   */
   tone: number;
-  /** Unix seconds when this layer starts being deposited (baseline = t0). */
+  /** True when this year shipped nothing (colour: quiet grey). */
+  quiet: boolean;
+  /** Unix seconds for the left / right edges of this segment. */
   tStart: number;
-  /** Bottom / top of this layer in the *full* stack (right-hand end). */
+  tEnd: number;
+  /** Vertical span of the thin baseline band (years ignore these for height). */
   y0: number;
   y1: number;
 }
@@ -59,10 +63,18 @@ export function calendarYears(t0: number, t1: number): number[] {
   return out;
 }
 
+/** Map a positive release count onto 0..1 using unique-count ranks, so close counts still get a full step. */
+export function releaseTone(releases: number, counts: number[]): number {
+  if (releases <= 0) return 0;
+  const uniq = [...new Set(counts.filter((n) => n > 0))].sort((a, b) => a - b);
+  if (uniq.length <= 1) return 1;
+  const i = uniq.indexOf(releases);
+  return Math.max(0, i) / (uniq.length - 1);
+}
+
 /**
- * Build the stacked layers for a slab whose full-stack height at the right end
- * runs from `yBase` to `yTop`. Thickness ∝ stars; zero-star years in-range get
- * `MIN_QUIET_BAND` and the rest of the height is scaled to still end at `yTop`.
+ * Build the baseline foot plus one full-height year segment per calendar year
+ * in [t0, t1]. When history is untrustworthy, only the baseline is returned.
  */
 export function buildStrata(input: {
   baselineStars: number;
@@ -71,90 +83,55 @@ export function buildStrata(input: {
   t0: number;
   t1: number;
   yBase: number;
-  yTop: number;
-  /** When false (truncated / empty / timeout), only the baseline layer is emitted. */
+  /** When false (truncated / empty / timeout), only the baseline band is emitted. */
   historyTrustworthy: boolean;
+  baselineBand?: number;
 }): Stratum[] {
-  const span = Math.max(1e-6, input.yTop - input.yBase);
-  const tStartBaseline = input.t0;
-  const rel = releasesByYear(input.releases);
-  const maxRel = Math.max(1, ...rel.values(), 0);
-
-  if (!input.historyTrustworthy) {
-    return [
-      {
-        key: "baseline",
-        stars: Math.max(0, input.baselineStars),
-        releases: 0,
-        tone: 0,
-        tStart: tStartBaseline,
-        y0: input.yBase,
-        y1: input.yTop,
-      },
-    ];
-  }
-
-  const gained = starsGainedByYear(input.history);
-  const years = calendarYears(input.t0, input.t1);
-  const yearStars = years.map((y) => Math.max(0, gained.get(y) ?? 0));
+  const band = input.baselineBand ?? BASELINE_BAND;
+  const y0 = input.yBase;
+  const y1 = input.yBase + band;
   const baselineStars = Math.max(0, input.baselineStars);
-  const starSum = baselineStars + yearStars.reduce((s, n) => s + n, 0);
-  const quiet = yearStars.map((n) => n <= 0).filter(Boolean).length;
-  const reserved = quiet * MIN_QUIET_BAND;
-  const scalable = Math.max(1e-6, span - reserved);
-  const scale = starSum > 0 ? scalable / starSum : 0;
-
-  const layers: Stratum[] = [];
-  let y = input.yBase;
-  const push = (s: Omit<Stratum, "y0" | "y1">, thick: number) => {
-    const y0 = y;
-    const y1 = y + Math.max(0, thick);
-    y = y1;
-    layers.push({ ...s, y0, y1 });
+  const baseline: Stratum = {
+    key: "baseline",
+    stars: baselineStars,
+    releases: 0,
+    tone: 0,
+    quiet: false,
+    tStart: input.t0,
+    tEnd: input.t1,
+    y0,
+    y1,
   };
 
-  push(
-    { key: "baseline", stars: baselineStars, releases: 0, tone: 0, tStart: tStartBaseline },
-    starSum > 0 ? baselineStars * scale : span,
-  );
+  if (!input.historyTrustworthy) return [baseline];
 
+  const rel = releasesByYear(input.releases);
+  const gained = starsGainedByYear(input.history);
+  const years = calendarYears(input.t0, input.t1);
+  const counts = years.map((y) => rel.get(y) ?? 0);
+
+  const layers: Stratum[] = [baseline];
   years.forEach((year, i) => {
-    const stars = yearStars[i]!;
-    const releases = rel.get(year) ?? 0;
-    const thick = stars > 0 ? stars * scale : MIN_QUIET_BAND;
-    const tStart = Math.max(input.t0, Date.UTC(year, 0, 1) / 1000);
-    push(
-      { key: year, year, stars, releases, tone: releases / maxRel, tStart },
-      thick,
-    );
+    const tStart = i === 0 ? input.t0 : Math.max(input.t0, Date.UTC(year, 0, 1) / 1000);
+    const tEnd = i === years.length - 1 ? input.t1 : Math.min(input.t1, Date.UTC(year + 1, 0, 1) / 1000);
+    const releases = counts[i]!;
+    layers.push({
+      key: year,
+      year,
+      stars: Math.max(0, gained.get(year) ?? 0),
+      releases,
+      tone: releaseTone(releases, counts),
+      quiet: releases <= 0,
+      tStart,
+      tEnd: Math.max(tStart, tEnd),
+      y0,
+      y1,
+    });
   });
-
-  // Snap the last top to yTop so rounding doesn't leave a hairline gap.
-  if (layers.length) layers[layers.length - 1]!.y1 = input.yTop;
   return layers;
 }
 
-/** Re-fit an existing stack into a new vertical range, keeping proportions and tones. */
-export function refitStrata(layers: Stratum[], yBase: number, yTop: number): Stratum[] {
-  if (!layers.length) return [];
-  const src0 = layers[0]!.y0;
-  const src1 = layers[layers.length - 1]!.y1;
-  const span = Math.max(1e-6, src1 - src0);
-  const dst = Math.max(1e-6, yTop - yBase);
-  return layers.map((s) => ({
-    ...s,
-    y0: yBase + ((s.y0 - src0) / span) * dst,
-    y1: yBase + ((s.y1 - src0) / span) * dst,
-  }));
-}
-
-export function strataFromArc(
-  arc: CoverArc,
-  t0: number,
-  t1: number,
-  yBase: number,
-  yTop: number,
-): Stratum[] {
+export function strataFromArc(arc: CoverArc, t0: number, t1: number, yBase: number): Stratum[] {
   const historyTrustworthy = arc.history.length >= 2 && arc.history.every((w) => Number.isFinite(w.total));
   return buildStrata({
     baselineStars: arc.baselineStars,
@@ -163,7 +140,6 @@ export function strataFromArc(
     t0,
     t1,
     yBase,
-    yTop,
     historyTrustworthy,
   });
 }

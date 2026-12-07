@@ -111,14 +111,48 @@ export function lerpHex(a: string, b: string, t: number): string {
   return `#${[c(ar + (br - ar) * k), c(ag + (bg - ag) * k), c(ab + (bb - ab) * k)].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
+/** Same family as clsx's quiet field — used for any year with 0 releases. */
+export const QUIET_GREY = "#57534e";
+
+/** Rec. 709 luma, 0..255. */
+export function luma(hex: string): number {
+  const [r, g, b] = hexToRgb(hex);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Minimum luma gap between adjacent stepped shipping colours (tested). */
+export const MIN_LUMA_STEP = 22;
+
 /**
- * Shared still / scene colour: role palette, then release-count tone for annual
- * layers, then the (already depth-aware) shade factor.
+ * Stepped shipping fill: `tone` is a 0..1 rank among unique positive release
+ * counts. The dark and light ends are far enough apart that adjacent ranks
+ * differ by at least MIN_LUMA_STEP.
  */
-export function faceFill(face: { role: FaceRole; stratum?: "baseline" | number; tone?: number }, pal: Palette3d, shade: number): string {
+export function shippingFill(deckHex: string, tone: number): string {
+  const t = Math.max(0, Math.min(1, tone));
+  const dark = lerpHex(shadeHex(deckHex, 0.48), "#000000", 0.28);
+  const light = lerpHex(shadeHex(deckHex, 1.12), "#ffffff", 0.38);
+  return lerpHex(dark, light, t);
+}
+
+/**
+ * Shared still / scene colour: role palette, then release-count tone for year
+ * segments, then the (already depth-aware) shade factor.
+ */
+export function faceFill(
+  face: { role: FaceRole; stratum?: "baseline" | number; tone?: number; releases?: number; quiet?: boolean },
+  pal: Palette3d,
+  shade: number,
+): string {
   let base = pal.roles[face.role];
-  if (face.stratum !== undefined && face.stratum !== "baseline" && face.tone !== undefined) {
-    base = lerpHex(shadeHex(base, 0.55), shadeHex(base, 1.22), face.tone);
+  if (face.stratum !== undefined && face.stratum !== "baseline") {
+    if (face.quiet || face.releases === 0) {
+      // Quiet years share one grey (clsx field colour) so 2025/2026 merge with the field.
+      base = face.role === "field" ? pal.roles.field : QUIET_GREY;
+    } else if (face.tone !== undefined) {
+      // Shipping years use the structure's deck palette (not the field grey).
+      base = shippingFill(pal.roles.deck, face.tone);
+    }
   }
   const k = face.role === "column-lit" ? 0.78 + 0.22 * shade : face.role === "chasm" ? 1 : shade;
   return shadeHex(base, k);

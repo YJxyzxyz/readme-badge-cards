@@ -14,8 +14,8 @@ import {
   WORLD_X,
   type CoverMesh,
 } from "../src/core/cover-mesh.js";
-import { drawMesh, palette3d, renderCover3dCard, faceFill, lerpHex } from "../src/core/cover-3d-render.js";
-import { buildStrata, MIN_QUIET_BAND, starsGainedByYear } from "../src/core/cover-strata.js";
+import { drawMesh, palette3d, renderCover3dCard, faceFill, lerpHex, luma, shippingFill, MIN_LUMA_STEP, QUIET_GREY } from "../src/core/cover-3d-render.js";
+import { BASELINE_BAND, buildStrata, releaseTone } from "../src/core/cover-strata.js";
 import { coverArcFromRepoData, coverBottomBands, CARD_WIDTH_COVER, CARD_HEIGHT_COVER } from "../src/core/cover-render.js";
 import { resolveTheme } from "../src/core/themes.js";
 import { buildCoverArc, daysBetween, findMaxReleaseGap } from "../src/core/cover.js";
@@ -260,14 +260,13 @@ describe("landing / share scene mode", () => {
   });
 });
 
-describe("annual sediment strata", () => {
-  it("maps thickness to stars and tone to release count, with baseline at the bottom", () => {
+describe("vertical year segments", () => {
+  it("maps a thin full-width baseline and full-height year segments (not star thickness)", () => {
     const { data, now } = live("marked");
     const arc = coverArcFromRepoData(data, now);
     const t0 = arc.history[0]!.week;
     const t1 = arc.history[arc.history.length - 1]!.week;
     const yBase = -3;
-    const yTop = 22;
     const strata = buildStrata({
       baselineStars: arc.baselineStars,
       history: arc.history,
@@ -275,32 +274,42 @@ describe("annual sediment strata", () => {
       t0,
       t1,
       yBase,
-      yTop,
       historyTrustworthy: true,
     });
     expect(strata[0]!.key).toBe("baseline");
     expect(strata[0]!.y0).toBe(yBase);
+    expect(strata[0]!.y1 - strata[0]!.y0).toBeCloseTo(BASELINE_BAND, 6);
     expect(strata[0]!.stars).toBe(arc.baselineStars);
-    expect(strata[0]!.tone).toBe(0);
     const years = strata.filter((s) => s.key !== "baseline");
     expect(years.length).toBeGreaterThan(5);
-    const gained = starsGainedByYear(arc.history);
-    const starLayers = strata.filter((s) => s.stars > 0);
-    const thickPerStar = (starLayers[0]!.y1 - starLayers[0]!.y0) / starLayers[0]!.stars;
-    for (const s of starLayers) {
-      const t = (s.y1 - s.y0) / s.stars;
-      expect(Math.abs(t - thickPerStar) / thickPerStar).toBeLessThan(0.08);
+    for (const s of years) {
+      expect(s.tEnd).toBeGreaterThan(s.tStart);
+      expect(s.year).toBeDefined();
     }
-    const maxRel = Math.max(...years.map((s) => s.releases));
-    const withRel = years.filter((s) => s.releases > 0);
-    const sorted = [...withRel].sort((a, b) => a.releases - b.releases);
-    expect(sorted[0]!.tone).toBeLessThanOrEqual(sorted[sorted.length - 1]!.tone);
-    expect(years.find((s) => s.releases === maxRel)!.tone).toBe(1);
-    expect(years.find((s) => s.releases === 0)?.tone ?? 0).toBe(0);
-    expect(gained.size).toBeGreaterThan(3);
+    // Time-ordered, contiguous, no overlapping years.
+    for (let i = 1; i < years.length; i++) {
+      expect(years[i]!.tStart).toBe(years[i - 1]!.tEnd);
+    }
+    const counts = years.map((s) => s.releases);
+    const uniq = [...new Set(counts.filter((n) => n > 0))].sort((a, b) => a - b);
+    expect(years.find((s) => s.releases === uniq[uniq.length - 1])!.tone).toBe(1);
+    expect(years.find((s) => s.releases === uniq[0])!.tone).toBe(0);
+    // Same count → same tone; different counts → different tone (rank step).
+    const byCount = new Map<number, number>();
+    for (const s of years) {
+      if (s.releases <= 0) {
+        expect(s.quiet).toBe(true);
+        continue;
+      }
+      expect(s.quiet).toBe(false);
+      if (byCount.has(s.releases)) expect(s.tone).toBe(byCount.get(s.releases));
+      else byCount.set(s.releases, s.tone);
+    }
+    const tones = uniq.map((n) => releaseTone(n, counts));
+    for (let i = 1; i < tones.length; i++) expect(tones[i]!).toBeGreaterThan(tones[i - 1]!);
   });
 
-  it("does not invent yearly layers when history is incomplete", () => {
+  it("does not invent yearly segments when history is incomplete", () => {
     const strata = buildStrata({
       baselineStars: 20000,
       history: [],
@@ -308,23 +317,21 @@ describe("annual sediment strata", () => {
       t0: Date.parse("2021-03-01T00:00:00Z") / 1000,
       t1: Date.parse("2026-12-01T00:00:00Z") / 1000,
       yBase: -3,
-      yTop: 22,
       historyTrustworthy: false,
     });
     expect(strata).toHaveLength(1);
     expect(strata[0]!.key).toBe("baseline");
     expect(strata[0]!.y0).toBe(-3);
-    expect(strata[0]!.y1).toBe(22);
+    expect(strata[0]!.y1).toBeCloseTo(-3 + BASELINE_BAND, 6);
   });
 
-  it("keeps a thin visible band for in-window years with 0 stars", () => {
+  it("keeps a full-height quiet segment for in-window years with 0 releases", () => {
     const t0 = Date.parse("2024-01-01T00:00:00Z") / 1000;
     const t1 = Date.parse("2026-12-01T00:00:00Z") / 1000;
     const week = 7 * 86400;
     const history = [
       { week: t0, total: 100 },
       { week: t0 + week, total: 100 },
-      // 2025 is silently skipped
       { week: Date.parse("2026-01-08T00:00:00Z") / 1000, total: 50 },
     ];
     const strata = buildStrata({
@@ -334,57 +341,84 @@ describe("annual sediment strata", () => {
       t0,
       t1,
       yBase: 0,
-      yTop: 10,
       historyTrustworthy: true,
     });
     const y2025 = strata.find((s) => s.year === 2025);
     expect(y2025).toBeDefined();
     expect(y2025!.stars).toBe(0);
-    expect(y2025!.y1 - y2025!.y0).toBeCloseTo(MIN_QUIET_BAND, 6);
+    expect(y2025!.releases).toBe(0);
+    expect(y2025!.quiet).toBe(true);
     expect(y2025!.tone).toBe(0);
   });
 
-  it("marked / clsx / debug meshes carry the stack, and debug walls do not span the cut", () => {
+  it("marked / clsx / debug fronts are solid year bands, and debug walls do not span the cut", () => {
     const { data: md, now } = live("marked");
     const marked = buildCoverMesh(coverArcFromRepoData(md, now), now);
-    expect(marked.strata.length).toBeGreaterThan(6);
+    expect(marked.strata.filter((s) => s.key !== "baseline").length).toBeGreaterThan(5);
     expect(marked.faces.some((f) => f.stratum === "baseline")).toBe(true);
     expect(marked.faces.some((f) => typeof f.stratum === "number")).toBe(true);
     expect(marked.ticks.some((t) => t.kind === "quarter")).toBe(true);
-    expect(marked.ticks.some((t) => t.kind === "layer-seam")).toBe(true);
+    expect(marked.ticks.some((t) => t.kind === "year-seam")).toBe(true);
+    expect(marked.ticks.some((t) => t.kind === "layer-seam")).toBe(false);
     const svg = renderCover3dCard(md, { layout: "cover" }, now);
     expect(svg).toMatch(/data-rbc-stratum="baseline"/);
     expect(svg).toMatch(/data-rbc-tick="quarter"/);
-    expect(svg).toMatch(/data-rbc-tick="layer-seam"/);
+    expect(svg).toMatch(/data-rbc-tick="year-seam"/);
+    expect(svg).not.toMatch(/data-rbc-tick="layer-seam"/);
+
+    const baseTop = marked.strata[0]!.y1;
+    const yearFronts = marked.faces.filter((f) => typeof f.stratum === "number" && f.normal[2] > 0.5);
+    expect(yearFronts.length).toBeGreaterThan(5);
+    for (const f of yearFronts) {
+      const ys = f.pts.map((p) => p[1]);
+      expect(Math.min(...ys)).toBeCloseTo(baseTop, 1);
+      expect(Math.max(...ys)).toBeGreaterThan(baseTop + 4);
+    }
 
     const { data: cd, now: cn } = live("clsx");
     const clsx = buildCoverMesh(coverArcFromRepoData(cd, cn), cn);
     expect(clsx.structure).toBe("split");
-    const fieldLayers = clsx.faces.filter((f) => f.role === "field" && f.stratum !== undefined);
-    const plateauLayers = clsx.faces.filter((f) => f.role === "deck" && typeof f.stratum === "number");
-    expect(fieldLayers.length).toBeGreaterThan(0);
-    expect(plateauLayers.length).toBeGreaterThan(0);
-    const fieldH = fieldLayers.map((f) => Math.max(...f.pts.map((p) => p[1])) - Math.min(...f.pts.map((p) => p[1])));
-    const platH = plateauLayers.map((f) => Math.max(...f.pts.map((p) => p[1])) - Math.min(...f.pts.map((p) => p[1])));
-    expect(Math.max(...fieldH)).toBeLessThan(Math.max(...platH));
+    const fieldYears = clsx.faces.filter((f) => f.role === "field" && typeof f.stratum === "number");
+    const plateauYears = clsx.faces.filter((f) => f.role === "deck" && typeof f.stratum === "number");
+    expect(fieldYears.length).toBeGreaterThan(0);
+    expect(plateauYears.length).toBeGreaterThan(0);
+    expect(fieldYears.every((f) => f.quiet || f.releases === 0)).toBe(true);
+    // Field fronts fill from the field floor up (no floating steps).
+    const fieldFronts = fieldYears.filter((f) => f.normal[2] > 0.5);
+    const fieldFloor = Math.min(...clsx.faces.filter((f) => f.role === "field").flatMap((f) => f.pts.map((p) => p[1])));
+    for (const f of fieldFronts) {
+      expect(Math.min(...f.pts.map((p) => p[1]))).toBeCloseTo(fieldFloor, 1);
+    }
 
     const { data: dd, now: dn } = live("debug");
     const debug = buildCoverMesh(coverArcFromRepoData(dd, dn), dn);
     const { gapLeftX, gapRightX } = debug.turning;
-    for (const f of debug.faces.filter((f) => f.stratum !== undefined)) {
+    for (const f of debug.faces.filter((f) => f.stratum !== undefined && f.stratum !== "baseline")) {
       const xs = f.pts.map((p) => p[0]);
       expect(Math.min(...xs) >= gapRightX! - 1e-6 || Math.max(...xs) <= gapLeftX! + 1e-6).toBe(true);
     }
+    const leftCut = debug.faces.filter((f) => typeof f.stratum === "number" && Math.max(...f.pts.map((p) => p[0])) <= gapLeftX! + 1e-6);
+    const rightCut = debug.faces.filter((f) => typeof f.stratum === "number" && Math.min(...f.pts.map((p) => p[0])) >= gapRightX! - 1e-6);
+    expect(leftCut[0]!.releases).not.toBe(rightCut[0]!.releases);
   });
 
-  it("tone is lighter when a year shipped more, independent of shadeHex mixing", () => {
+  it("adjacent different release counts differ by at least one luma step; 0 releases use quiet grey", () => {
     const pal = palette3d("volume", resolveTheme("dark"));
-    const dark = faceFill({ role: "deck", stratum: 2020, tone: 0 }, pal, 1);
-    const light = faceFill({ role: "deck", stratum: 2021, tone: 1 }, pal, 1);
-    const sum = (hex: string) =>
-      (hex.slice(1).match(/../g) ?? []).reduce((n, h) => n + parseInt(h, 16), 0);
-    expect(sum(light)).toBeGreaterThan(sum(dark));
+    const dark = faceFill({ role: "deck", stratum: 2020, tone: 0, releases: 14 }, pal, 1);
+    const light = faceFill({ role: "deck", stratum: 2021, tone: 1, releases: 41 }, pal, 1);
+    expect(luma(light)).toBeGreaterThan(luma(dark));
+    // marked-like ranks: 14,19,20,28,32,41 → 6 steps
+    const counts = [14, 19, 20, 28, 32, 41];
+    const fills = counts.map((n) => shippingFill(pal.roles.deck, releaseTone(n, counts)));
+    for (let i = 1; i < fills.length; i++) {
+      expect(luma(fills[i]!) - luma(fills[i - 1]!)).toBeGreaterThanOrEqual(MIN_LUMA_STEP);
+    }
+    // 2022 and 2024 both have 19 releases → same fill
+    expect(shippingFill(pal.roles.deck, releaseTone(19, counts))).toBe(fills[1]);
+    const quiet = faceFill({ role: "deck", stratum: 2025, tone: 0, releases: 0, quiet: true }, pal, 1);
+    expect(quiet.toLowerCase()).toBe(faceFill({ role: "deck", stratum: 2026, tone: 0, releases: 0, quiet: true }, pal, 1).toLowerCase());
+    // At shade 1 the quiet fill is the grey itself (shadeHex k=1).
+    expect(luma(QUIET_GREY)).toBeGreaterThan(10);
     expect(lerpHex("#000000", "#ffffff", 0.5).toLowerCase()).toBe("#808080");
   });
 });
-

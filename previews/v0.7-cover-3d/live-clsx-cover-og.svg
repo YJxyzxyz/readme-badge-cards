@@ -4,7 +4,7 @@
 
   <text x="70" y="40" fill="#a8a29e" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">PROJECT COVER · SPLIT · TRANSITION</text>
   <text x="70" y="84" fill="#fdba74" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="36" font-weight="700">lukeed/clsx</text>
-  <g class="rbc-3d" data-rbc-mesh="split" data-rbc-faces="293">
+  <g class="rbc-3d" data-rbc-mesh="split" data-rbc-faces="335">
     <polygon data-rbc-face="deck" points="175.2,293.0 277.0,299.7 298.2,283.8 200.2,277.7" fill="#cf4e0b" stroke="#cf4e0b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="277.0,299.7 282.6,299.7 303.6,283.8 298.2,283.8" fill="#d24f0b" stroke="#d24f0b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="282.6,299.7 288.1,299.6 308.9,283.7 303.6,283.8" fill="#d34f0b" stroke="#d34f0b" stroke-width="0.55" stroke-linejoin="round"/>
@@ -36,17 +36,15 @@
     <polygon data-rbc-face="deck" points="147.9,309.7 253.8,317.0 277.0,299.7 175.2,293.0" fill="#cf4e0b" stroke="#cf4e0b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="190.5,295.6 184.8,258.8 157.5,274.3 163.8,312.4" fill="#60472c" stroke="#60472c" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="430.1,290.3 436.0,290.1 451.1,274.1 445.4,274.3" fill="#d3500b" stroke="#d3500b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="baseline" data-rbc-stratum="baseline" data-rbc-releases="0" points="720.6,397.0 721.3,385.6 719.2,401.3 718.5,413.1" fill="#240c04" stroke="#240c04" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="436.0,290.1 444.0,289.9 458.8,273.9 451.1,274.1" fill="#d4500b" stroke="#d4500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="202.7,296.4 197.2,259.5 170.4,275.1 176.5,313.3" fill="#60472c" stroke="#60472c" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="444.0,289.9 450.0,289.6 464.5,273.5 458.8,273.9" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2019" data-rbc-releases="4" points="721.3,385.6 721.4,383.9 719.3,399.6 719.2,401.3" fill="#3d1904" stroke="#3d1904" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="baseline" data-rbc-stratum="baseline" data-rbc-releases="0" points="720.6,397.0 722.2,372.5 720.1,387.9 718.5,413.1" fill="#250c04" stroke="#250c04" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="450.0,289.6 456.0,289.1 470.3,273.0 464.5,273.5" fill="#d6500b" stroke="#d6500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="141.6,273.3 147.1,273.6 174.8,258.2 169.5,257.9" fill="#e0a567" stroke="#e0a567" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="456.0,289.1 462.0,288.6 476.1,272.5 470.3,273.0" fill="#d6500b" stroke="#d6500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="147.8,273.6 153.4,274.0 180.9,258.6 175.6,258.3" fill="#e0a567" stroke="#e0a567" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="151.9,273.9 157.5,274.3 184.8,258.8 179.5,258.5" fill="#e0a567" stroke="#e0a567" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="721.4,383.9 722.3,370.8 720.2,386.2 719.3,399.6" fill="#2e1303" stroke="#2e1303" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="462.0,288.6 468.1,288.3 481.9,272.2 476.1,272.5" fill="#d4500b" stroke="#d4500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="468.1,288.3 476.2,287.8 489.6,271.7 481.9,272.2" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="164.8,274.7 170.4,275.1 197.2,259.5 191.9,259.2" fill="#e0a567" stroke="#e0a567" stroke-width="0.55" stroke-linejoin="round"/>
@@ -57,7 +55,6 @@
     <polygon data-rbc-face="deck" points="265.4,317.0 271.3,316.7 293.7,299.4 288.1,299.6" fill="#d4500b" stroke="#d4500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="488.3,287.1 494.5,286.8 507.2,270.7 501.3,271.0" fill="#d4500b" stroke="#d4500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="271.3,316.7 279.1,316.7 301.2,299.3 293.7,299.4" fill="#d34f0b" stroke="#d34f0b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="722.3,370.8 723.4,352.5 721.4,367.3 720.2,386.2" fill="#1f0c02" stroke="#1f0c02" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="494.5,286.8 500.6,286.2 513.0,270.1 507.2,270.7" fill="#d6510b" stroke="#d6510b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="279.1,316.7 284.9,316.5 306.9,299.1 301.2,299.3" fill="#d4500b" stroke="#d4500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="500.6,286.2 508.8,285.7 520.9,269.6 513.0,270.1" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
@@ -74,7 +71,6 @@
     <polygon data-rbc-face="column" points="158.4,312.0 163.8,312.4 157.5,274.3 151.9,273.9" fill="#a67a4c" stroke="#a67a4c" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="310.5,315.9 316.4,315.6 337.1,298.1 331.4,298.4" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="527.3,284.1 535.6,283.2 546.6,267.1 538.7,268.0" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="723.4,352.5 724.9,329.2 722.9,343.4 721.4,367.3" fill="#2f1303" stroke="#2f1303" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="316.4,315.6 322.3,314.9 342.8,297.4 337.1,298.1" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="171.1,312.9 176.5,313.3 170.4,275.1 164.8,274.7" fill="#a67a4c" stroke="#a67a4c" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="535.6,283.2 541.9,282.3 552.6,266.3 546.6,267.1" fill="#d8510b" stroke="#d8510b" stroke-width="0.55" stroke-linejoin="round"/>
@@ -95,18 +91,16 @@
     <polygon data-rbc-face="field" points="719.0,399.2 1022.2,435.7 1011.3,412.1 721.8,378.2" fill="#4c4944" stroke="#4c4944" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="360.3,312.4 368.3,310.7 386.9,293.2 379.2,294.8" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="575.5,276.7 581.9,275.2 590.9,259.3 584.8,260.7" fill="#da520b" stroke="#da520b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="baseline" data-rbc-stratum="baseline" data-rbc-releases="0" points="718.5,413.1 719.2,401.3 717.0,418.2 716.2,430.3" fill="#280e05" stroke="#280e05" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="724.9,329.2 727.4,290.0 725.5,303.0 722.9,343.4" fill="#371703" stroke="#371703" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="368.3,310.7 374.3,310.2 392.7,292.7 386.9,293.2" fill="#d6510b" stroke="#d6510b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="581.9,275.2 588.3,273.7 597.1,257.9 590.9,259.3" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="374.3,310.2 380.5,309.8 398.6,292.3 392.7,292.7" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2019" data-rbc-releases="4" points="719.2,401.3 719.3,399.6 717.1,416.5 717.0,418.2" fill="#431c04" stroke="#431c04" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="baseline" data-rbc-stratum="baseline" data-rbc-releases="0" points="718.5,413.1 720.1,387.9 717.8,404.4 716.2,430.3" fill="#290e05" stroke="#290e05" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="588.3,273.7 594.7,272.3 603.2,256.5 597.1,257.9" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2024" data-rbc-releases="1" points="722.2,372.5 731.3,228.9 729.4,240.1 720.1,387.9" fill="#140701" stroke="#140701" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="380.5,309.8 386.6,309.6 404.5,292.1 398.6,292.3" fill="#d4500b" stroke="#d4500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="254.3,318.4 259.9,318.8 255.0,280.1 249.2,279.7" fill="#a67a4c" stroke="#a67a4c" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="386.6,309.6 392.7,309.3 410.3,291.7 404.5,292.1" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="594.7,272.3 603.3,270.5 611.4,254.7 603.2,256.5" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="719.3,399.6 720.2,386.2 717.9,402.6 717.1,416.5" fill="#331503" stroke="#331503" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="392.7,309.3 400.9,308.8 418.2,291.3 410.3,291.7" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="603.3,270.5 609.8,269.4 617.6,253.6 611.4,254.7" fill="#d8510b" stroke="#d8510b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="400.9,308.8 407.1,308.2 424.1,290.6 418.2,291.3" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
@@ -118,24 +112,20 @@
     <polygon data-rbc-face="column" points="286.8,317.8 292.5,318.2 288.0,279.2 282.2,278.8" fill="#a67a4c" stroke="#a67a4c" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="419.5,307.7 427.9,307.5 444.0,289.9 436.0,290.1" fill="#d4500b" stroke="#d4500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="622.8,266.7 631.5,265.4 638.4,249.7 630.1,251.0" fill="#d8510b" stroke="#d8510b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="baseline" data-rbc-stratum="baseline" data-rbc-releases="0" points="134.5,416.0 408.3,440.9 407.4,428.7 132.3,404.2" fill="#581e0a" stroke="#581e0a" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="720.2,386.2 721.4,367.3 719.2,383.3 717.9,402.6" fill="#220d02" stroke="#220d02" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="427.9,307.5 434.1,307.1 450.0,289.6 444.0,289.9" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="631.5,265.4 638.1,264.1 644.7,248.4 638.4,249.7" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="434.1,307.1 440.4,306.7 456.0,289.1 450.0,289.6" fill="#d6500b" stroke="#d6500b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2024" data-rbc-releases="1" points="727.4,290.0 729.6,256.5 727.6,268.5 725.5,303.0" fill="#281002" stroke="#281002" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2019" data-rbc-releases="4" points="132.3,404.2 407.4,428.7 407.3,426.9 132.0,402.4" fill="#923d09" stroke="#923d09" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="638.1,264.1 644.7,262.6 651.0,247.0 644.7,248.4" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="440.4,306.7 446.7,306.2 462.0,288.6 456.0,289.1" fill="#d6500b" stroke="#d6500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="644.7,262.6 651.3,261.4 657.3,245.8 651.0,247.0" fill="#d9510b" stroke="#d9510b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="446.7,306.2 453.0,305.9 468.1,288.3 462.0,288.6" fill="#d4500b" stroke="#d4500b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2019" data-rbc-releases="4" points="129.8,390.7 228.4,399.2 219.1,335.3 118.1,328.0" fill="#a86845" stroke="#a86845" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="651.3,261.4 657.9,260.3 663.7,244.8 657.3,245.8" fill="#d8510b" stroke="#d8510b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="453.0,305.9 461.4,305.4 476.2,287.8 468.1,288.3" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="228.4,336.0 234.5,336.0 259.6,317.0 253.8,317.0" fill="#d24f0b" stroke="#d24f0b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="461.4,305.4 467.8,305.1 482.2,287.5 476.2,287.8" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="657.9,260.3 666.8,259.2 672.1,243.7 663.7,244.8" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="234.5,336.0 240.6,336.0 265.4,317.0 259.6,317.0" fill="#d34f0b" stroke="#d34f0b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="721.4,367.3 722.9,343.4 720.7,358.6 719.2,383.3" fill="#341503" stroke="#341503" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="467.8,305.1 474.2,304.7 488.3,287.1 482.2,287.5" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="240.6,336.0 246.6,335.8 271.3,316.7 265.4,317.0" fill="#d4500b" stroke="#d4500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="666.8,259.2 673.5,257.0 678.6,241.6 672.1,243.7" fill="#db520b" stroke="#db520b" stroke-width="0.55" stroke-linejoin="round"/>
@@ -149,155 +139,207 @@
     <polygon data-rbc-face="deck" points="680.3,255.5 687.0,253.6 691.5,238.2 685.0,240.1" fill="#da520b" stroke="#da520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="267.0,335.4 273.1,335.3 296.7,316.2 290.8,316.3" fill="#d4500b" stroke="#d4500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="495.5,303.3 502.0,302.9 515.0,285.3 508.8,285.7" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="228.4,399.2 237.5,400.0 228.4,336.0 219.1,335.3" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="687.0,253.6 693.8,251.6 698.0,236.3 691.5,238.2" fill="#da520b" stroke="#da520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="273.1,335.3 279.3,335.3 302.6,316.1 296.7,316.2" fill="#d34f0b" stroke="#d34f0b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="502.0,302.9 508.4,302.5 521.1,284.9 515.0,285.3" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="237.5,400.0 243.5,400.5 234.5,336.0 228.4,336.0" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="279.3,335.3 287.5,335.0 310.5,315.9 302.6,316.1" fill="#d4500b" stroke="#d4500b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="243.5,400.5 249.4,401.0 240.6,336.0 234.5,336.0" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="693.8,251.6 702.9,249.1 706.7,233.9 698.0,236.3" fill="#da520b" stroke="#da520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="508.4,302.5 514.9,301.8 527.3,284.1 521.1,284.9" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="230.2,411.2 461.1,431.6 460.4,417.5 228.2,397.4" fill="#6e2d06" stroke="#6e2d06" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="249.4,401.0 255.4,401.5 246.6,335.8 240.6,336.0" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="287.5,335.0 293.7,334.8 316.4,315.6 310.5,315.9" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="514.9,301.8 523.6,300.9 535.6,283.2 527.3,284.1" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="702.9,249.1 709.8,247.6 713.2,232.5 706.7,233.9" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="255.4,401.5 263.5,402.2 254.8,335.8 246.6,335.8" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="293.7,334.8 299.9,334.1 322.3,314.9 316.4,315.6" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="baseline" data-rbc-stratum="baseline" data-rbc-releases="0" points="716.2,430.3 717.0,418.2 714.6,436.3 713.8,448.7" fill="#2d0f05" stroke="#2d0f05" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="523.6,300.9 530.1,300.0 541.9,282.3 535.6,283.2" fill="#d8510b" stroke="#d8510b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="722.9,343.4 725.5,303.0 723.3,317.0 720.7,358.6" fill="#3d1904" stroke="#3d1904" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="263.5,402.2 269.5,402.8 260.9,335.6 254.8,335.8" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="709.8,247.6 716.7,246.1 719.8,231.0 713.2,232.5" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="299.9,334.1 306.1,333.9 328.3,314.7 322.3,314.9" fill="#d4500b" stroke="#d4500b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="269.5,402.8 275.5,403.3 267.0,335.4 260.9,335.6" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="530.1,300.0 536.7,298.8 548.1,281.2 541.9,282.3" fill="#d9510b" stroke="#d9510b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="716.7,246.1 723.5,244.7 726.3,229.6 719.8,231.0" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="306.1,333.9 314.4,333.5 336.3,314.3 328.3,314.7" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2019" data-rbc-releases="4" points="717.0,418.2 717.1,416.5 714.7,434.5 714.6,436.3" fill="#4a1f04" stroke="#4a1f04" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="baseline" data-rbc-stratum="baseline" data-rbc-releases="0" points="716.2,430.3 717.8,404.4 715.4,422.1 713.8,448.7" fill="#2d0f05" stroke="#2d0f05" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="275.5,403.3 281.6,403.8 273.1,335.3 267.0,335.4" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2024" data-rbc-releases="1" points="720.1,387.9 729.4,240.1 727.4,252.1 717.8,404.4" fill="#160801" stroke="#160801" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="536.7,298.8 543.2,298.1 554.4,280.5 548.1,281.2" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="723.5,244.7 728.8,244.0 731.3,228.9 726.3,229.6" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="281.6,403.8 287.6,404.3 279.3,335.3 273.1,335.3" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="314.4,333.5 320.6,332.9 342.2,313.7 336.3,314.3" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="528.9,286.1 528.3,246.4 515.7,262.5 516.6,303.9" fill="#60472c" stroke="#60472c" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="543.2,298.1 549.8,296.5 560.7,278.9 554.4,280.5" fill="#da520b" stroke="#da520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="530.1,286.0 529.5,246.2 516.9,262.3 517.8,303.7" fill="#60472c" stroke="#60472c" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="287.6,404.3 295.7,405.0 287.5,335.0 279.3,335.3" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="baseline" data-rbc-stratum="baseline" data-rbc-releases="0" points="134.5,416.0 711.2,468.5 712.9,441.1 129.8,390.7" fill="#65220c" stroke="#65220c" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="320.6,332.9 326.9,332.2 348.2,313.0 342.2,313.7" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="717.1,416.5 717.9,402.6 715.6,420.3 714.7,434.5" fill="#381703" stroke="#381703" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="295.7,405.0 301.8,405.6 293.7,334.8 287.5,335.0" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="326.9,332.2 333.2,332.0 354.2,312.8 348.2,313.0" fill="#d4500b" stroke="#d4500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="549.8,296.5 558.6,294.9 569.2,277.4 560.7,278.9" fill="#d8510b" stroke="#d8510b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="301.8,405.6 307.9,406.1 299.9,334.1 293.7,334.8" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="333.2,332.0 339.5,331.6 360.3,312.4 354.2,312.8" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="558.6,294.9 565.3,294.2 575.5,276.7 569.2,277.4" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="307.9,406.1 314.1,406.6 306.1,333.9 299.9,334.1" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="field" points="715.9,422.2 1034.3,461.6 1022.2,435.7 719.0,399.2" fill="#4c4944" stroke="#4c4944" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="339.5,331.6 347.8,330.0 368.3,310.7 360.3,312.4" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="314.1,406.6 322.2,407.3 314.4,333.5 306.1,333.9" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="565.3,294.2 572.0,292.6 581.9,275.2 575.5,276.7" fill="#da520b" stroke="#da520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="347.8,330.0 354.2,329.4 374.3,310.2 368.3,310.7" fill="#d6510b" stroke="#d6510b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="322.2,407.3 328.4,407.9 320.6,332.9 314.4,333.5" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="509.3,262.1 515.7,262.5 528.3,246.4 522.2,246.1" fill="#e0a567" stroke="#e0a567" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="572.0,292.6 578.7,291.2 588.3,273.7 581.9,275.2" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="510.5,261.9 516.9,262.3 529.5,246.2 523.4,245.9" fill="#e0a567" stroke="#e0a567" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="717.9,402.6 719.2,383.3 716.8,400.3 715.6,420.3" fill="#260e02" stroke="#260e02" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="328.4,407.9 334.0,408.3 326.3,332.3 320.6,332.9" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="354.2,329.4 360.5,329.1 380.5,309.8 374.3,310.2" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="334.0,408.3 334.6,408.4 326.9,332.2 326.3,332.3" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="578.7,291.2 585.4,289.7 594.7,272.3 588.3,273.7" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="334.6,408.4 340.7,408.9 333.2,332.0 326.9,332.2" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="360.5,329.1 366.9,328.8 386.6,309.6 380.5,309.8" fill="#d4500b" stroke="#d4500b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2024" data-rbc-releases="1" points="725.5,303.0 727.6,268.5 725.6,281.5 723.3,317.0" fill="#2d1203" stroke="#2d1203" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="340.7,408.9 346.9,409.5 339.5,331.6 333.2,332.0" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="366.9,328.8 373.4,328.5 392.7,309.3 386.6,309.6" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="585.4,289.7 594.4,287.8 603.3,270.5 594.7,272.3" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="346.9,409.5 355.2,410.2 347.8,330.0 339.5,331.6" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="373.4,328.5 381.9,328.1 400.9,308.8 392.7,309.3" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="594.4,287.8 601.1,286.7 609.8,269.4 603.3,270.5" fill="#d8510b" stroke="#d8510b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="333.8,406.5 517.2,422.4 516.7,402.4 331.8,387.1" fill="#4b1c04" stroke="#4b1c04" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="355.2,410.2 361.4,410.7 354.2,329.4 347.8,330.0" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="381.9,328.1 388.4,327.4 407.1,308.2 400.9,308.8" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="601.1,286.7 608.0,285.3 616.3,268.0 609.8,269.4" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="361.4,410.7 367.7,411.3 360.5,329.1 354.2,329.4" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="388.4,327.4 394.9,327.1 413.3,307.8 407.1,308.2" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="719.2,383.3 720.7,358.6 718.4,375.0 716.8,400.3" fill="#391703" stroke="#391703" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="367.7,411.3 373.9,411.8 366.9,328.8 360.5,329.1" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="608.0,285.3 614.8,283.9 622.8,266.7 616.3,268.0" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="394.9,327.1 401.4,327.0 419.5,307.7 413.3,307.8" fill="#d3500b" stroke="#d3500b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="373.9,411.8 380.2,412.3 373.4,328.5 366.9,328.8" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="401.4,327.0 410.1,326.8 427.9,307.5 419.5,307.7" fill="#d4500b" stroke="#d4500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="614.8,283.9 623.9,282.6 631.5,265.4 622.8,266.7" fill="#d8510b" stroke="#d8510b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="380.2,412.3 388.6,413.1 381.9,328.1 373.4,328.5" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="410.1,326.8 416.6,326.5 434.1,307.1 427.9,307.5" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="388.6,413.1 394.9,413.6 388.4,327.4 381.9,328.1" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="623.9,282.6 630.8,281.3 638.1,264.1 631.5,265.4" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="416.6,326.5 423.2,326.0 440.4,306.7 434.1,307.1" fill="#d6500b" stroke="#d6500b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="baseline" data-rbc-stratum="baseline" data-rbc-releases="0" points="408.3,440.9 711.2,468.5 712.0,455.8 407.4,428.7" fill="#581e0a" stroke="#581e0a" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="394.9,413.6 401.2,414.2 394.9,327.1 388.4,327.4" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="630.8,281.3 637.7,279.7 644.7,262.6 638.1,264.1" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="510.3,303.5 516.6,303.9 515.7,262.5 509.3,262.1" fill="#a67a4c" stroke="#a67a4c" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="511.5,303.3 517.8,303.7 516.9,262.3 510.5,261.9" fill="#a67a4c" stroke="#a67a4c" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="401.2,414.2 407.5,414.7 401.4,327.0 394.9,327.1" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="423.2,326.0 429.8,325.5 446.7,306.2 440.4,306.7" fill="#d6500b" stroke="#d6500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="637.7,279.7 644.7,278.5 651.3,261.4 644.7,262.6" fill="#d9510b" stroke="#d9510b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="407.5,414.7 416.0,415.4 410.1,326.8 401.4,327.0" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="429.8,325.5 436.4,325.3 453.0,305.9 446.7,306.2" fill="#d4500b" stroke="#d4500b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2019" data-rbc-releases="4" points="407.4,428.7 712.0,455.8 712.1,453.9 407.3,426.9" fill="#923d09" stroke="#923d09" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="416.0,415.4 422.3,416.0 416.6,326.5 410.1,326.8" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="644.7,278.5 651.6,277.4 657.9,260.3 651.3,261.4" fill="#d8510b" stroke="#d8510b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="436.4,325.3 445.2,324.8 461.4,305.4 453.0,305.9" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="422.3,416.0 428.7,416.5 423.2,326.0 416.6,326.5" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="445.2,324.8 451.9,324.5 467.8,305.1 461.4,305.4" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="651.6,277.4 660.9,276.3 666.8,259.2 657.9,260.3" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="428.7,416.5 435.1,417.1 429.8,325.5 423.2,326.0" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="451.9,324.5 458.5,324.1 474.2,304.7 467.8,305.1" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="baseline" data-rbc-stratum="baseline" data-rbc-releases="0" points="713.8,448.7 714.6,436.3 712.0,455.8 711.2,468.5" fill="#311006" stroke="#311006" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="435.1,417.1 441.5,417.6 436.4,325.3 429.8,325.5" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="660.9,276.3 668.0,274.1 673.5,257.0 666.8,259.2" fill="#db520b" stroke="#db520b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="720.7,358.6 723.3,317.0 721.1,332.1 718.4,375.0" fill="#441c04" stroke="#441c04" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="441.5,417.6 443.3,417.8 438.3,325.2 436.4,325.3" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="644.4,265.3 645.6,223.9 638.6,239.4 637.4,282.5" fill="#60472c" stroke="#60472c" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="458.5,324.1 465.2,323.8 480.5,304.4 474.2,304.7" fill="#d4500b" stroke="#d4500b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="443.3,417.8 450.0,418.4 445.2,324.8 438.3,325.2" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="668.0,274.1 675.0,272.5 680.3,255.5 673.5,257.0" fill="#da520b" stroke="#da520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="465.2,323.8 471.9,323.2 486.9,303.8 480.5,304.4" fill="#d6510b" stroke="#d6510b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2019" data-rbc-releases="4" points="714.6,436.3 714.7,434.5 712.1,453.9 712.0,455.8" fill="#512205" stroke="#512205" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="461.1,431.6 712.1,453.9 713.0,439.3 460.4,417.5" fill="#6e2d06" stroke="#6e2d06" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="baseline" data-rbc-stratum="baseline" data-rbc-releases="0" points="713.8,448.7 715.4,422.1 712.9,441.1 711.2,468.5" fill="#311006" stroke="#311006" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="450.0,418.4 456.5,418.9 451.9,324.5 445.2,324.8" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2024" data-rbc-releases="1" points="717.8,404.4 727.4,252.1 725.2,265.0 715.4,422.1" fill="#190901" stroke="#190901" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="471.9,323.2 480.9,322.7 495.5,303.3 486.9,303.8" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="456.5,418.9 462.9,419.5 458.5,324.1 451.9,324.5" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="675.0,272.5 682.1,270.5 687.0,253.6 680.3,255.5" fill="#da520b" stroke="#da520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="462.9,419.5 469.4,420.1 465.2,323.8 458.5,324.1" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="480.9,322.7 487.7,322.4 502.0,302.9 495.5,303.3" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2020" data-rbc-releases="2" points="714.7,434.5 715.6,420.3 713.0,439.3 712.1,453.9" fill="#3d1903" stroke="#3d1903" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="682.1,270.5 689.3,268.4 693.8,251.6 687.0,253.6" fill="#da520b" stroke="#da520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="469.4,420.1 475.9,420.6 471.9,323.2 465.2,323.8" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="487.7,322.4 494.4,322.0 508.4,302.5 502.0,302.9" fill="#d5500b" stroke="#d5500b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="442.1,396.2 575.0,407.2 575.1,381.6 440.8,371.0" fill="#702e06" stroke="#702e06" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="475.9,420.6 484.5,421.4 480.9,322.7 471.9,323.2" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="631.8,239.0 638.6,239.4 645.6,223.9 639.2,223.6" fill="#e0a567" stroke="#e0a567" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="689.3,268.4 698.8,265.8 702.9,249.1 693.8,251.6" fill="#da520b" stroke="#da520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="494.4,322.0 501.2,321.2 514.9,301.8 508.4,302.5" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="484.5,421.4 491.0,421.9 487.7,322.4 480.9,322.7" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="501.2,321.2 510.3,320.3 523.6,300.9 514.9,301.8" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="698.8,265.8 706.0,264.4 709.8,247.6 702.9,249.1" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="491.0,421.9 497.6,422.5 494.4,322.0 487.7,322.4" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="497.6,422.5 504.1,423.1 501.2,321.2 494.4,322.0" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="510.3,320.3 517.1,319.4 530.1,300.0 523.6,300.9" fill="#d8510b" stroke="#d8510b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="706.0,264.4 713.2,262.8 716.7,246.1 709.8,247.6" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="715.6,420.3 716.8,400.3 714.2,418.7 713.0,439.3" fill="#290f02" stroke="#290f02" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="504.1,423.1 512.9,423.8 510.3,320.3 501.2,321.2" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="517.1,319.4 524.0,318.2 536.7,298.8 530.1,300.0" fill="#d9510b" stroke="#d9510b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="713.2,262.8 720.5,261.3 723.5,244.7 716.7,246.1" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="512.9,423.8 519.4,424.4 517.1,319.4 510.3,320.3" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="697.3,253.4 699.5,211.3 695.1,226.3 693.0,270.4" fill="#60472c" stroke="#60472c" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="697.3,253.4 699.5,211.3 695.1,226.3 693.0,270.4" fill="#60472c" stroke="#60472c" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2021" data-rbc-releases="0" points="517.2,422.4 713.0,439.3 714.2,418.7 516.7,402.4" fill="#4b1c04" stroke="#4b1c04" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="524.0,318.2 530.9,317.5 543.2,298.1 536.7,298.8" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="720.5,261.3 726.0,260.6 728.8,244.0 723.5,244.7" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2024" data-rbc-releases="1" points="723.3,317.0 725.6,281.5 723.3,295.4 721.1,332.1" fill="#311303" stroke="#311303" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="519.4,424.4 526.0,425.0 524.0,318.2 517.1,319.4" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="530.9,317.5 537.8,315.8 549.8,296.5 543.2,298.1" fill="#da520b" stroke="#da520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="526.0,425.0 532.6,425.5 530.9,317.5 524.0,318.2" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="532.6,425.5 539.3,426.1 537.8,315.8 530.9,317.5" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="537.8,315.8 547.0,314.2 558.6,294.9 549.8,296.5" fill="#d8510b" stroke="#d8510b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="539.3,426.1 548.1,426.9 547.0,314.2 537.8,315.8" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="547.0,314.2 554.0,313.5 565.3,294.2 558.6,294.9" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="field" points="712.5,447.5 1047.6,490.3 1034.3,461.6 715.9,422.2" fill="#4c4944" stroke="#4c4944" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="716.8,400.3 718.4,375.0 715.9,392.6 714.2,418.7" fill="#3e1904" stroke="#3e1904" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="548.1,426.9 554.8,427.5 554.0,313.5 547.0,314.2" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="688.2,226.0 695.1,226.3 699.5,211.3 692.9,210.9" fill="#e0a567" stroke="#e0a567" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="688.2,226.0 695.1,226.3 699.5,211.3 692.9,210.9" fill="#e0a567" stroke="#e0a567" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="554.0,313.5 561.0,311.9 572.0,292.6 565.3,294.2" fill="#da520b" stroke="#da520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="554.8,427.5 557.0,427.6 556.3,313.0 554.0,313.5" fill="#5b3019" stroke="#5b3019" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="630.8,282.1 637.4,282.5 638.6,239.4 631.8,239.0" fill="#a67a4c" stroke="#a67a4c" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="557.0,427.6 561.4,428.0 561.0,311.9 556.3,313.0" fill="#824c2f" stroke="#824c2f" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="561.0,311.9 568.0,310.4 578.7,291.2 572.0,292.6" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="561.4,428.0 568.1,428.6 568.0,310.4 561.0,311.9" fill="#824c2f" stroke="#824c2f" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="568.0,310.4 575.1,308.9 585.4,289.7 578.7,291.2" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="568.1,428.6 574.8,429.2 575.1,308.9 568.0,310.4" fill="#824c2f" stroke="#824c2f" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column-lit" points="728.6,246.4 732.8,180.4 730.1,194.1 725.8,263.1" fill="#dcd5cd" stroke="#dcd5cd" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="574.8,429.2 583.8,430.0 584.5,307.0 575.1,308.9" fill="#824c2f" stroke="#824c2f" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="575.1,308.9 584.5,307.0 594.4,287.8 585.4,289.7" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2022" data-rbc-releases="2" points="575.0,407.2 714.2,418.7 715.9,392.6 575.1,381.6" fill="#702e06" stroke="#702e06" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="583.8,430.0 590.5,430.6 591.6,305.9 584.5,307.0" fill="#824c2f" stroke="#824c2f" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="584.5,307.0 591.6,305.9 601.1,286.7 594.4,287.8" fill="#d8510b" stroke="#d8510b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="590.5,430.6 597.3,431.1 598.8,304.4 591.6,305.9" fill="#824c2f" stroke="#824c2f" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="field" data-rbc-stratum="2025" data-rbc-releases="0" points="710.4,481.0 920.7,500.6 924.8,474.7 712.5,447.5" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="591.6,305.9 598.8,304.4 608.0,285.3 601.1,286.7" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="597.3,431.1 604.1,431.7 605.9,303.0 598.8,304.4" fill="#824c2f" stroke="#824c2f" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="598.8,304.4 605.9,303.0 614.8,283.9 608.0,285.3" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="556.7,380.1 635.2,386.3 636.4,342.5 556.5,336.8" fill="#853708" stroke="#853708" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="718.4,375.0 721.1,332.1 718.6,348.4 715.9,392.6" fill="#4a1e04" stroke="#4a1e04" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="604.1,431.7 613.1,432.5 615.5,301.6 605.9,303.0" fill="#824c2f" stroke="#824c2f" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="605.9,303.0 615.5,301.6 623.9,282.6 614.8,283.9" fill="#d8510b" stroke="#d8510b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="field" data-rbc-stratum="2025" data-rbc-releases="0" points="794.8,488.8 916.4,500.2 920.3,475.0 797.2,464.0" fill="#1b1a18" stroke="#1b1a18" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="613.1,432.5 619.9,433.1 622.8,300.3 615.5,301.6" fill="#824c2f" stroke="#824c2f" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="619.9,433.1 626.7,433.7 630.0,298.7 622.8,300.3" fill="#824c2f" stroke="#824c2f" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="615.5,301.6 622.8,300.3 630.8,281.3 623.9,282.6" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="686.2,270.0 693.0,270.4 695.1,226.3 688.2,226.0" fill="#a67a4c" stroke="#a67a4c" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column" points="686.2,270.0 693.0,270.4 695.1,226.3 688.2,226.0" fill="#a67a4c" stroke="#a67a4c" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2024" data-rbc-releases="1" points="715.4,422.1 725.2,265.0 722.9,279.0 712.9,441.1" fill="#1b0a01" stroke="#1b0a01" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="626.7,433.7 633.6,434.3 637.3,297.4 630.0,298.7" fill="#824c2f" stroke="#824c2f" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column-lit" points="723.1,193.8 730.1,194.1 732.8,180.4 726.1,180.1" fill="#f9f1e7" stroke="#f9f1e7" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="622.8,300.3 630.0,298.7 637.7,279.7 630.8,281.3" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="633.6,434.3 640.4,434.9 644.6,296.4 637.3,297.4" fill="#824c2f" stroke="#824c2f" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="630.0,298.7 637.3,297.4 644.7,278.5 637.7,279.7" fill="#d9510b" stroke="#d9510b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="640.4,434.9 649.6,435.7 654.4,295.2 644.6,296.4" fill="#824c2f" stroke="#824c2f" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="637.3,297.4 644.6,296.4 651.6,277.4 644.7,278.5" fill="#d8510b" stroke="#d8510b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="649.6,435.7 656.5,436.3 661.8,292.9 654.4,295.2" fill="#824c2f" stroke="#824c2f" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="644.6,296.4 654.4,295.2 660.9,276.3 651.6,277.4" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="635.2,386.3 715.9,392.6 718.6,348.4 636.4,342.5" fill="#853708" stroke="#853708" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="656.5,436.3 663.4,436.9 669.3,291.2 661.8,292.9" fill="#824c2f" stroke="#824c2f" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="663.4,436.9 670.3,437.5 676.7,289.2 669.3,291.2" fill="#824c2f" stroke="#824c2f" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="654.4,295.2 661.8,292.9 668.0,274.1 660.9,276.3" fill="#db520b" stroke="#db520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2023" data-rbc-releases="3" points="670.3,437.5 675.3,437.9 682.1,287.7 676.7,289.2" fill="#824c2f" stroke="#824c2f" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2024" data-rbc-releases="1" points="675.3,437.9 677.3,438.1 684.2,287.1 682.1,287.7" fill="#351403" stroke="#351403" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="661.8,292.9 669.3,291.2 675.0,272.5 668.0,274.1" fill="#da520b" stroke="#da520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2024" data-rbc-releases="1" points="677.3,438.1 686.5,438.9 694.3,284.4 684.2,287.1" fill="#351403" stroke="#351403" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="column-lit" points="719.0,262.7 725.8,263.1 730.1,194.1 723.1,193.8" fill="#ece4db" stroke="#ece4db" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2024" data-rbc-releases="1" points="721.1,332.1 723.3,295.4 720.9,310.4 718.6,348.4" fill="#361503" stroke="#361503" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="669.3,291.2 676.7,289.2 682.1,270.5 675.0,272.5" fill="#da520b" stroke="#da520b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2024" data-rbc-releases="1" points="686.5,438.9 693.5,439.5 701.9,282.9 694.3,284.4" fill="#351403" stroke="#351403" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="676.7,289.2 684.2,287.1 689.3,268.4 682.1,270.5" fill="#da520b" stroke="#da520b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="field" data-rbc-stratum="2025" data-rbc-releases="0" points="916.4,500.2 1043.0,512.0 1047.6,490.3 920.3,475.0" fill="#1b1a18" stroke="#1b1a18" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2024" data-rbc-releases="1" points="693.5,439.5 700.5,440.1 709.5,281.3 701.9,282.9" fill="#351403" stroke="#351403" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2024" data-rbc-releases="1" points="700.5,440.1 707.5,440.7 717.1,279.8 709.5,281.3" fill="#351403" stroke="#351403" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="field" data-rbc-stratum="2026" data-rbc-releases="0" points="920.7,500.6 1043.0,512.0 1047.6,490.3 924.8,474.7" fill="#393733" stroke="#393733" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="684.2,287.1 694.3,284.4 698.8,265.8 689.3,268.4" fill="#da520b" stroke="#da520b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="field" data-rbc-stratum="2026" data-rbc-releases="0" points="924.7,475.4 986.0,480.8 986.0,480.8 924.8,474.7" fill="#1b1a19" stroke="#1b1a19" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon data-rbc-face="deck" data-rbc-stratum="2024" data-rbc-releases="1" points="707.5,440.7 712.9,441.1 722.9,279.0 717.1,279.8" fill="#351403" stroke="#351403" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="694.3,284.4 701.9,282.9 706.0,264.4 698.8,265.8" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="701.9,282.9 709.5,281.3 713.2,262.8 706.0,264.4" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="709.5,281.3 717.1,279.8 720.5,261.3 713.2,262.8" fill="#d9520b" stroke="#d9520b" stroke-width="0.55" stroke-linejoin="round"/>
     <polygon data-rbc-face="deck" points="717.1,279.8 722.9,279.0 726.0,260.6 720.5,261.3" fill="#d7510b" stroke="#d7510b" stroke-width="0.55" stroke-linejoin="round"/>
-    <polygon data-rbc-face="deck" data-rbc-stratum="2024" data-rbc-releases="1" points="679.5,345.6 718.6,348.4 720.9,310.4 681.2,307.8" fill="#612605" stroke="#612605" stroke-width="0.55" stroke-linejoin="round"/>
     <line data-rbc-tick="quarter" x1="140.5" y1="329.6" x2="220.2" y2="279.0" stroke="#fdba74" stroke-width="0.7" stroke-linecap="round" opacity="0.28"/>
     <line data-rbc-tick="quarter" x1="166.3" y1="331.5" x2="243.1" y2="280.4" stroke="#fdba74" stroke-width="0.7" stroke-linecap="round" opacity="0.28"/>
     <line data-rbc-tick="quarter" x1="192.6" y1="333.4" x2="266.4" y2="281.8" stroke="#fdba74" stroke-width="0.7" stroke-linecap="round" opacity="0.28"/>
@@ -329,22 +371,12 @@
     <line data-rbc-tick="quarter" x1="956.8" y1="478.7" x2="933.3" y2="403.0" stroke="#fdba74" stroke-width="0.7" stroke-linecap="round" opacity="0.28"/>
     <line data-rbc-tick="quarter" x1="989.6" y1="482.9" x2="961.4" y2="406.3" stroke="#fdba74" stroke-width="0.7" stroke-linecap="round" opacity="0.28"/>
     <line data-rbc-tick="quarter" x1="1022.9" y1="487.2" x2="990.1" y2="409.6" stroke="#fdba74" stroke-width="0.7" stroke-linecap="round" opacity="0.28"/>
-    <line data-rbc-tick="layer-seam" x1="132.3" y1="404.2" x2="712.0" y2="455.8" stroke="#020617" stroke-width="0.8" stroke-linecap="round" opacity="0.45"/>
-    <line data-rbc-tick="layer-seam" x1="132.0" y1="402.4" x2="712.1" y2="453.9" stroke="#020617" stroke-width="0.8" stroke-linecap="round" opacity="0.45"/>
-    <line data-rbc-tick="year-seam" x1="132.3" y1="404.2" x2="132.0" y2="402.4" stroke="#020617" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
-    <line data-rbc-tick="layer-seam" x1="228.2" y1="397.4" x2="713.0" y2="439.3" stroke="#020617" stroke-width="0.8" stroke-linecap="round" opacity="0.45"/>
-    <line data-rbc-tick="year-seam" x1="230.2" y1="411.2" x2="228.2" y2="397.4" stroke="#020617" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
-    <line data-rbc-tick="layer-seam" x1="331.8" y1="387.1" x2="714.2" y2="418.7" stroke="#020617" stroke-width="0.8" stroke-linecap="round" opacity="0.45"/>
-    <line data-rbc-tick="year-seam" x1="333.8" y1="406.5" x2="331.8" y2="387.1" stroke="#020617" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
-    <line data-rbc-tick="layer-seam" x1="440.8" y1="371.0" x2="715.9" y2="392.6" stroke="#020617" stroke-width="0.8" stroke-linecap="round" opacity="0.45"/>
-    <line data-rbc-tick="year-seam" x1="442.1" y1="396.2" x2="440.8" y2="371.0" stroke="#020617" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
-    <line data-rbc-tick="layer-seam" x1="556.5" y1="336.8" x2="718.6" y2="348.4" stroke="#020617" stroke-width="0.8" stroke-linecap="round" opacity="0.45"/>
-    <line data-rbc-tick="year-seam" x1="556.7" y1="380.1" x2="556.5" y2="336.8" stroke="#020617" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
-    <line data-rbc-tick="layer-seam" x1="681.2" y1="307.8" x2="720.9" y2="310.4" stroke="#020617" stroke-width="0.8" stroke-linecap="round" opacity="0.45"/>
-    <line data-rbc-tick="year-seam" x1="679.5" y1="345.6" x2="681.2" y2="307.8" stroke="#020617" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
-    <line data-rbc-tick="layer-seam" x1="797.2" y1="464.0" x2="1048.4" y2="486.4" stroke="#020617" stroke-width="0.8" stroke-linecap="round" opacity="0.45"/>
-    <line data-rbc-tick="year-seam" x1="794.8" y1="488.8" x2="797.2" y2="464.0" stroke="#020617" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
-    <line data-rbc-tick="year-seam" x1="924.7" y1="475.4" x2="924.8" y2="474.7" stroke="#020617" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
+    <line data-rbc-tick="year-seam" x1="228.4" y1="399.2" x2="219.1" y2="335.3" stroke="#020617" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
+    <line data-rbc-tick="year-seam" x1="334.0" y1="408.3" x2="326.3" y2="332.3" stroke="#020617" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
+    <line data-rbc-tick="year-seam" x1="443.3" y1="417.8" x2="438.3" y2="325.2" stroke="#020617" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
+    <line data-rbc-tick="year-seam" x1="557.0" y1="427.6" x2="556.3" y2="313.0" stroke="#020617" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
+    <line data-rbc-tick="year-seam" x1="675.3" y1="437.9" x2="682.1" y2="287.7" stroke="#020617" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
+    <line data-rbc-tick="year-seam" x1="920.7" y1="500.6" x2="924.8" y2="474.7" stroke="#020617" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
   </g>
   <text data-rbc-role="axis" data-rbc-year="2020" x="219.1" y="537.0" fill="#a8a29e" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">2020</text>
   <text data-rbc-role="axis" data-rbc-year="2021" x="326.3" y="537.0" fill="#a8a29e" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">2021</text>
