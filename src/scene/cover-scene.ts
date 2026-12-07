@@ -6,8 +6,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
-import { buildCoverMesh, COVER_CAMERA, COVER_LIGHT, CANONICAL_BOX, cameraBasis, projectPoint, type CoverMesh, type MeshFace, type Vec3 } from "../core/cover-mesh.js";
-import { coverSceneLabels, palette3d } from "../core/cover-3d-render.js";
+import { buildCoverMesh, COVER_CAMERA, COVER_LIGHT, CANONICAL_BOX, cameraBasis, centroid, projectPoint, shadeFactor, wallDepthShade, type CoverMesh, type MeshFace, type Vec3 } from "../core/cover-mesh.js";
+import { coverSceneLabels, faceFill, hexToRgb, palette3d, tickStyle } from "../core/cover-3d-render.js";
 import { chooseCoverSceneMode, easeOutCubic } from "../core/cover-scene-mode.js";
 import type { CoverArc } from "../core/cover.js";
 import { resolveTheme } from "../core/themes.js";
@@ -32,10 +32,20 @@ function triangulate(f: MeshFace): number[] {
   return THREE.ShapeUtils.triangulateShape(contour, []).flat();
 }
 
-function geometryFor(faces: MeshFace[], origin: Vec3 = [0, 0, 0]): THREE.BufferGeometry {
+function bakedColor(f: MeshFace, pal: ReturnType<typeof palette3d>): [number, number, number] {
+  const c = centroid(f.pts);
+  const isColumn = f.role === "column" || f.role === "column-lit" || f.role === "chasm";
+  const shade = isColumn ? shadeFactor(f.normal) : wallDepthShade(c, f.normal);
+  const [r, g, b] = hexToRgb(faceFill(f, pal, shade));
+  return [r / 255, g / 255, b / 255];
+}
+
+function geometryFor(faces: MeshFace[], pal: ReturnType<typeof palette3d>, origin: Vec3 = [0, 0, 0]): THREE.BufferGeometry {
   const pos: number[] = [];
   const nor: number[] = [];
+  const col: number[] = [];
   for (const f of faces) {
+    const rgb = bakedColor(f, pal);
     const idx = triangulate(f);
     // Keep winding consistent with the outward normal.
     for (let i = 0; i < idx.length; i += 3) {
@@ -47,12 +57,14 @@ function geometryFor(faces: MeshFace[], origin: Vec3 = [0, 0, 0]): THREE.BufferG
       for (const p of tri) {
         pos.push(p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]);
         nor.push(...f.normal);
+        col.push(...rgb);
       }
     }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   return g;
 }
 
@@ -109,19 +121,11 @@ export function mountCoverScene(host: HTMLElement, input: SceneInput, opts: { t?
   host.dataset.rbcMode = "scene";
 
   const scene = new THREE.Scene();
-  // Same Lambert model as the still: ambient 0.38 + 0.62·max(0, n·L). (three divides by π.)
-  scene.add(new THREE.AmbientLight(0xffffff, 0.38 * Math.PI));
-  const sun = new THREE.DirectionalLight(0xffffff, 0.62 * Math.PI);
-  sun.position.set(COVER_LIGHT[0] * 100, COVER_LIGHT[1] * 100, COVER_LIGHT[2] * 100);
-  scene.add(sun);
-
-  const mat = (role: keyof typeof pal.roles) => {
-    const color = new THREE.Color(pal.roles[role]);
-    const m = new THREE.MeshLambertMaterial({ color, side: THREE.FrontSide, transparent: role === "chasm", opacity: 1 });
-    if (role === "column-lit") m.emissive = color.clone().multiplyScalar(0.55);
-    if (role === "chasm") m.emissive = color.clone();
-    return m;
-  };
+  // Lighting is baked into vertex colours with the same faceFill / wallDepthShade
+  // as the README still, so the rest pose is the still. A dummy light keeps
+  // three.js happy without relighting the mesh.
+  scene.add(new THREE.AmbientLight(0xffffff, 1));
+  const baked = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.FrontSide });
 
   type Anim = { obj: THREE.Object3D; kind: "riseY" | "growY" | "sink" | "splitX" | "emergeX" | "fade"; from: number; delay: number };
   const anims: Anim[] = [];
@@ -169,13 +173,13 @@ export function mountCoverScene(host: HTMLElement, input: SceneInput, opts: { t?
   };
   for (const [key, faces] of byPartRole) {
     const [part, role] = key.split("|") as [string, keyof typeof pal.roles];
-    const m = new THREE.Mesh(geometryFor(faces), mat(role));
+    const m = new THREE.Mesh(geometryFor(faces, pal), baked);
     groupFor(part).add(m);
   }
   let k = 0;
   for (const faces of bySolid.values()) {
     const base: Vec3 = [Math.min(...faces.flatMap((f) => f.pts.map((p) => p[0]))), Math.min(...faces.flatMap((f) => f.pts.map((p) => p[1]))), 0];
-    const m = new THREE.Mesh(geometryFor(faces, base), mat(faces[0]!.role as keyof typeof pal.roles));
+    const m = new THREE.Mesh(geometryFor(faces, pal, base), baked.clone());
     m.position.set(base[0], base[1], base[2]);
     groupFor(faces[0]!.part).add(m);
     anims.push({ obj: m, kind: "growY", from: 0.02, delay: 0.35 + 0.4 * (k++ / Math.max(1, bySolid.size)) });
@@ -195,6 +199,27 @@ export function mountCoverScene(host: HTMLElement, input: SceneInput, opts: { t?
     anims.push({ obj: right, kind: "splitX", from: -(mesh.turning.gapRightX - mesh.turning.gapLeftX), delay: 0.3 });
   const ridge = partGroups.get("ridge");
   if (ridge) anims.push({ obj: ridge, kind: "emergeX", from: 0.15, delay: 0 });
+
+  if (mesh.ticks.length) {
+    const pos: number[] = [];
+    const col: number[] = [];
+    for (const t of mesh.ticks) {
+      const { color, opacity } = tickStyle(t, pal);
+      const [r, g, b] = hexToRgb(color);
+      const rgb: [number, number, number] = [(r / 255) * opacity + 0 * (1 - opacity), (g / 255) * opacity, (b / 255) * opacity];
+      // premultiply-ish into the dark background so opacity is baked (LineBasic has limited alpha)
+      const [br, bg, bb] = hexToRgb(pal.bg);
+      const mix = (c: number, k: number) => c * opacity + (k / 255) * (1 - opacity);
+      const out: [number, number, number] = [mix(r / 255, br), mix(g / 255, bg), mix(b / 255, bb)];
+      pos.push(...t.a, ...t.b);
+      col.push(...out, ...out);
+      void rgb;
+    }
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    lg.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    scene.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ vertexColors: true })));
+  }
 
   const camera = new THREE.PerspectiveCamera(COVER_CAMERA.fovDeg, width / height, 1, 1000);
   camera.position.set(...COVER_CAMERA.eye);

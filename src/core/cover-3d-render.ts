@@ -36,7 +36,9 @@ import {
   projectPoint,
   WORLD_X,
   type CoverMesh,
+  type CoverTick,
   type FaceRole,
+  type MeshFace,
   type Vec3,
 } from "./cover-mesh.js";
 
@@ -87,7 +89,7 @@ export function palette3d(structure: CoverStructure, theme: Theme): Palette3d {
   };
 }
 
-function hexToRgb(hex: string): [number, number, number] {
+export function hexToRgb(hex: string): [number, number, number] {
   const h = hex.replace("#", "");
   const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h.slice(0, 6);
   const n = parseInt(full, 16);
@@ -99,6 +101,27 @@ export function shadeHex(hex: string, k: number): string {
   const [r, g, b] = hexToRgb(hex);
   const c = (v: number) => Math.max(0, Math.min(255, Math.round(v * k)));
   return `#${[c(r), c(g), c(b)].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
+export function lerpHex(a: string, b: string, t: number): string {
+  const [ar, ag, ab] = hexToRgb(a);
+  const [br, bg, bb] = hexToRgb(b);
+  const k = Math.max(0, Math.min(1, t));
+  const c = (x: number) => Math.max(0, Math.min(255, Math.round(x)));
+  return `#${[c(ar + (br - ar) * k), c(ag + (bg - ag) * k), c(ab + (bb - ab) * k)].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/**
+ * Shared still / scene colour: role palette, then release-count tone for annual
+ * layers, then the (already depth-aware) shade factor.
+ */
+export function faceFill(face: { role: FaceRole; stratum?: "baseline" | number; tone?: number }, pal: Palette3d, shade: number): string {
+  let base = pal.roles[face.role];
+  if (face.stratum !== undefined && face.stratum !== "baseline" && face.tone !== undefined) {
+    base = lerpHex(shadeHex(base, 0.55), shadeHex(base, 1.22), face.tone);
+  }
+  const k = face.role === "column-lit" ? 0.78 + 0.22 * shade : face.role === "chasm" ? 1 : shade;
+  return shadeHex(base, k);
 }
 
 function boxesOverlap(a: { x0: number; x1: number; y0: number; y1: number }, b: { x0: number; x1: number; y0: number; y1: number }): boolean {
@@ -127,13 +150,28 @@ export function drawMesh(mesh: CoverMesh, pal: Palette3d, plot: { x0: number; y0
   };
   let polys = "";
   for (const f of faces) {
-    const base = pal.roles[f.face.role];
-    const k = f.face.role === "column-lit" ? 0.78 + 0.22 * f.shade : f.face.role === "chasm" ? 1 : f.shade;
-    const fill = shadeHex(base, k);
+    const fill = faceFill(f.face, pal, f.shade);
     const d = f.pts2.map((p) => `${(p.x * fit.scale + fit.tx).toFixed(1)},${(p.y * fit.scale + fit.ty).toFixed(1)}`).join(" ");
-    polys += `    <polygon data-rbc-face="${f.face.role}" points="${d}" fill="${fill}" stroke="${fill}" stroke-width="0.6" stroke-linejoin="round"/>\n`;
+    const extra =
+      f.face.stratum !== undefined
+        ? ` data-rbc-stratum="${f.face.stratum}" data-rbc-releases="${f.face.releases ?? 0}"`
+        : "";
+    polys += `    <polygon data-rbc-face="${f.face.role}"${extra} points="${d}" fill="${fill}" stroke="${fill}" stroke-width="0.55" stroke-linejoin="round"/>\n`;
+  }
+  for (const t of mesh.ticks) {
+    const a = toScreen(t.a);
+    const b = toScreen(t.b);
+    const { color, width, opacity } = tickStyle(t, pal);
+    polys += `    <line data-rbc-tick="${t.kind}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" opacity="${opacity}"/>\n`;
   }
   return { polys, toScreen, faceCount: faces.length };
+}
+
+export function tickStyle(t: CoverTick, pal: Palette3d): { color: string; width: number; opacity: number } {
+  if (t.kind === "quarter") return { color: pal.title, width: 0.7, opacity: 0.28 };
+  if (t.kind === "year") return { color: pal.title, width: 1.15, opacity: 0.5 };
+  // Front-face seams — always drawn, even when adjacent tones match.
+  return { color: "#020617", width: t.kind === "year-seam" ? 0.9 : 0.8, opacity: 0.45 };
 }
 
 function text(x: number, y: number, s: string, fill: string, size: number, anchor: "start" | "middle" | "end", attrs = ""): string {
