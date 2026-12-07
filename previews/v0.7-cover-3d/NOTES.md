@@ -1,0 +1,41 @@
+# v0.7 cover 3D — sample gate (review-only sketch, not a product PR)
+
+Stacked on PR #8 (`feat/v0.6-cover-evidence` @ `2e7efb6`): v0.6 classification + evidence carry over unchanged.
+Data: live snapshots in `data/*.json` (taken 2026-12-07 UTC+8); every frame renders with `now = snapshotAt`, so it is reproducible.
+
+## Pipeline (one mesh, one camera)
+
+1. `src/core/cover-mesh.ts` — pure, no deps. Builds a real 3D terrain per repo from the same `CoverArc`:
+   x = calendar time (0…100), z = deck depth (−18…0, camera at +z), y = height from star mass.
+   Releases are box solids standing on the deck. The structure is **never re-decided** here.
+   - volume: baseline stratum (stars before the history window) + growth deck + monthly release columns; current year lit.
+   - split: plateau up to the last release; its right end is a cliff; the quiet field is a separate slab sunk below it, sloping away toward now.
+   - severed: two land masses; no ground spans the cut; a dark canyon floor far below. Same-width release units on a calendar axis (`placeReleaseXs`, day-proportional gaps, packing never eats later quiet).
+   - maiden: a short ridge that reaches only ~55% of the axis (same zoom as everyone else).
+2. Fixed perspective camera `COVER_CAMERA` (eye 70,46,96 → target 50,0,−9, fov 30°, three.js `lookAt` convention).
+3. Back-face culling → Lambert shading per face (ambient 0.38 + 0.62·max(0, n·L), light from upper-left-front) → painter's sort far→near → SVG polygons (`src/core/cover-3d-render.ts`). Uniform zoom from a canonical world box, so every repo is the same camera **and** the same zoom.
+4. Evidence labels are projected from world anchors into reserved rows: NOW / LAST RELEASE / N-DAY CUT sit in a label row above all geometry with a dashed look-at leader; gap edge dates go in axis rows (staggered); the caption band is untouched.
+5. Landing/share prototype (`scene-preview.html`, `scene.js`): three.js fed the SAME `buildCoverMesh` faces, same camera, same lighting model (three's Lambert with ambient/dir intensities ×π). Limited orbit (±26° azimuth), no zoom/pan. Motion: plateau rises, columns grow from their own bases, field sinks, canyon splits apart, ridge emerges. Progress 1 = the README frame. `prefers-reduced-motion` or no WebGL → the static still (`chooseCoverSceneMode`).
+
+## Gate checklist
+
+| Repo | Shape (no text needed) | Evidence on the still |
+|------|------------------------|-----------------------|
+| markedjs/marked — volume | wide raised mesa, dark baseline stratum under a bright growth deck, a forest of columns; the 2026 columns are lit | `NOW · v18.4.0 · Nov 30, 2026` above the geometry (GIT-2's overlap fixed), `BASELINE · 20,068★ before Jan 19, 2020`, years 2021–2026; no cliff, no field, no cut |
+| lukeed/clsx — split (transition) | orange plateau rising to a cliff, then a grey slab sunk below it | `LAST RELEASE · v2.1.1 · Apr 23, 2024` + leader to the lit column, `SHIPPED · v1.0.1 → v2.1.1` on the plateau face, `QUIET FIELD · 958 DAYS · NO RELEASE` in the empty air over the sunk field |
+| debug-js/debug — severed | two green blocks with a chasm and a dark floor between them | `806-DAY CUT`, `NO RELEASE` in the chasm, `4.3.4 · Mar 17, 2022` / `4.3.5 · May 31, 2024` on either wall, `NOW · last 4.4.3 · Sep 13, 2025` |
+| maiden fixture | short low ridge on the left half | `NOW · v0.2.0 · Nov 10, 2026` |
+| incomplete fixtures | flat deck, labelled `STAR HISTORY INCOMPLETE · deck drawn flat`; no field, no chasm | sparse one-dump repo stays volume and now says `Last release v0.1.1 on Mar 4, 2021; too few releases to call it a transition.` (v0.6 said "Still shipping" there — fixed here, see risks) |
+
+## Size / budget
+
+- README/OG still: ~1–6 ms per render server-side (marked OG ≈ 6 ms, first render ≈ 25–45 ms cold), SVG 28–84 KB. No new runtime deps.
+- three.js is in `src/scene/` only. A test checks that no other `src/` file imports `three`. Action bundle 118,586 → 118,883 B (+297 B, only the sentence fix).
+- Prototype scene bundle `scene.js`: 568 KB min / 146 KB gzip (three core + OrbitControls + cover-mesh). It's for landing/share only, lazy-loaded in a product version.
+
+## Frames
+
+Stills: `live-{marked,clsx,debug}-cover(.og).{svg,png}`, `fixture-*-cover.{svg,png}`.
+Scene (headless Chrome + SwiftShader WebGL): `scene-frames/*-t0xx.png` (mid-animation), `*-t100.png` (rest camera = README still), `*-az-orbit.png` (orbited), `marked-scene-vs-still.png`, `clsx-reduced-motion.png` and `debug-no-webgl.png` (fallback to the still).
+
+Regenerate: `npx tsx scripts/snapshot-cover-data.mjs` (needs GH_TOKEN) → `npx tsx scripts/render-3d-samples.mjs` → `npx tsx scripts/build-scene-preview.mjs`.

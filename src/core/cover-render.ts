@@ -103,7 +103,7 @@ export function staggerAnnotationYs(
 }
 
 
-function shortHash(input: string): string {
+export function shortHash(input: string): string {
   let h = 2166136261;
   for (let i = 0; i < input.length; i++) {
     h ^= input.charCodeAt(i);
@@ -134,7 +134,7 @@ function catmull(points: [number, number][], step = 0): string {
   return d.join(" ");
 }
 
-function shell(width: number, height: number, bg: string, body: string, id: string): string {
+export function shell(width: number, height: number, bg: string, body: string, id: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Project cover" data-rbc-cover="1" id="${id}">
 ${bg}
@@ -142,7 +142,7 @@ ${body}
 </svg>`;
 }
 
-function structureLabel(s: CoverStructure): string {
+export function structureLabel(s: CoverStructure): string {
   switch (s) {
     case "volume":
       return "PROJECT COVER · VOLUME";
@@ -156,7 +156,7 @@ function structureLabel(s: CoverStructure): string {
 }
 
 
-function sentenceBlock(text: string, x: number, y: number, width: number, fill: string, fontSize = 15): string {
+export function sentenceBlock(text: string, x: number, y: number, width: number, fill: string, fontSize = 15): string {
   // Measure as bold + keep a small width margin — system UI @ 600 runs wider than the estimate.
   const lines = wrapText(text, Math.max(120, Math.floor(width * 0.92)), fontSize, 3, true);
   return lines
@@ -164,7 +164,7 @@ function sentenceBlock(text: string, x: number, y: number, width: number, fill: 
     .join("\n");
 }
 
-function paletteFor(structure: CoverStructure, theme: Theme): {
+export function paletteFor(structure: CoverStructure, theme: Theme): {
   bg: string;
   title: string;
   muted: string;
@@ -589,6 +589,30 @@ ${path}${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX *
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
 }
 
+/** Build the cover arc from repo data — shared by the 2D cover and the v0.7 3D still. */
+export function coverArcFromRepoData(data: RepoData, now: Date = new Date()): CoverArc {
+  const releases: CoverRelease[] = (data.coverReleases ?? []).map((r) => ({ tag: r.tag, date: r.date }));
+  // Fall back to latestRelease alone when the full list was unavailable.
+  if (!releases.length && data.latestRelease) {
+    const day = data.pushedAt ? data.pushedAt.slice(0, 10) : now.toISOString().slice(0, 10);
+    releases.push({ tag: data.latestRelease, date: day });
+  }
+
+  const history = data.starHistory ?? [];
+  const historyIncomplete =
+    data.starHistoryStatus !== undefined
+      ? data.starHistoryStatus !== "ok"
+      : history.length < 2;
+  return buildCoverArc({
+    history,
+    releases,
+    currentStars: data.stars,
+    now,
+    historyIncomplete,
+  });
+
+}
+
 /** Render a project cover SVG from repo data (pure). */
 export function renderCoverCard(
   data: RepoData,
@@ -608,25 +632,7 @@ export function renderCoverCard(
   const height = og ? CARD_HEIGHT_COVER_OG : CARD_HEIGHT_COVER;
   const id = `rbc-cover-${shortHash(`${data.fullName}|${opts.layout}|${theme.name}`)}`;
 
-  const releases: CoverRelease[] = (data.coverReleases ?? []).map((r) => ({ tag: r.tag, date: r.date }));
-  // Fall back to latestRelease alone when the full list was unavailable.
-  if (!releases.length && data.latestRelease) {
-    const day = data.pushedAt ? data.pushedAt.slice(0, 10) : now.toISOString().slice(0, 10);
-    releases.push({ tag: data.latestRelease, date: day });
-  }
-
-  const history = data.starHistory ?? [];
-  const historyIncomplete =
-    data.starHistoryStatus !== undefined
-      ? data.starHistoryStatus !== "ok"
-      : history.length < 2;
-  const arc = buildCoverArc({
-    history,
-    releases,
-    currentStars: data.stars,
-    now,
-    historyIncomplete,
-  });
+  const arc = coverArcFromRepoData(data, now);
 
   switch (arc.structure) {
     case "split":

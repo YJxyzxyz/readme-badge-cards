@@ -1001,6 +1001,22 @@ ${path}${sentenceBlock(arc.sentence, padX, bands.captionBaseline, width - padX *
 `;
   return shell(width, height, `  <rect width="${width}" height="${height}" fill="${pal.bg}"/>`, body, id);
 }
+function coverArcFromRepoData(data, now = /* @__PURE__ */ new Date()) {
+  const releases = (data.coverReleases ?? []).map((r) => ({ tag: r.tag, date: r.date }));
+  if (!releases.length && data.latestRelease) {
+    const day = data.pushedAt ? data.pushedAt.slice(0, 10) : now.toISOString().slice(0, 10);
+    releases.push({ tag: data.latestRelease, date: day });
+  }
+  const history = data.starHistory ?? [];
+  const historyIncomplete = data.starHistoryStatus !== void 0 ? data.starHistoryStatus !== "ok" : history.length < 2;
+  return buildCoverArc({
+    history,
+    releases,
+    currentStars: data.stars,
+    now,
+    historyIncomplete
+  });
+}
 function renderCoverCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
   const opts = {
     ...DEFAULT_RENDER_OPTIONS,
@@ -1014,20 +1030,7 @@ function renderCoverCard(data, options = {}, now = /* @__PURE__ */ new Date()) {
   const width = og ? CARD_WIDTH_COVER_OG : CARD_WIDTH_COVER;
   const height = og ? CARD_HEIGHT_COVER_OG : CARD_HEIGHT_COVER;
   const id = `rbc-cover-${shortHash(`${data.fullName}|${opts.layout}|${theme.name}`)}`;
-  const releases = (data.coverReleases ?? []).map((r) => ({ tag: r.tag, date: r.date }));
-  if (!releases.length && data.latestRelease) {
-    const day = data.pushedAt ? data.pushedAt.slice(0, 10) : now.toISOString().slice(0, 10);
-    releases.push({ tag: data.latestRelease, date: day });
-  }
-  const history = data.starHistory ?? [];
-  const historyIncomplete = data.starHistoryStatus !== void 0 ? data.starHistoryStatus !== "ok" : history.length < 2;
-  const arc = buildCoverArc({
-    history,
-    releases,
-    currentStars: data.stars,
-    now,
-    historyIncomplete
-  });
+  const arc = coverArcFromRepoData(data, now);
   switch (arc.structure) {
     case "split":
       return renderSplit(arc, data.fullName, width, height, theme, id);

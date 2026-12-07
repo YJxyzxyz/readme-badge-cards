@@ -1,7 +1,7 @@
 {
   "name": "readme-badge-cards",
   "version": "0.6.0",
-  "description": "Open-source project covers for GitHub READMEs \u2014 each repo's own arc shape, story cards, Repo Wrapped, and shareable PNG/OG.",
+  "description": "Open-source project covers for GitHub READMEs — each repo's own arc shape, story cards, Repo Wrapped, and shareable PNG/OG.",
   "license": "MIT",
   "author": "Yizhe Xiao (YJxyzxyz)",
   "type": "module",
@@ -32,7 +32,9 @@
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
+    "@types/three": "^0.187.0",
     "esbuild": "^0.24.0",
+    "three": "^0.187.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0",
     "vitest": "^2.1.0"
