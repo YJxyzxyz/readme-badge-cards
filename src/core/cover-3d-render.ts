@@ -257,39 +257,40 @@ function rowLabel(ax: number, x0: number, x1: number, s: string, size: number): 
   return { x: ax, anchor: "middle" };
 }
 
-export function renderCover3dFromArc(arc: CoverArc, fullName: string, width: number, height: number, theme: Theme, id: string, now: Date): string {
+
+/** Shared plot box for the still and for rest-pose scene / test projections. */
+export function cover3dPlot(width: number, height: number, structure: string, hasSeveredGap: boolean) {
   const og = width >= 1100;
-  const pal = palette3d(arc.structure, theme);
   const bands = coverBottomBands(width, height, { axisLabels: true });
-  const padX = bands.padX;
+  const labelRowY = og ? 132 : 108;
+  const severed = structure === "severed" && hasSeveredGap;
+  return {
+    og,
+    bands,
+    padX: bands.padX,
+    labelRowY,
+    plot: {
+      x0: bands.padX,
+      x1: width - bands.padX,
+      y0: labelRowY + (og ? 22 : 16),
+      y1: severed ? bands.plotBottom - (og ? 44 : 36) : bands.plotBottom,
+    },
+  };
+}
+
+export function renderCover3dFromArc(arc: CoverArc, fullName: string, width: number, height: number, theme: Theme, id: string, now: Date): string {
+  const pal = palette3d(arc.structure, theme);
+  const severed = arc.structure === "severed" && Boolean(findMaxReleaseGap(arc.releases).from);
+  const { og, bands, padX, labelRowY, plot } = cover3dPlot(width, height, arc.structure, severed);
   const titleSize = og ? 36 : 26;
   const labelSize = og ? 13 : 11;
-  const labelRowY = og ? 132 : 108;
-  const severed = arc.structure === "severed" && findMaxReleaseGap(arc.releases).from;
-  const plot = {
-    x0: padX,
-    x1: width - padX,
-    y0: labelRowY + (og ? 22 : 16),
-    y1: severed ? bands.plotBottom - (og ? 44 : 36) : bands.plotBottom,
-  };
   const mesh = buildCoverMesh(arc, now);
   const { polys, toScreen, faceCount } = drawMesh(mesh, pal, plot);
   let ev = "";
   let axis = "";
 
-  // Year labels at the centre of each visible segment, in the axis band (never the caption).
-  // Severed keeps its no-year-ticks rule: cut-edge dates already occupy that band.
-  if (arc.structure !== "severed" && bands.axisBaseline) {
-    for (const yt of mesh.years) {
-      const label = chooseYearLabel(yt.year, yt.releases, yearSegmentWidthPx(yt, toScreen), YEAR_LABEL_SIZE);
-      if (!label) continue;
-      const s = toScreen(yt.at);
-      if (s.x < padX || s.x > width - padX) continue;
-      axis += text(s.x, bands.axisBaseline, label, pal.muted, YEAR_LABEL_SIZE, "middle", `data-rbc-role="axis" data-rbc-year="${yt.year}"`);
-    }
-  }
-
   const a = mesh.anchors;
+  const occupied: { x0: number; x1: number; y0: number; y1: number }[] = [];
   if (arc.structure === "volume" || arc.structure === "maiden") {
     if (a.lookAt && arc.lastRelease) {
       // NOW lives in the reserved label row ABOVE all geometry, with a look-at leader down to the lit column.
@@ -355,13 +356,19 @@ export function renderCover3dFromArc(arc: CoverArc, fullName: string, width: num
       { x: from.x, y: rowY, text: `${gap.from!.tag} · ${formatCoverDate(gap.from!.date)}`, anchor: "end", fontSize: 11 },
       { x: to.x, y: rowY, text: `${gap.to!.tag} · ${formatCoverDate(gap.to!.date)}`, anchor: "start", fontSize: 11 },
     ];
-    const ys = staggerAnnotationYs(anns, { minBaseline: rowY, maxBaseline: bands.captionTop - 4, lineGap: og ? 20 : 17 });
+    const dateMax = bands.axisBaseline ? bands.axisBaseline - (YEAR_LABEL_SIZE + 8) : bands.captionTop - 4;
+    const ys = staggerAnnotationYs(anns, { minBaseline: rowY, maxBaseline: Math.max(rowY, dateMax), lineGap: og ? 20 : 17 });
     const keys = ["gap-from", "gap-to"];
     anns.forEach((ann, i) => {
       const target = i === 0 ? from : to;
       ev += leader(target.x, target.y + 2, target.x, ys[i]! - 11, pal.muted);
       ev += text(ann.x, ys[i]!, ann.text, pal.muted, 11, ann.anchor, `data-rbc-role="axis" data-rbc-label="${keys[i]}"`);
+      occupied.push(annotationBox({ ...ann, y: ys[i]! }, 6));
     });
+    if (a.chasm) {
+      const c = toScreen(a.chasm);
+      occupied.push(annotationBox({ x: c.x, y: c.y - 8, text: "NO RELEASE", anchor: "middle", fontSize: labelSize }, 6));
+    }
     // Which line to look at now: the last release, in the top label row (like NOW on volume).
     const lastLabel = `NOW · last ${last.tag} · ${formatCoverDate(last.date)}`;
     const r = rowLabel(look.x, padX, width - padX, lastLabel, labelSize);
@@ -372,6 +379,21 @@ export function renderCover3dFromArc(arc: CoverArc, fullName: string, width: num
     }
     ev += leader(look.x, nowY + 5, look.x, look.y - 3, pal.cap, 'data-rbc-lineage="1" data-rbc-lookat="1"');
     ev += text(r.x, nowY, lastLabel, pal.cap, labelSize, r.anchor, 'data-rbc-role="axis" data-rbc-label="last-release" data-rbc-lookat="1"');
+  }
+
+  // Year labels at the centre of each visible segment, in the axis band (never the caption).
+  // Severed uses this same lower row; cut-edge dates stay on the row above it.
+  if (bands.axisBaseline) {
+    for (const yt of mesh.years) {
+      const label = chooseYearLabel(yt.year, yt.releases, yearSegmentWidthPx(yt, toScreen), YEAR_LABEL_SIZE);
+      if (!label) continue;
+      const s = toScreen(yt.at);
+      if (s.x < padX || s.x > width - padX) continue;
+      const box = annotationBox({ x: s.x, y: bands.axisBaseline, text: label, anchor: "middle", fontSize: YEAR_LABEL_SIZE }, 4);
+      if (box.y1 > bands.captionTop - 1) continue;
+      if (occupied.some((o) => boxesOverlap(box, o))) continue;
+      axis += text(s.x, bands.axisBaseline, label, pal.muted, YEAR_LABEL_SIZE, "middle", `data-rbc-role="axis" data-rbc-year="${yt.year}"`);
+    }
   }
 
   const body = `
@@ -413,12 +435,10 @@ export interface CoverSceneLabel {
 export function coverSceneLabels(arc: CoverArc, mesh: CoverMesh, pal: Palette3d): CoverSceneLabel[] {
   const out: CoverSceneLabel[] = [];
   const a = mesh.anchors;
-  // Same rest-pose projection as the README still, so skip/fallback matches.
-  if (arc.structure !== "severed") {
-    const stillWidth = CARD_WIDTH_COVER;
-    const stillHeight = CARD_HEIGHT_COVER;
-    const bands = coverBottomBands(stillWidth, stillHeight, { axisLabels: true });
-    const plot = { x0: bands.padX, x1: stillWidth - bands.padX, y0: 108 + 16, y1: bands.plotBottom };
+  // Same rest-pose projection as the README still, so skip/fallback matches (including severed).
+  {
+    const hasGap = Boolean(findMaxReleaseGap(arc.releases).from);
+    const { plot } = cover3dPlot(CARD_WIDTH_COVER, CARD_HEIGHT_COVER, arc.structure, hasGap);
     const { toScreen } = drawMesh(mesh, pal, plot);
     for (const yt of mesh.years) {
       const label = chooseYearLabel(yt.year, yt.releases, yearSegmentWidthPx(yt, toScreen), YEAR_LABEL_SIZE);

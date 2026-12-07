@@ -14,7 +14,7 @@ import {
   WORLD_X,
   type CoverMesh,
 } from "../src/core/cover-mesh.js";
-import { drawMesh, palette3d, renderCover3dCard, faceFill, lerpHex, luma, shippingFill, MIN_LUMA_STEP, QUIET_GREY, chooseYearLabel, yearSegmentWidthPx } from "../src/core/cover-3d-render.js";
+import { drawMesh, palette3d, renderCover3dCard, faceFill, lerpHex, luma, shippingFill, MIN_LUMA_STEP, QUIET_GREY, chooseYearLabel, yearSegmentWidthPx, cover3dPlot } from "../src/core/cover-3d-render.js";
 import { BASELINE_BAND, buildStrata, releaseTone } from "../src/core/cover-strata.js";
 import { coverArcFromRepoData, coverBottomBands, CARD_WIDTH_COVER, CARD_HEIGHT_COVER } from "../src/core/cover-render.js";
 import { resolveTheme } from "../src/core/themes.js";
@@ -221,13 +221,12 @@ describe("3D static frame (README / OG still)", () => {
   });
 
   it("year label x matches the projected centre of that year segment (within 2px)", () => {
-    for (const slug of ["marked", "clsx"] as const) {
+    for (const slug of ["marked", "clsx", "debug"] as const) {
       const { data, now } = live(slug);
       const svg = renderCover3dCard(data, { layout: "cover" }, now);
       const arc = coverArcFromRepoData(data, now);
       const mesh = buildCoverMesh(arc, now);
-      const bands = coverBottomBands(CARD_WIDTH_COVER, CARD_HEIGHT_COVER, { axisLabels: true });
-      const plot = { x0: bands.padX, x1: CARD_WIDTH_COVER - bands.padX, y0: 124, y1: bands.plotBottom };
+      const { plot, bands } = cover3dPlot(CARD_WIDTH_COVER, CARD_HEIGHT_COVER, arc.structure, arc.structure === "severed");
       const { toScreen } = drawMesh(mesh, palette3d(arc.structure, resolveTheme("dark")), plot);
       expect(mesh.years.length).toBeGreaterThan(3);
       let drawn = 0;
@@ -253,6 +252,45 @@ describe("3D static frame (README / OG still)", () => {
     const svg = renderCover3dCard(data, { layout: "cover" }, now);
     expect(svg).toMatch(/data-rbc-year="2020"[^>]*>2020 · 14/);
     expect(svg).toMatch(/data-rbc-year="2023"[^>]*>2023 · 41/);
+  });
+
+  it("debug year labels sit on the shared axis row, below the cut dates and above the caption", () => {
+    const { data, now } = live("debug");
+    const numAttr = (svg: string, label: string, attr: string) => {
+      const m = new RegExp(`data-rbc-label="${label}"[^>]*${attr}="([-\\d.]+)"`).exec(svg);
+      return m ? Number(m[1]) : NaN;
+    };
+    for (const layout of ["cover", "cover-og"] as const) {
+      const svg = renderCover3dCard(data, { layout }, now);
+      const width = layout === "cover-og" ? 1200 : CARD_WIDTH_COVER;
+      const height = layout === "cover-og" ? 630 : CARD_HEIGHT_COVER;
+      const { bands } = cover3dPlot(width, height, "severed", true);
+      expect(bands.axisBaseline).toBeTruthy();
+      const years: { year: string; y: number; text: string }[] = [];
+      const re = /<text([^>]*)>([^<]*)<\/text>/g;
+      let hit: RegExpExecArray | null;
+      while ((hit = re.exec(svg))) {
+        const attrs = hit[1]!;
+        const year = /data-rbc-year="(\d+)"/.exec(attrs);
+        if (!year) continue;
+        years.push({
+          year: year[1]!,
+          y: Number(/\by="([-\d.]+)"/.exec(attrs)?.[1]),
+          text: hit[2]!,
+        });
+      }
+      expect(years.length, layout).toBeGreaterThan(3);
+      for (const y of years) {
+        expect(y.y, `${layout} ${y.year}`).toBeCloseTo(bands.axisBaseline!, 0);
+        expect(y.y).toBeLessThan(bands.captionTop);
+      }
+      expect(numAttr(svg, "gap-from", "y")).toBeLessThan(bands.axisBaseline! - 8);
+      expect(numAttr(svg, "gap-to", "y")).toBeLessThan(bands.axisBaseline! - 8);
+      expect(numAttr(svg, "no-release", "y")).toBeLessThan(bands.axisBaseline! - 8);
+      // Quiet-grey 2019 is labelled; at 840px the count form does not fit, so it falls back to "2019".
+      expect(years.some((y) => y.year === "2019" && (y.text === "2019 · 0" || y.text === "2019")), layout).toBe(true);
+      expect(years.some((y) => y.year === "2024"), layout).toBe(true);
+    }
   });
 
   it("year labels prefer 'year · count', fall back to the year, then skip", () => {

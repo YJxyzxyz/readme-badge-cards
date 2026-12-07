@@ -207,6 +207,13 @@
     <line data-rbc-tick="year-seam" x1="435.8" y1="239.6" x2="436.8" y2="200.5" stroke="#020617" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
     <line data-rbc-tick="year-seam" x1="609.7" y1="255.1" x2="616.8" y2="214.3" stroke="#020617" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
   </g>
+  <text data-rbc-role="axis" data-rbc-year="2017" x="209.4" y="363.0" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">2017</text>
+  <text data-rbc-role="axis" data-rbc-year="2018" x="256.7" y="363.0" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">2018</text>
+  <text data-rbc-role="axis" data-rbc-year="2019" x="305.6" y="363.0" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">2019</text>
+  <text data-rbc-role="axis" data-rbc-year="2020" x="356.2" y="363.0" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">2020</text>
+  <text data-rbc-role="axis" data-rbc-year="2021" x="408.6" y="363.0" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">2021</text>
+  <text data-rbc-role="axis" data-rbc-year="2024" x="587.4" y="363.0" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">2024</text>
+  <text data-rbc-role="axis" data-rbc-year="2025" x="633.8" y="363.0" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">2025</text>
   <line data-rbc-label="cut-leader" x1="515.7" y1="113.0" x2="515.7" y2="275.2" stroke="#6ee7b7" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.85"/>
   <text data-rbc-label="cut" letter-spacing="2" x="515.7" y="108.0" fill="#a7f3d0" font-family="ui-monospace, Menlo, monospace" font-size="13" text-anchor="middle">806-DAY CUT</text>
   <text data-rbc-label="no-release" x="507.6" y="271.2" fill="#6ee7b7" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">NO RELEASE</text>
