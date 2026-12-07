@@ -51,6 +51,15 @@ export interface MeshFace {
 }
 
 export type TickKind = "quarter" | "year" | "layer-seam" | "year-seam";
+
+export interface YearAnchor {
+  year: number;
+  releases: number;
+  /** Front-bottom centre of the *visible* part of this segment (partial years included). */
+  at: Vec3;
+  x0: number;
+  x1: number;
+}
 export interface CoverTick {
   a: Vec3;
   b: Vec3;
@@ -83,8 +92,8 @@ export interface CoverMesh {
     "lookAt" | "baseline" | "cut" | "shipped" | "field" | "gapFrom" | "gapTo" | "chasm" | "ridge",
     Vec3
   >>;
-  /** Year ticks along the front-bottom edge. */
-  years: { year: number; at: Vec3 }[];
+  /** Year-label anchors: centre of each visible year segment's front-bottom edge. */
+  years: YearAnchor[];
   /** World x of turning points (split cutoff / severed gap edges) — for tests + scene animation. */
   turning: { cutX?: number; gapLeftX?: number; gapRightX?: number };
   /** Lowest y in the mesh (front-bottom edge). */
@@ -233,19 +242,6 @@ function cumAtFactory(arc: CoverArc) {
   };
 }
 
-/** Year ticks at the slab's front edge (z = 0) at that calendar time. `yAt` should be the terrain top. */
-function yearTicks(t0: number, t1: number, xAt: (t: number) => number, yAt: (x: number) => number): { year: number; at: Vec3 }[] {
-  const out: { year: number; at: Vec3 }[] = [];
-  const y0 = new Date(t0 * 1000).getUTCFullYear();
-  const y1 = new Date(t1 * 1000).getUTCFullYear();
-  for (let yr = y0; yr <= y1; yr++) {
-    const t = Date.UTC(yr, 0, 1) / 1000;
-    if (t < t0 || t > t1) continue;
-    const x = xAt(t);
-    out.push({ year: yr, at: [x, yAt(x), 0] });
-  }
-  return out;
-}
 
 export function sampleHeight(samples: [number, number][], x: number, fallback = 0): number {
   if (!samples.length) return fallback;
@@ -335,6 +331,33 @@ export function clipYearSpans(
   raw[0]!.x0 = xMin;
   raw[raw.length - 1]!.x1 = xMax;
   return raw;
+}
+
+
+/**
+ * One label anchor per visible year segment, at the horizontal centre of that
+ * segment's front-bottom edge (partial years are centred on the visible part).
+ */
+export function yearAnchors(
+  strata: Stratum[],
+  xAt: (t: number) => number,
+  xMin: number,
+  xMax: number,
+  yBottom: number,
+  z = 0,
+): YearAnchor[] {
+  return clipYearSpans(
+    strata.filter((s) => s.key !== "baseline"),
+    xAt,
+    xMin,
+    xMax,
+  ).map(({ s, x0, x1 }) => ({
+    year: s.year ?? Number(s.key),
+    releases: s.releases,
+    x0,
+    x1,
+    at: [(x0 + x1) / 2, yBottom, z],
+  }));
 }
 
 /**
@@ -639,7 +662,7 @@ function volumeMesh(arc: CoverArc, now: Date): CoverMesh {
     structure: "volume",
     faces,
     anchors: { lookAt, baseline: [1.5, (yBase + baseTop) / 2, 0] },  // mid-height of the thin foot
-    years: yearTicks(t0, t1, xAt, (x) => deckAt(x)),
+    years: trustworthy ? yearAnchors(strata, xAt, 0, WORLD_X, yBase) : [],
     turning: {},
     floorY: yBase,
     ticks: trustworthy
@@ -716,7 +739,6 @@ function splitMesh(arc: CoverArc, now: Date): CoverMesh {
     if (isLast) lookAt = [x + w / 2, h0 + h, (COL_Z[0] + COL_Z[1]) / 2];
   });
   const fieldAt = (x: number) => fieldTop + ((x - cutX) / Math.max(1e-6, WORLD_X - cutX)) * -1.5;
-  const yearY = (x: number) => (x >= cutX ? fieldAt(x) : deckAt(x));
   const sampleXs = [...samples.map((p) => p[0]), cutX, WORLD_X];
   faces.push(
     ...emitYearWalls({
@@ -762,7 +784,10 @@ function splitMesh(arc: CoverArc, now: Date): CoverMesh {
       shipped: [cutX / 2, (yBase + hOf(c0)) / 2, 0],
       field: [(cutX + WORLD_X) / 2, fieldTop - 0.75, -DECK_DEPTH / 2],
     },
-    years: yearTicks(t0, t1, xAt, yearY),
+    years: [
+      ...yearAnchors(plateauStrata, xAt, 0, cutX, yBase),
+      ...yearAnchors(fieldStrata, xAt, cutX, WORLD_X, fieldFloor),
+    ],
     turning: { cutX },
     floorY: yBase - 1.5,
     ticks: [
@@ -877,7 +902,10 @@ function severedMesh(arc: CoverArc): CoverMesh {
     structure: "severed",
     faces,
     anchors: { lookAt, gapFrom, gapTo, cut: [(gapLeftX + gapRightX) / 2, bedTop, -DECK_DEPTH / 2], chasm: [(gapLeftX + gapRightX) / 2, chasmY, -DECK_DEPTH / 2] },
-    years: yearTicks(tFirst, tLast, xAt, () => bedTop),
+    years: [
+      ...yearAnchors(strata, xAt, -2, gapLeftX, yBase),
+      ...yearAnchors(strata, xAt, gapRightX, WORLD_X + 2, yBase),
+    ],
     turning: { gapLeftX, gapRightX },
     floorY: chasmY - 0.5,
     ticks: [

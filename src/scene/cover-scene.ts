@@ -148,7 +148,9 @@ export function mountCoverScene(host: HTMLElement, input: SceneInput, opts: { t?
       lab.role === "cut" || lab.role === "quiet-field" ? "font-size: 14px" : "",
     ].filter(Boolean).join(";");
     const obj = new CSS2DObject(el);
-    const lift = lab.lookAt ? 2.4 : 0;
+    // CSS2DRenderer overwrites element.transform, so year labels drop in world space
+    // (below the slab) rather than by a CSS offset that would not stick.
+    const lift = lab.lookAt ? 2.4 : lab.role === "axis" ? -5.5 : 0;
     obj.position.set(lab.at[0], lab.at[1] + lift, lab.at[2]);
     scene.add(obj);
   }

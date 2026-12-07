@@ -36,11 +36,6 @@
     <line data-rbc-tick="quarter" x1="691.9" y1="281.5" x2="671.6" y2="236.6" stroke="#e2e8f0" stroke-width="0.7" stroke-linecap="round" opacity="0.28"/>
     <line data-rbc-tick="quarter" x1="725.7" y1="283.9" x2="700.5" y2="238.4" stroke="#e2e8f0" stroke-width="0.7" stroke-linecap="round" opacity="0.28"/>
   </g>
-  <text data-rbc-role="axis" data-rbc-year="2022" x="164.0" y="363.0" fill="#94a3b8" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">2022</text>
-  <text data-rbc-role="axis" data-rbc-year="2023" x="270.1" y="363.0" fill="#94a3b8" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">2023</text>
-  <text data-rbc-role="axis" data-rbc-year="2024" x="382.2" y="363.0" fill="#94a3b8" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">2024</text>
-  <text data-rbc-role="axis" data-rbc-year="2025" x="501.1" y="363.0" fill="#94a3b8" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">2025</text>
-  <text data-rbc-role="axis" data-rbc-year="2026" x="626.7" y="363.0" fill="#94a3b8" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">2026</text>
   <line data-rbc-lineage="1" data-rbc-lookat="1" x1="106.6" y1="113.0" x2="106.6" y2="169.6" stroke="#f0abfc" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.85"/>
   <text data-rbc-role="axis" data-rbc-label="look-at" data-rbc-lookat="1" x="96.6" y="108.0" fill="#f0abfc" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="start">NOW · v0.1.1 · Mar 4, 2021</text>
   <text data-rbc-label="incomplete" x="388.1" y="304.2" fill="#cbd5e1" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">STAR HISTORY INCOMPLETE · deck drawn flat</text>

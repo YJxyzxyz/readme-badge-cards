@@ -14,7 +14,7 @@ import {
   WORLD_X,
   type CoverMesh,
 } from "../src/core/cover-mesh.js";
-import { drawMesh, palette3d, renderCover3dCard, faceFill, lerpHex, luma, shippingFill, MIN_LUMA_STEP, QUIET_GREY } from "../src/core/cover-3d-render.js";
+import { drawMesh, palette3d, renderCover3dCard, faceFill, lerpHex, luma, shippingFill, MIN_LUMA_STEP, QUIET_GREY, chooseYearLabel, yearSegmentWidthPx } from "../src/core/cover-3d-render.js";
 import { BASELINE_BAND, buildStrata, releaseTone } from "../src/core/cover-strata.js";
 import { coverArcFromRepoData, coverBottomBands, CARD_WIDTH_COVER, CARD_HEIGHT_COVER } from "../src/core/cover-render.js";
 import { resolveTheme } from "../src/core/themes.js";
@@ -220,7 +220,7 @@ describe("3D static frame (README / OG still)", () => {
     expect((performance.now() - t) / 10).toBeLessThan(150);
   });
 
-  it("year label x matches the projected terrain point at that year (within 2px)", () => {
+  it("year label x matches the projected centre of that year segment (within 2px)", () => {
     for (const slug of ["marked", "clsx"] as const) {
       const { data, now } = live(slug);
       const svg = renderCover3dCard(data, { layout: "cover" }, now);
@@ -230,12 +230,36 @@ describe("3D static frame (README / OG still)", () => {
       const plot = { x0: bands.padX, x1: CARD_WIDTH_COVER - bands.padX, y0: 124, y1: bands.plotBottom };
       const { toScreen } = drawMesh(mesh, palette3d(arc.structure, resolveTheme("dark")), plot);
       expect(mesh.years.length).toBeGreaterThan(3);
+      let drawn = 0;
       for (const yt of mesh.years) {
-        const tag = new RegExp(`data-rbc-year="${yt.year}"[^>]*x="([-\\d.]+)"`).exec(svg);
+        const mid = (yt.x0 + yt.x1) / 2;
+        expect(yt.at[0]).toBeCloseTo(mid, 6);
+        const label = chooseYearLabel(yt.year, yt.releases, yearSegmentWidthPx(yt, toScreen));
+        const tag = new RegExp(`data-rbc-year="${yt.year}"[^>]*>([^<]*)`).exec(svg);
+        const xTag = new RegExp(`data-rbc-year="${yt.year}"[^>]*x="([-\\d.]+)"`).exec(svg);
+        if (!label) {
+          expect(tag, `${slug} ${yt.year} should be skipped`).toBeNull();
+          continue;
+        }
         expect(tag, `${slug} ${yt.year}`).toBeTruthy();
-        expect(Math.abs(Number(tag![1]) - toScreen(yt.at).x)).toBeLessThan(2);
+        expect(tag![1]).toBe(label);
+        expect(Math.abs(Number(xTag![1]) - toScreen(yt.at).x)).toBeLessThan(2);
+        drawn += 1;
       }
+      expect(drawn).toBeGreaterThan(3);
     }
+    // Partial first year is labelled, centred on the visible part, with its count.
+    const { data, now } = live("marked");
+    const svg = renderCover3dCard(data, { layout: "cover" }, now);
+    expect(svg).toMatch(/data-rbc-year="2020"[^>]*>2020 · 14/);
+    expect(svg).toMatch(/data-rbc-year="2023"[^>]*>2023 · 41/);
+  });
+
+  it("year labels prefer 'year · count', fall back to the year, then skip", () => {
+    expect(chooseYearLabel(2023, 41, 80)).toBe("2023 · 41");
+    expect(chooseYearLabel(2021, 0, 80)).toBe("2021 · 0");
+    expect(chooseYearLabel(2023, 41, 44)).toBe("2023");
+    expect(chooseYearLabel(2023, 41, 8)).toBeNull();
   });
 });
 
@@ -417,8 +441,9 @@ describe("vertical year segments", () => {
     expect(shippingFill(pal.roles.deck, releaseTone(19, counts))).toBe(fills[1]);
     const quiet = faceFill({ role: "deck", stratum: 2025, tone: 0, releases: 0, quiet: true }, pal, 1);
     expect(quiet.toLowerCase()).toBe(faceFill({ role: "deck", stratum: 2026, tone: 0, releases: 0, quiet: true }, pal, 1).toLowerCase());
-    // At shade 1 the quiet fill is the grey itself (shadeHex k=1).
-    expect(luma(QUIET_GREY)).toBeGreaterThan(10);
+    const bg = luma(pal.bg);
+    expect(luma(dark) - bg).toBeGreaterThan(50);
+    expect(Math.abs(luma(dark) - luma(QUIET_GREY))).toBeGreaterThan(12);
     expect(lerpHex("#000000", "#ffffff", 0.5).toLowerCase()).toBe("#808080");
   });
 });

@@ -130,10 +130,43 @@ export const MIN_LUMA_STEP = 22;
  */
 export function shippingFill(deckHex: string, tone: number): string {
   const t = Math.max(0, Math.min(1, tone));
-  const dark = lerpHex(shadeHex(deckHex, 0.48), "#000000", 0.28);
-  const light = lerpHex(shadeHex(deckHex, 1.12), "#ffffff", 0.38);
+  // Lift the dark end so the fewest-release year still reads against the
+  // near-black card background (marked's leftmost shipping band was disappearing).
+  const dark = lerpHex(shadeHex(deckHex, 0.73), "#ffffff", 0.16);
+  const light = lerpHex(shadeHex(deckHex, 1.2), "#ffffff", 0.76);
   return lerpHex(dark, light, t);
 }
+
+/** Padding on each side of a year label inside its projected segment, in px. */
+export const YEAR_LABEL_PAD = 4;
+export const YEAR_LABEL_SIZE = 11;
+
+/**
+ * Year-axis label text.
+ *
+ * Prefer "YYYY · N" (N is that year's release count, and may be 0). If that is
+ * wider than the projected segment width minus YEAR_LABEL_PAD on each side,
+ * fall back to "YYYY". If the year alone still does not fit, skip the label
+ * (return null).
+ */
+export function chooseYearLabel(year: number, releases: number, segmentWidthPx: number, fontSize = YEAR_LABEL_SIZE): string | null {
+  const budget = segmentWidthPx - YEAR_LABEL_PAD * 2;
+  const full = `${year} · ${releases}`;
+  if (estimateWidth(full, fontSize) <= budget) return full;
+  const yearOnly = String(year);
+  if (estimateWidth(yearOnly, fontSize) <= budget) return yearOnly;
+  return null;
+}
+
+export function yearSegmentWidthPx(
+  yt: { at: [number, number, number]; x0: number; x1: number },
+  toScreen: (p: [number, number, number]) => { x: number; y: number },
+): number {
+  const y = yt.at[1];
+  const z = yt.at[2];
+  return Math.abs(toScreen([yt.x1, y, z]).x - toScreen([yt.x0, y, z]).x);
+}
+
 
 /**
  * Shared still / scene colour: role palette, then release-count tone for year
@@ -244,15 +277,15 @@ export function renderCover3dFromArc(arc: CoverArc, fullName: string, width: num
   let ev = "";
   let axis = "";
 
-  // Year ticks along the front-bottom edge — in the axis band, never in the caption band.
+  // Year labels at the centre of each visible segment, in the axis band (never the caption).
+  // Severed keeps its no-year-ticks rule: cut-edge dates already occupy that band.
   if (arc.structure !== "severed" && bands.axisBaseline) {
-    let lastRight = -Infinity;
     for (const yt of mesh.years) {
+      const label = chooseYearLabel(yt.year, yt.releases, yearSegmentWidthPx(yt, toScreen), YEAR_LABEL_SIZE);
+      if (!label) continue;
       const s = toScreen(yt.at);
-      const w = estimateWidth(String(yt.year), 11);
-      if (s.x - w / 2 < lastRight + 6 || s.x < padX || s.x > width - padX) continue;
-      lastRight = s.x + w / 2;
-      axis += text(s.x, bands.axisBaseline, String(yt.year), pal.muted, 11, "middle", `data-rbc-role="axis" data-rbc-year="${yt.year}"`);
+      if (s.x < padX || s.x > width - padX) continue;
+      axis += text(s.x, bands.axisBaseline, label, pal.muted, YEAR_LABEL_SIZE, "middle", `data-rbc-role="axis" data-rbc-year="${yt.year}"`);
     }
   }
 
@@ -380,9 +413,17 @@ export interface CoverSceneLabel {
 export function coverSceneLabels(arc: CoverArc, mesh: CoverMesh, pal: Palette3d): CoverSceneLabel[] {
   const out: CoverSceneLabel[] = [];
   const a = mesh.anchors;
+  // Same rest-pose projection as the README still, so skip/fallback matches.
   if (arc.structure !== "severed") {
+    const stillWidth = CARD_WIDTH_COVER;
+    const stillHeight = CARD_HEIGHT_COVER;
+    const bands = coverBottomBands(stillWidth, stillHeight, { axisLabels: true });
+    const plot = { x0: bands.padX, x1: stillWidth - bands.padX, y0: 108 + 16, y1: bands.plotBottom };
+    const { toScreen } = drawMesh(mesh, pal, plot);
     for (const yt of mesh.years) {
-      out.push({ id: `year-${yt.year}`, text: String(yt.year), at: yt.at, color: pal.muted, role: "axis" });
+      const label = chooseYearLabel(yt.year, yt.releases, yearSegmentWidthPx(yt, toScreen), YEAR_LABEL_SIZE);
+      if (!label) continue;
+      out.push({ id: `year-${yt.year}`, text: label, at: yt.at, color: pal.muted, role: "axis" });
     }
   }
   if ((arc.structure === "volume" || arc.structure === "maiden") && a.lookAt && arc.lastRelease) {
