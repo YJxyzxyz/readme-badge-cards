@@ -5,30 +5,30 @@
   <text x="48" y="40" fill="#8b949e" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="2">PROJECT COVER · MAIDEN VOYAGE</text>
   <text x="48" y="84" fill="#58a6ff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="26" font-weight="700">example/fresh-idea</text>
   <g class="rbc-3d" data-rbc-mesh="maiden" data-rbc-faces="21">
-    <polygon data-rbc-face="ridge" points="97.0,305.4 112.3,306.0 131.2,293.1 116.5,292.6" fill="#4f94e4" stroke="#4f94e4" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="112.3,306.0 127.7,306.4 146.0,293.4 131.2,293.1" fill="#4f95e4" stroke="#4f95e4" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="127.7,306.4 143.2,306.6 160.9,293.6 146.0,293.4" fill="#4f95e5" stroke="#4f95e5" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="143.2,306.6 158.8,306.6 175.9,293.6 160.9,293.6" fill="#4f96e6" stroke="#4f96e6" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="158.8,306.6 174.5,306.4 191.0,293.3 175.9,293.6" fill="#4f96e6" stroke="#4f96e6" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="174.5,306.4 190.3,306.1 206.2,292.9 191.0,293.3" fill="#5096e7" stroke="#5096e7" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="190.3,306.1 206.3,305.5 221.6,292.3 206.2,292.9" fill="#5097e7" stroke="#5097e7" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="206.3,305.5 222.4,304.7 237.1,291.5 221.6,292.3" fill="#5097e8" stroke="#5097e8" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="222.4,304.7 238.7,303.7 252.7,290.5 237.1,291.5" fill="#5097e8" stroke="#5097e8" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="238.7,303.7 255.1,302.5 268.5,289.3 252.7,290.5" fill="#5098e9" stroke="#5098e9" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="255.1,302.5 271.7,301.1 284.4,287.9 268.5,289.3" fill="#5198e9" stroke="#5198e9" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="271.7,301.1 288.5,299.5 300.5,286.2 284.4,287.9" fill="#5198ea" stroke="#5198ea" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="288.5,299.5 305.4,297.6 316.7,284.4 300.5,286.2" fill="#5198ea" stroke="#5198ea" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="305.4,297.6 322.6,295.6 333.1,282.3 316.7,284.4" fill="#5199eb" stroke="#5199eb" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="99.7,321.1 411.1,346.0 411.4,292.2 393.2,284.8 375.2,287.9 357.5,290.7 339.9,293.2 322.6,295.6 305.4,297.6 288.5,299.5 271.7,301.1 255.1,302.5 238.7,303.7 222.4,304.7 206.3,305.5 190.3,306.1 174.5,306.4 158.8,306.6 143.2,306.6 127.7,306.4 112.3,306.0 97.0,305.4" fill="#3a6da8" stroke="#3a6da8" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="322.6,295.6 339.9,293.2 349.7,280.0 333.1,282.3" fill="#5199eb" stroke="#5199eb" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="339.9,293.2 357.5,290.7 366.5,277.5 349.7,280.0" fill="#5199eb" stroke="#5199eb" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="417.6,330.5 418.1,278.8 411.4,292.2 411.1,346.0" fill="#213f61" stroke="#213f61" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="357.5,290.7 375.2,287.9 383.6,274.8 366.5,277.5" fill="#5199ec" stroke="#5199ec" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="375.2,287.9 393.2,284.8 400.8,271.8 383.6,274.8" fill="#519aec" stroke="#519aec" stroke-width="0.6" stroke-linejoin="round"/>
-    <polygon data-rbc-face="ridge" points="393.2,284.8 411.4,292.2 418.1,278.8 400.8,271.8" fill="#4581c7" stroke="#4581c7" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="105.8,306.7 120.5,307.3 138.8,294.8 124.6,294.3" fill="#4f94e4" stroke="#4f94e4" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="120.5,307.3 135.4,307.6 153.1,295.1 138.8,294.8" fill="#4f95e4" stroke="#4f95e4" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="135.4,307.6 150.4,307.9 167.6,295.3 153.1,295.1" fill="#4f95e5" stroke="#4f95e5" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="150.4,307.9 165.5,307.9 182.1,295.3 167.6,295.3" fill="#4f96e6" stroke="#4f96e6" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="165.5,307.9 180.7,307.7 196.7,295.0 182.1,295.3" fill="#4f96e6" stroke="#4f96e6" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="180.7,307.7 196.1,307.4 211.4,294.6 196.7,295.0" fill="#5096e7" stroke="#5096e7" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="196.1,307.4 211.5,306.8 226.3,294.0 211.4,294.6" fill="#5097e7" stroke="#5097e7" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="211.5,306.8 227.1,306.1 241.3,293.3 226.3,294.0" fill="#5097e8" stroke="#5097e8" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="227.1,306.1 242.9,305.1 256.4,292.3 241.3,293.3" fill="#5097e8" stroke="#5097e8" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="242.9,305.1 258.8,303.9 271.7,291.1 256.4,292.3" fill="#5098e9" stroke="#5098e9" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="258.8,303.9 274.8,302.6 287.1,289.8 271.7,291.1" fill="#5198e9" stroke="#5198e9" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="274.8,302.6 291.0,301.0 302.6,288.2 287.1,289.8" fill="#5198ea" stroke="#5198ea" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="291.0,301.0 307.4,299.2 318.3,286.4 302.6,288.2" fill="#5198ea" stroke="#5198ea" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="307.4,299.2 324.0,297.2 334.2,284.4 318.3,286.4" fill="#5199eb" stroke="#5199eb" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="108.4,321.9 409.7,346.0 410.0,294.0 392.4,286.8 375.0,289.8 357.8,292.5 340.8,295.0 324.0,297.2 307.4,299.2 291.0,301.0 274.8,302.6 258.8,303.9 242.9,305.1 227.1,306.1 211.5,306.8 196.1,307.4 180.7,307.7 165.5,307.9 150.4,307.9 135.4,307.6 120.5,307.3 105.8,306.7" fill="#3a6da8" stroke="#3a6da8" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="324.0,297.2 340.8,295.0 350.3,282.2 334.2,284.4" fill="#5199eb" stroke="#5199eb" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="340.8,295.0 357.8,292.5 366.6,279.7 350.3,282.2" fill="#5199eb" stroke="#5199eb" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="416.0,331.0 416.5,281.0 410.0,294.0 409.7,346.0" fill="#213f61" stroke="#213f61" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="357.8,292.5 375.0,289.8 383.0,277.1 366.6,279.7" fill="#5199ec" stroke="#5199ec" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="375.0,289.8 392.4,286.8 399.7,274.2 383.0,277.1" fill="#519aec" stroke="#519aec" stroke-width="0.6" stroke-linejoin="round"/>
+    <polygon data-rbc-face="ridge" points="392.4,286.8 410.0,294.0 416.5,281.0 399.7,274.2" fill="#4581c7" stroke="#4581c7" stroke-width="0.6" stroke-linejoin="round"/>
   </g>
-  <line data-rbc-lineage="1" data-rbc-lookat="1" x1="414.9" y1="113.0" x2="414.9" y2="282.4" stroke="#58a6ff" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.85"/>
-  <text data-rbc-role="axis" data-rbc-label="look-at" data-rbc-lookat="1" x="414.9" y="108.0" fill="#58a6ff" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">NOW · v0.2.0 · Nov 10, 2026</text>
+  <line data-rbc-lineage="1" data-rbc-lookat="1" x1="413.3" y1="113.0" x2="413.3" y2="284.3" stroke="#58a6ff" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.85"/>
+  <text data-rbc-role="axis" data-rbc-label="look-at" data-rbc-lookat="1" x="413.3" y="108.0" fill="#58a6ff" font-family="ui-monospace, Menlo, monospace" font-size="11" text-anchor="middle">NOW · v0.2.0 · Nov 10, 2026</text>
   <text data-rbc-role="caption" x="48" y="399" fill="#58a6ff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="15" font-weight="600">Maiden voyage: latest release v0.2.0 on Nov 10, 2026.</text>
 
 </svg>

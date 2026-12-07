@@ -213,16 +213,29 @@ function cumAtFactory(arc: CoverArc) {
   };
 }
 
-function yearTicks(t0: number, t1: number, xAt: (t: number) => number, y: number): { year: number; at: Vec3 }[] {
+/** Year ticks at the slab's front edge (z = 0) at that calendar time. `yAt` should be the terrain top. */
+function yearTicks(t0: number, t1: number, xAt: (t: number) => number, yAt: (x: number) => number): { year: number; at: Vec3 }[] {
   const out: { year: number; at: Vec3 }[] = [];
   const y0 = new Date(t0 * 1000).getUTCFullYear();
   const y1 = new Date(t1 * 1000).getUTCFullYear();
   for (let yr = y0; yr <= y1; yr++) {
     const t = Date.UTC(yr, 0, 1) / 1000;
     if (t < t0 || t > t1) continue;
-    out.push({ year: yr, at: [xAt(t), y, 0] });
+    const x = xAt(t);
+    out.push({ year: yr, at: [x, yAt(x), 0] });
   }
   return out;
+}
+
+export function sampleHeight(samples: [number, number][], x: number, fallback = 0): number {
+  if (!samples.length) return fallback;
+  if (x <= samples[0]![0]) return samples[0]![1];
+  for (let i = 0; i < samples.length - 1; i++) {
+    const [xa, ha] = samples[i]!;
+    const [xb, hb] = samples[i + 1]!;
+    if (x >= xa && x <= xb) return ha + ((x - xa) / Math.max(1e-6, xb - xa)) * (hb - ha);
+  }
+  return samples[samples.length - 1]![1];
 }
 
 function downsample<T>(arr: T[], max: number): T[] {
@@ -258,9 +271,12 @@ function volumeMesh(arc: CoverArc, now: Date): CoverMesh {
   const t1 = hist.length ? hist[hist.length - 1]!.week : now.getTime() / 1000;
   const xAt = (t: number) => ((t - t0) / Math.max(1, t1 - t0)) * WORLD_X;
   const cMax = Math.max(arc.currentStars, ...arc.cumulative, 1);
-  const H = 14;
-  const hOf = (c: number) => 1.5 + (c / cMax) * H;
-  const baseH = hOf(arc.baselineStars);
+  // Baseline is a constant-thickness stratum; the growth deck rises with *window*
+  // star mass so a 20k→37k climb is a visible ramp, not a nearly flat lid.
+  const baseH = 5;
+  const growthH = 16;
+  const grown = Math.max(1e-6, cMax - arc.baselineStars);
+  const hOf = (c: number) => baseH + (Math.max(0, c - arc.baselineStars) / grown) * growthH;
   const cumAt = cumAtFactory(arc);
 
   const faces: MeshFace[] = [];
@@ -324,7 +340,7 @@ function volumeMesh(arc: CoverArc, now: Date): CoverMesh {
     structure: "volume",
     faces,
     anchors: { lookAt, baseline: [1.5, (yBase + baseH) / 2, 0] },
-    years: yearTicks(t0, t1, xAt, yBase),
+    years: yearTicks(t0, t1, xAt, (x) => deckAt(x)),
     turning: {},
     floorY: yBase,
   };
@@ -379,6 +395,8 @@ function splitMesh(arc: CoverArc, now: Date): CoverMesh {
     faces.push(...box(x, x + w, h0 - 0.2, h0 + h, COL_Z[0], COL_Z[1], isLast ? "column-lit" : "column", "columns"));
     if (isLast) lookAt = [x + w / 2, h0 + h, (COL_Z[0] + COL_Z[1]) / 2];
   });
+  const fieldAt = (x: number) => fieldTop + ((x - cutX) / Math.max(1e-6, WORLD_X - cutX)) * -1.5;
+  const yearY = (x: number) => (x >= cutX ? fieldAt(x) : deckAt(x));
   return {
     structure: "split",
     faces,
@@ -388,7 +406,7 @@ function splitMesh(arc: CoverArc, now: Date): CoverMesh {
       shipped: [cutX / 2, (yBase + hOf(c0)) / 2, 0],
       field: [(cutX + WORLD_X) / 2, fieldTop - 0.75, -DECK_DEPTH / 2],
     },
-    years: yearTicks(t0, t1, xAt, yBase),
+    years: yearTicks(t0, t1, xAt, yearY),
     turning: { cutX },
     floorY: yBase - 1.5,
   };
@@ -438,14 +456,14 @@ function severedMesh(arc: CoverArc): CoverMesh {
     const part: MeshPart = i <= iA ? "left" : "right";
     faces.push(...box(x, x + BLOCK, bedTop - 0.2, bedTop + h, COL_Z[0], COL_Z[1], isLast ? "column-lit" : "column", part));
     if (isLast) lookAt = [x + BLOCK / 2, bedTop + h, (COL_Z[0] + COL_Z[1]) / 2];
-    if (i === iA) gapFrom = [gapLeftX, yBase, 0];
-    if (i === iB) gapTo = [gapRightX, yBase, 0];
+    if (i === iA) gapFrom = [gapLeftX, bedTop, 0];
+    if (i === iB) gapTo = [gapRightX, bedTop, 0];
   });
   return {
     structure: "severed",
     faces,
     anchors: { lookAt, gapFrom, gapTo, cut: [(gapLeftX + gapRightX) / 2, bedTop, -DECK_DEPTH / 2], chasm: [(gapLeftX + gapRightX) / 2, chasmY, -DECK_DEPTH / 2] },
-    years: yearTicks(tFirst, tLast, xAt, yBase),
+    years: yearTicks(tFirst, tLast, xAt, () => bedTop),
     turning: { gapLeftX, gapRightX },
     floorY: chasmY - 0.5,
   };
@@ -551,7 +569,7 @@ export function projectMesh(mesh: CoverMesh, cam: CoverCamera = COVER_CAMERA, li
 }
 
 /** Canonical world box every cover is framed by — one camera AND one zoom for all repos. */
-export const CANONICAL_BOX: { min: Vec3; max: Vec3 } = { min: [0, -9, -DECK_DEPTH], max: [WORLD_X, 24, 0] };
+export const CANONICAL_BOX: { min: Vec3; max: Vec3 } = { min: [0, -19, -DECK_DEPTH], max: [WORLD_X, 32, 0] };
 
 /**
  * Screen transform for the still: uniform scale from the canonical world box (same zoom for every

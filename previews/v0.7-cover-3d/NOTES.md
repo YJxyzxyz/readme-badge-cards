@@ -25,7 +25,7 @@ Data: live snapshots in `data/*.json` (taken 2026-12-07 UTC+8); every frame rend
 | lukeed/clsx — split (transition) | orange plateau rising to a cliff, then a grey slab sunk below it | `LAST RELEASE · v2.1.1 · Apr 23, 2024` + leader to the lit column, `SHIPPED · v1.0.1 → v2.1.1` on the plateau face, `QUIET FIELD · 958 DAYS · NO RELEASE` in the empty air over the sunk field |
 | debug-js/debug — severed | two green blocks with a chasm and a dark floor between them | `806-DAY CUT`, `NO RELEASE` in the chasm, `4.3.4 · Mar 17, 2022` / `4.3.5 · May 31, 2024` on either wall, `NOW · last 4.4.3 · Sep 13, 2025` |
 | maiden fixture | short low ridge on the left half | `NOW · v0.2.0 · Nov 10, 2026` |
-| incomplete fixtures | flat deck, labelled `STAR HISTORY INCOMPLETE · deck drawn flat`; no field, no chasm | sparse one-dump repo stays volume and now says `Last release v0.1.1 on Mar 4, 2021; too few releases to call it a transition.` (v0.6 said "Still shipping" there — fixed here, see risks) |
+| incomplete fixtures | flat deck, labelled `STAR HISTORY INCOMPLETE · deck drawn flat`; no field, no chasm | sparse one-dump repo stays volume and now says `Last release v0.1.1 on Mar 4, 2021; only 2 releases, too few to call it a transition.` (same wording as #8; no invented transition) |
 
 ## Size / budget
 
@@ -39,3 +39,11 @@ Stills: `live-{marked,clsx,debug}-cover(.og).{svg,png}`, `fixture-*-cover.{svg,p
 Scene (headless Chrome + SwiftShader WebGL): `scene-frames/*-t0xx.png` (mid-animation), `*-t100.png` (rest camera = README still), `*-az-orbit.png` (orbited), `marked-scene-vs-still.png`, `clsx-reduced-motion.png` and `debug-no-webgl.png` (fallback to the still).
 
 Regenerate: `npx tsx scripts/snapshot-cover-data.mjs` (needs GH_TOKEN) → `npx tsx scripts/render-3d-samples.mjs` → `npx tsx scripts/build-scene-preview.mjs`.
+
+## Follow-up (stacked on #8 @ 14dc62b)
+
+- **Caption wording** (same as #8): volume + trailing silence is not "Still shipping". Variants: "only N releases, too few…", "releases spanned only N days, too short…", or "no release since."
+- **Unbreakable dates**: "May 31, 2024" stays on one wrap line (840px debug caption).
+- **Year ticks** are projected from the slab's front-top at that calendar time (Jan 1) through COVER_CAMERA. A test asserts the SVG x matches that projected point within 2px. marked 2026 now sits on the left edge of the 2026 columns (was ~17px left of that edge / ~72px left of the group's centre). clsx 2024 marks Jan 1 on the plateau, slightly left of the April 23 cliff (correct for a year tick).
+- **marked growth**: the baseline stratum stays a constant thickness; the growth deck ramps with window star mass (20,068★ → current), so the plateau visibly rises left→right. clsx / debug meshes are unchanged in this respect.
+- **Scene labels**: CSS2D overlays from the same anchors as the still, reprojected every frame, so NOW / LAST RELEASE / CUT / versions+dates / years follow the terrain when you orbit. Rest pose uses the same mesh + camera; years in the still stay in the 2D axis band (caption-band rule), while the scene hangs them on the front-top edge. Severed does not draw year ticks (avoids colliding with the cut-edge dates), same as the still.

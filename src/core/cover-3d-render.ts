@@ -180,7 +180,7 @@ export function renderCover3dFromArc(arc: CoverArc, fullName: string, width: num
       const w = estimateWidth(String(yt.year), 11);
       if (s.x - w / 2 < lastRight + 6 || s.x < padX || s.x > width - padX) continue;
       lastRight = s.x + w / 2;
-      axis += text(s.x, bands.axisBaseline, String(yt.year), pal.muted, 11, "middle", 'data-rbc-role="axis"');
+      axis += text(s.x, bands.axisBaseline, String(yt.year), pal.muted, 11, "middle", `data-rbc-role="axis" data-rbc-year="${yt.year}"`);
     }
   }
 
@@ -291,4 +291,103 @@ export function renderCover3dCard(data: RepoData, options: Partial<RenderOptions
   const height = og ? CARD_HEIGHT_COVER_OG : CARD_HEIGHT_COVER;
   const id = `rbc-cover3d-${shortHash(`${data.fullName}|${opts.layout}|${theme.name}`)}`;
   return renderCover3dFromArc(coverArcFromRepoData(data, now), data.fullName, width, height, theme, id, now);
+}
+
+/** Labels attached to 3D anchors — the still projects them, the scene keeps them as CSS2D overlays. */
+export interface CoverSceneLabel {
+  id: string;
+  text: string;
+  at: [number, number, number];
+  color: string;
+  role: string;
+  lookAt?: boolean;
+  /** CSS letter-spacing in px (still / scene). */
+  letterSpacing?: number;
+}
+
+export function coverSceneLabels(arc: CoverArc, mesh: CoverMesh, pal: Palette3d): CoverSceneLabel[] {
+  const out: CoverSceneLabel[] = [];
+  const a = mesh.anchors;
+  if (arc.structure !== "severed") {
+    for (const yt of mesh.years) {
+      out.push({ id: `year-${yt.year}`, text: String(yt.year), at: yt.at, color: pal.muted, role: "axis" });
+    }
+  }
+  if ((arc.structure === "volume" || arc.structure === "maiden") && a.lookAt && arc.lastRelease) {
+    out.push({
+      id: "look-at",
+      text: `NOW · ${arc.lastRelease.tag} · ${formatCoverDate(arc.lastRelease.date)}`,
+      at: a.lookAt,
+      color: pal.cap,
+      role: "look-at",
+      lookAt: true,
+    });
+  }
+  if (arc.structure === "volume" && a.baseline && arc.history.length >= 2 && arc.baselineStars > 0) {
+    const since = formatCoverDate(new Date(arc.history[0]!.week * 1000).toISOString().slice(0, 10));
+    out.push({
+      id: "baseline",
+      text: `BASELINE · ${arc.baselineStars.toLocaleString("en-US")}★ before ${since}`,
+      at: a.baseline,
+      color: "#e0e7ff",
+      role: "baseline",
+    });
+  }
+  if (arc.historyPartial && arc.history.length < 2) {
+    out.push({
+      id: "incomplete",
+      text: "STAR HISTORY INCOMPLETE · deck drawn flat",
+      at: [WORLD_X / 2, mesh.floorY + 2, 0],
+      color: "#cbd5e1",
+      role: "incomplete",
+    });
+  }
+  if (arc.structure === "split" && arc.lastRelease) {
+    const last = arc.lastRelease;
+    if (a.lookAt) {
+      out.push({
+        id: "turning-point",
+        text: `LAST RELEASE · ${last.tag} · ${formatCoverDate(last.date)}`,
+        at: a.lookAt,
+        color: pal.cap,
+        role: "turning-point",
+        lookAt: true,
+      });
+    }
+    if (a.shipped) {
+      const first = arc.firstRelease;
+      const note = first && first.tag !== last.tag ? `SHIPPED · ${first.tag} → ${last.tag}` : "SHIPPED";
+      out.push({ id: "shipped", text: note, at: a.shipped, color: "#fff7ed", role: "shipped" });
+    }
+    if (a.field) {
+      const quiet = arc.daysSinceLastRelease !== undefined ? `${arc.daysSinceLastRelease} DAYS · NO RELEASE` : "NO RELEASE";
+      out.push({ id: "quiet-field", text: "QUIET FIELD", at: a.field, color: pal.muted, role: "quiet-field", letterSpacing: 3 });
+      out.push({ id: "quiet-days", text: quiet, at: [a.field[0], a.field[1] - 2, a.field[2]], color: pal.label, role: "quiet-days" });
+    }
+  }
+  if (arc.structure === "severed") {
+    const gap = findMaxReleaseGap(arc.releases);
+    const last = arc.releases[arc.releases.length - 1];
+    if (a.cut && gap.days) {
+      out.push({ id: "cut", text: `${gap.days}-DAY CUT`, at: a.cut, color: pal.title, role: "cut", letterSpacing: 2 });
+    }
+    if (a.chasm) out.push({ id: "no-release", text: "NO RELEASE", at: a.chasm, color: pal.muted, role: "no-release" });
+    if (a.gapFrom && gap.from) {
+      out.push({ id: "gap-from", text: `${gap.from.tag} · ${formatCoverDate(gap.from.date)}`, at: a.gapFrom, color: pal.muted, role: "gap-from" });
+    }
+    if (a.gapTo && gap.to) {
+      out.push({ id: "gap-to", text: `${gap.to.tag} · ${formatCoverDate(gap.to.date)}`, at: a.gapTo, color: pal.muted, role: "gap-to" });
+    }
+    if (a.lookAt && last) {
+      out.push({
+        id: "last-release",
+        text: `NOW · last ${last.tag} · ${formatCoverDate(last.date)}`,
+        at: a.lookAt,
+        color: pal.cap,
+        role: "last-release",
+        lookAt: true,
+      });
+    }
+  }
+  return out;
 }

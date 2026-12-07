@@ -5,8 +5,9 @@
  */
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { buildCoverMesh, COVER_CAMERA, COVER_LIGHT, CANONICAL_BOX, cameraBasis, projectPoint, type CoverMesh, type MeshFace, type Vec3 } from "../core/cover-mesh.js";
-import { palette3d } from "../core/cover-3d-render.js";
+import { coverSceneLabels, palette3d } from "../core/cover-3d-render.js";
 import { chooseCoverSceneMode, easeOutCubic } from "../core/cover-scene-mode.js";
 import type { CoverArc } from "../core/cover.js";
 import { resolveTheme } from "../core/themes.js";
@@ -96,7 +97,15 @@ export function mountCoverScene(host: HTMLElement, input: SceneInput, opts: { t?
   renderer.setSize(width, height);
   renderer.setClearColor(pal.bg);
   host.innerHTML = "";
+  host.style.position = host.style.position || "relative";
   host.appendChild(renderer.domElement);
+  const labels = new CSS2DRenderer();
+  labels.setSize(width, height);
+  labels.domElement.style.position = "absolute";
+  labels.domElement.style.left = "0";
+  labels.domElement.style.top = "0";
+  labels.domElement.style.pointerEvents = "none";
+  host.appendChild(labels.domElement);
   host.dataset.rbcMode = "scene";
 
   const scene = new THREE.Scene();
@@ -118,6 +127,27 @@ export function mountCoverScene(host: HTMLElement, input: SceneInput, opts: { t?
   const anims: Anim[] = [];
   const root = new THREE.Group();
   scene.add(root);
+
+  for (const lab of coverSceneLabels(input.arc, mesh, pal)) {
+    const el = document.createElement("div");
+    el.textContent = lab.text;
+    el.dataset.rbcLabel = lab.role;
+    if (lab.lookAt) el.dataset.rbcLookat = "1";
+    el.style.cssText = [
+      "font: 12px ui-monospace, Menlo, monospace",
+      "color: " + lab.color,
+      "white-space: nowrap",
+      "text-shadow: 0 0 6px rgba(0,0,0,0.85)",
+      lab.letterSpacing ? "letter-spacing: " + lab.letterSpacing + "px" : "",
+      lab.role === "axis" || lab.role === "gap-from" || lab.role === "gap-to" ? "transform: translate(-50%, 14px)" : "transform: translate(-50%, -120%)",
+      lab.role === "look-at" || lab.role === "turning-point" || lab.role === "last-release" ? "font-size: 13px" : "",
+      lab.role === "cut" || lab.role === "quiet-field" ? "font-size: 14px" : "",
+    ].filter(Boolean).join(";");
+    const obj = new CSS2DObject(el);
+    const lift = lab.lookAt ? 2.4 : 0;
+    obj.position.set(lab.at[0], lab.at[1] + lift, lab.at[2]);
+    scene.add(obj);
+  }
 
   // Group faces: columns per solid (each grows from its own base), terrain per part+role.
   const bySolid = new Map<number, MeshFace[]>();
@@ -212,6 +242,7 @@ export function mountCoverScene(host: HTMLElement, input: SceneInput, opts: { t?
     apply(p);
     controls.update();
     renderer.render(scene, camera);
+    labels.render(scene, camera);
     requestAnimationFrame(tick);
   };
   tick();

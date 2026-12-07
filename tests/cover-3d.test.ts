@@ -14,8 +14,9 @@ import {
   WORLD_X,
   type CoverMesh,
 } from "../src/core/cover-mesh.js";
-import { renderCover3dCard } from "../src/core/cover-3d-render.js";
+import { drawMesh, palette3d, renderCover3dCard } from "../src/core/cover-3d-render.js";
 import { coverArcFromRepoData, coverBottomBands, CARD_WIDTH_COVER, CARD_HEIGHT_COVER } from "../src/core/cover-render.js";
+import { resolveTheme } from "../src/core/themes.js";
 import { buildCoverArc, daysBetween, findMaxReleaseGap } from "../src/core/cover.js";
 import { chooseCoverSceneMode, easeOutCubic } from "../src/core/cover-scene-mode.js";
 import type { RepoData } from "../src/core/types.js";
@@ -75,10 +76,23 @@ describe("cover mesh geometry per structure (live samples)", () => {
     expect(r.has("field")).toBe(false);
     expect(r.has("chasm")).toBe(false);
     expect(m.turning).toEqual({});
-    // Deck never drops (cumulative stars) → no invented cliff.
-    const tops = m.faces.filter((f) => f.role === "deck" && f.normal[1] > 0.5 && f.pts[0]![2] === 0);
-    const xs = tops.map((f) => Math.min(...f.pts.map((p) => p[1])));
-    for (let i = 1; i < xs.length; i++) expect(xs[i]!).toBeGreaterThanOrEqual(xs[i - 1]! - 1e-9);
+    // Growth deck rises with cumulative stars (baseline is a flat stratum underneath).
+    const tops = m.faces.filter((f) => f.role === "deck" && f.normal[1] > 0.5);
+    const yAt = (x: number) => {
+      const hit = tops
+        .map((f) => {
+          const xs = f.pts.map((p) => p[0]);
+          const ys = f.pts.map((p) => p[1]);
+          return { x0: Math.min(...xs), x1: Math.max(...xs), y: ys.reduce((a, b) => a + b, 0) / ys.length };
+        })
+        .filter((t) => x >= t.x0 && x <= t.x1)
+        .sort((a, b) => a.x0 - b.x0)[0];
+      return hit?.y ?? 0;
+    };
+    expect(yAt(90) - yAt(10)).toBeGreaterThan(8);
+    const mid = yAt(50);
+    expect(mid).toBeGreaterThan(yAt(10));
+    expect(yAt(90)).toBeGreaterThan(mid);
   });
 
   it("clsx → split: plateau, then the quiet field sinks below it right after the last release", () => {
@@ -203,6 +217,24 @@ describe("3D static frame (README / OG still)", () => {
     const t = performance.now();
     for (let i = 0; i < 10; i++) renderCover3dCard(data, { layout: "cover-og" }, now);
     expect((performance.now() - t) / 10).toBeLessThan(150);
+  });
+
+  it("year label x matches the projected terrain point at that year (within 2px)", () => {
+    for (const slug of ["marked", "clsx"] as const) {
+      const { data, now } = live(slug);
+      const svg = renderCover3dCard(data, { layout: "cover" }, now);
+      const arc = coverArcFromRepoData(data, now);
+      const mesh = buildCoverMesh(arc, now);
+      const bands = coverBottomBands(CARD_WIDTH_COVER, CARD_HEIGHT_COVER, { axisLabels: true });
+      const plot = { x0: bands.padX, x1: CARD_WIDTH_COVER - bands.padX, y0: 124, y1: bands.plotBottom };
+      const { toScreen } = drawMesh(mesh, palette3d(arc.structure, resolveTheme("dark")), plot);
+      expect(mesh.years.length).toBeGreaterThan(3);
+      for (const yt of mesh.years) {
+        const tag = new RegExp(`data-rbc-year="${yt.year}"[^>]*x="([-\\d.]+)"`).exec(svg);
+        expect(tag, `${slug} ${yt.year}`).toBeTruthy();
+        expect(Math.abs(Number(tag![1]) - toScreen(yt.at).x)).toBeLessThan(2);
+      }
+    }
   });
 });
 
