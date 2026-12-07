@@ -3,6 +3,8 @@ import {
   buildCoverArc,
   buildCumulative,
   classifyCoverStructure,
+  classifyCoverStructureDetailed,
+  hasPriorShipping,
   daysBetween,
   findMaxReleaseGap,
   placeReleaseXs,
@@ -27,15 +29,106 @@ describe("cover data helpers", () => {
     expect(cumulative[2]).toBe(10_060);
   });
 
-  it("classifies long silence after last release as split", () => {
+  it("classifies long silence after last release as split when prior shipping exists", () => {
     const releases: CoverRelease[] = [
       { tag: "v1.0.0", date: "2019-01-11" },
       { tag: "v1.1.0", date: "2020-02-03" },
       { tag: "v2.1.1", date: "2024-04-23" },
     ];
     const history = weeksFrom("2020-01-12T00:00:00Z", Array(100).fill(5));
-    const s = classifyCoverStructure(releases, history, 9000, new Date("2026-12-05T00:00:00Z"));
-    expect(s).toBe("split");
+    const detailed = classifyCoverStructureDetailed(releases, history, 9000, new Date("2026-12-05T00:00:00Z"));
+    expect(detailed.structure).toBe("split");
+    expect(detailed.transition).toBe(true);
+    expect(hasPriorShipping(releases)).toBe(true);
+  });
+
+  it("does not invent a split transition without prior shipping evidence", () => {
+    // One early dump + long quiet — looks quiet, but no shipping span.
+    const releases: CoverRelease[] = [
+      { tag: "v0.1.0", date: "2024-01-01" },
+      { tag: "v0.1.1", date: "2024-01-08" },
+    ];
+    const detailed = classifyCoverStructureDetailed(releases, [], 8000, new Date("2026-12-05T00:00:00Z"), {
+      historyIncomplete: true,
+    });
+    expect(detailed.structure).not.toBe("split");
+    expect(detailed.transition).toBe(false);
+  });
+
+  it("does not invent a transition from incomplete history alone", () => {
+    // Incomplete history + trailing quiet but only two close releases → not split.
+    const releases: CoverRelease[] = [
+      { tag: "v1.0.0", date: "2023-06-01" },
+      { tag: "v1.0.1", date: "2023-06-15" },
+    ];
+    const detailed = classifyCoverStructureDetailed(releases, [], 1200, new Date("2026-12-05T00:00:00Z"), {
+      historyIncomplete: true,
+    });
+    expect(detailed.transition).toBe(false);
+    expect(detailed.structure).not.toBe("maiden"); // incomplete must not force maiden
+  });
+
+  it("clsx-shaped continuous shipping → long silence is a verified transition", () => {
+    const releases: CoverRelease[] = [
+      { tag: "v1.0.1", date: "2019-01-11" },
+      { tag: "v2.0.0", date: "2023-07-16" },
+      { tag: "v2.1.1", date: "2024-04-23" },
+    ];
+    const detailed = classifyCoverStructureDetailed(
+      releases,
+      weeksFrom("2020-01-12T00:00:00Z", Array(120).fill(15)),
+      9852,
+      new Date("2026-12-05T00:00:00Z"),
+    );
+    expect(detailed.structure).toBe("split");
+    expect(detailed.transition).toBe(true);
+    const arc = buildCoverArc({
+      history: weeksFrom("2020-01-12T00:00:00Z", Array(120).fill(15)),
+      releases,
+      currentStars: 9852,
+      now: new Date("2026-12-05T00:00:00Z"),
+    });
+    expect(arc.sentence).toMatch(/Used to ship, then quiet since/i);
+    expect(arc.sentence).toMatch(/Apr 23, 2024|2024/);
+    expect(arc.sentence.toLowerCase()).not.toMatch(/\d+ days ago/);
+  });
+
+  it("marked stays volume with no false turning point", () => {
+    // Dense continuous shipping (no ≥365d internal hole) ending recently → volume.
+    const more: CoverRelease[] = [
+      { tag: "v0.3.7", date: "2017-12-01" },
+      { tag: "v1.0.0", date: "2018-06-01" },
+      { tag: "v2.0.0", date: "2019-01-15" },
+      { tag: "v3.0.0", date: "2019-09-01" },
+      { tag: "v4.0.0", date: "2020-03-01" },
+      { tag: "v5.0.0", date: "2020-11-01" },
+      { tag: "v6.0.0", date: "2021-05-01" },
+      { tag: "v8.0.0", date: "2021-11-01" },
+      { tag: "v10.0.0", date: "2022-06-01" },
+      { tag: "v12.0.0", date: "2023-01-01" },
+      { tag: "v14.0.0", date: "2023-08-01" },
+      { tag: "v15.0.0", date: "2024-03-01" },
+      { tag: "v16.0.0", date: "2024-10-01" },
+      { tag: "v17.0.0", date: "2025-05-01" },
+      { tag: "v18.0.0", date: "2026-01-15" },
+      { tag: "v18.4.0", date: "2026-11-30" },
+    ];
+    const detailed = classifyCoverStructureDetailed(
+      more,
+      weeksFrom("2020-01-12T00:00:00Z", Array(100).fill(40)),
+      37342,
+      new Date("2026-12-05T00:00:00Z"),
+    );
+    expect(detailed.structure).toBe("volume");
+    expect(detailed.transition).toBe(false);
+    const arc = buildCoverArc({
+      history: weeksFrom("2020-01-12T00:00:00Z", Array(100).fill(40)),
+      releases: more,
+      currentStars: 37342,
+      now: new Date("2026-12-05T00:00:00Z"),
+    });
+    expect(arc.sentence).toMatch(/Still shipping/);
+    expect(arc.turningFrom).toBeUndefined();
   });
 
   it("classifies a long mid-history release gap as severed", () => {
@@ -160,6 +253,10 @@ describe("cover render", () => {
     const svg = renderCoverCard(data, { layout: "cover" }, new Date("2026-12-05T00:00:00Z"));
     expect(svg).toContain("QUIET FIELD");
     expect(svg).toContain("SPLIT");
+    expect(svg).toContain("TRANSITION");
+    expect(svg).toContain("LAST RELEASE");
+    expect(svg).toMatch(/SHIPPED/);
+    expect(svg).toMatch(/Used to ship, then quiet/i);
   });
 
   it("severed cover draws a day-cut label for a long gap", () => {

@@ -10,10 +10,35 @@ export interface CoverRelease {
 
 export type CoverStructure = "volume" | "split" | "severed" | "maiden";
 
+/**
+ * Hard boundaries (v0.6):
+ *
+ * - **severed**: ≥6 releases AND longest *internal* gap ≥365d AND that gap ≥ trailing silence.
+ *   The cut is inside the chain (both sides have releases).
+ * - **split** (transition: used to ship → went quiet): trailing silence ≥365d after last release,
+ *   AND prior-shipping evidence (see `hasPriorShipping`). Present quiet alone is not enough.
+ * - **maiden**: young project by release/history age — never because star history was truncated.
+ * - **volume**: still shipping / continuous deck — default when no other structure wins.
+ *
+ * Incomplete/truncated/empty history never invents a transition and never forces maiden;
+ * classification stays release-led when possible.
+ */
+export interface CoverClassifyResult {
+  structure: CoverStructure;
+  /** Short machine-readable / human-readable why this structure won. */
+  reason: string;
+  /** True when split carries a verified used-to-ship → quiet transition. */
+  transition: boolean;
+}
+
 export interface CoverArc {
   structure: CoverStructure;
   /** Absolute-date sentence (never relative “N days ago”). */
   sentence: string;
+  /** Classification explanation (also useful in tests / NOTES). */
+  reason: string;
+  /** Split transition with prior-shipping evidence. */
+  transition: boolean;
   /** Stars already present before the first history week (current − window sum). */
   baselineStars: number;
   /** Cumulative stars at each history week, ending at `currentStars`. */
@@ -21,13 +46,20 @@ export interface CoverArc {
   currentStars: number;
   releases: CoverRelease[];
   history: StarWeek[];
-  /** True when star history is shorter than we hoped / empty. */
+  /** True when star history is shorter than we hoped / empty / incomplete. */
   historyPartial: boolean;
   /** Largest inter-release gap in days, when ≥ 2 releases. */
   maxGapDays?: number;
   /** Days from last release to `now` (UTC calendar). */
   daysSinceLastRelease?: number;
   lastRelease?: CoverRelease;
+  /** First release in the chain (lineage start). */
+  firstRelease?: CoverRelease;
+  /** The release the reader should look at now (usually last; for severed, last after the cut). */
+  lookAt?: CoverRelease;
+  /** Severed / split turning-point edges when known. */
+  turningFrom?: CoverRelease;
+  turningTo?: CoverRelease;
 }
 
 const DAY_MS = 86_400_000;
@@ -129,30 +161,57 @@ function utcToday(now: Date): string {
 }
 
 /**
- * Pick the cover structure from evidence.
- * Prefer quiet-after-last-release (split), then a long mid-history gap (severed),
- * then a short/new arc (maiden), else continuous shipping volume.
+ * Prior-shipping evidence for a split transition.
+ * Quiet after one dump is not a transition — need a real shipping span before the silence.
  */
-export function classifyCoverStructure(
+export function hasPriorShipping(releases: CoverRelease[]): boolean {
+  if (releases.length < 3) return false;
+  const first = releases[0]!;
+  const last = releases[releases.length - 1]!;
+  const shippingSpan = daysBetween(first.date, last.date);
+  // At least two earlier releases and ≥180 days of shipping life before (and including) the last.
+  return shippingSpan >= 180;
+}
+
+/**
+ * Pick the cover structure from evidence (hard boundaries above).
+ * Returns an explainable reason so tests and NOTES stay aligned with the code.
+ */
+export function classifyCoverStructureDetailed(
   releases: CoverRelease[],
   history: StarWeek[],
   currentStars: number,
   now: Date,
   opts: { historyIncomplete?: boolean } = {},
-): CoverStructure {
+): CoverClassifyResult {
   const today = utcToday(now);
   const last = releases[releases.length - 1];
   const trailing = last ? daysBetween(last.date, today) : 0;
   const gap = findMaxReleaseGap(releases);
+  const prior = hasPriorShipping(releases);
 
   // Severed wins when the longest hole is inside the release chain (not only trailing silence).
   if (gap.days >= 365 && releases.length >= 6 && gap.days >= trailing) {
-    return "severed";
+    return {
+      structure: "severed",
+      reason: `internal gap ${gap.days}d ≥365 between ${gap.from?.tag ?? "?"} and ${gap.to?.tag ?? "?"} (≥ trailing ${trailing}d; ${releases.length} releases)`,
+      transition: false,
+    };
   }
 
-  // Split: long silence after the last release is the dominant story.
-  if (last && trailing >= 365 && releases.length >= 3) {
-    return "split";
+  // Split transition: long trailing silence AND prior shipping evidence.
+  // Incomplete history must not invent a transition — but release-led prior shipping is enough.
+  if (last && trailing >= 365 && prior) {
+    return {
+      structure: "split",
+      reason: `trailing silence ${trailing}d after ${last.tag} with prior shipping (${releases.length} releases, span ≥180d)`,
+      transition: true,
+    };
+  }
+
+  // Quiet-looking present without prior shipping → not a transition.
+  if (last && trailing >= 365 && !prior) {
+    // Fall through to maiden/volume with an explicit non-transition path.
   }
 
   // Maiden: young project — never because star history was truncated/empty.
@@ -163,17 +222,63 @@ export function classifyCoverStructure(
   const ageDays = releaseAgeDays ?? historyAgeDays;
 
   if (currentStars < 500) {
-    if (ageDays !== undefined && ageDays < 500) return "maiden";
-    if (ageDays === undefined && !opts.historyIncomplete) return "maiden";
+    if (ageDays !== undefined && ageDays < 500) {
+      return {
+        structure: "maiden",
+        reason: `young/low-stars (stars=${currentStars}, age≈${ageDays}d)`,
+        transition: false,
+      };
+    }
+    if (ageDays === undefined && !opts.historyIncomplete) {
+      return {
+        structure: "maiden",
+        reason: `low stars (${currentStars}) without trustworthy age evidence`,
+        transition: false,
+      };
+    }
   }
   if (releases.length > 0 && releases.length <= 3 && ageDays !== undefined && ageDays < 400) {
-    return "maiden";
+    return {
+      structure: "maiden",
+      reason: `few releases (${releases.length}) and age≈${ageDays}d <400`,
+      transition: false,
+    };
   }
   if (releases.length <= 2 && historyTrustworthy && history.length < 26 && currentStars < 2_000) {
-    return "maiden";
+    return {
+      structure: "maiden",
+      reason: `short trustworthy history (${history.length}w) and ≤2 releases`,
+      transition: false,
+    };
   }
 
-  return "volume";
+  // Trailing quiet without prior shipping: still volume (or thin volume), not a fake transition.
+  if (last && trailing >= 365 && !prior) {
+    return {
+      structure: "volume",
+      reason: `trailing quiet ${trailing}d but no prior-shipping evidence — not a split transition`,
+      transition: false,
+    };
+  }
+
+  return {
+    structure: "volume",
+    reason: last
+      ? `still shipping (trailing ${trailing}d after ${last.tag}; no severed/split/maiden rule matched)`
+      : `continuous deck without release turning points`,
+    transition: false,
+  };
+}
+
+/** Back-compat wrapper used by existing tests. */
+export function classifyCoverStructure(
+  releases: CoverRelease[],
+  history: StarWeek[],
+  currentStars: number,
+  now: Date,
+  opts: { historyIncomplete?: boolean } = {},
+): CoverStructure {
+  return classifyCoverStructureDetailed(releases, history, currentStars, now, opts).structure;
 }
 
 export function buildCoverSentence(
@@ -182,11 +287,17 @@ export function buildCoverSentence(
   currentStars: number,
   history: StarWeek[],
   now: Date,
+  opts: { transition?: boolean } = {},
 ): string {
   const last = releases[releases.length - 1];
+  const first = releases[0];
   const gap = findMaxReleaseGap(releases);
 
   if (structure === "split" && last) {
+    // Transition copy: used to ship, then quiet — absolute dates only.
+    if (opts.transition && first && first.tag !== last.tag) {
+      return `Used to ship, then quiet since ${last.tag} on ${formatCoverDate(last.date)}.`;
+    }
     return `Quiet since ${last.tag} on ${formatCoverDate(last.date)}.`;
   }
   if (structure === "severed" && gap.from && gap.to && gap.days > 0) {
@@ -196,7 +307,7 @@ export function buildCoverSentence(
     if (last) return `Maiden voyage: latest release ${last.tag} on ${formatCoverDate(last.date)}.`;
     return `Maiden voyage: ${currentStars.toLocaleString("en-US")} stars and climbing.`;
   }
-  // volume / still shipping
+  // volume / still shipping — never invent a turning point.
   if (last) {
     return `Still shipping: ${last.tag} landed ${formatCoverDate(last.date)}.`;
   }
@@ -219,20 +330,34 @@ export function buildCoverArc(input: {
   const releases = [...input.releases].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.tag.localeCompare(b.tag)));
   const { baseline, cumulative } = buildCumulative(input.history, input.currentStars);
   const historyIncomplete = Boolean(input.historyIncomplete) || input.history.length < 2;
-  const structure = classifyCoverStructure(releases, input.history, input.currentStars, now, {
+  const classified = classifyCoverStructureDetailed(releases, input.history, input.currentStars, now, {
     historyIncomplete,
   });
   const gap = findMaxReleaseGap(releases);
   const last = releases[releases.length - 1];
+  const first = releases[0];
   const daysSinceLastRelease = last ? daysBetween(last.date, utcToday(now)) : undefined;
-  let sentence = buildCoverSentence(structure, releases, input.currentStars, input.history, now);
+  let sentence = buildCoverSentence(classified.structure, releases, input.currentStars, input.history, now, {
+    transition: classified.transition,
+  });
   if (historyIncomplete && input.history.length < 52) {
     sentence = `${sentence} Star history incomplete.`;
   }
 
+  let turningFrom: CoverRelease | undefined;
+  let turningTo: CoverRelease | undefined;
+  if (classified.structure === "severed" && gap.from && gap.to) {
+    turningFrom = gap.from;
+    turningTo = gap.to;
+  } else if (classified.structure === "split" && last) {
+    turningFrom = last;
+  }
+
   return {
-    structure,
+    structure: classified.structure,
     sentence,
+    reason: classified.reason,
+    transition: classified.transition,
     baselineStars: baseline,
     cumulative,
     currentStars: input.currentStars,
@@ -242,5 +367,9 @@ export function buildCoverArc(input: {
     maxGapDays: gap.days || undefined,
     daysSinceLastRelease,
     lastRelease: last,
+    firstRelease: first,
+    lookAt: last,
+    turningFrom,
+    turningTo,
   };
 }
